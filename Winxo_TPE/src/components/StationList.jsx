@@ -1,0 +1,231 @@
+import { useState } from 'react';
+import { useSelector } from 'react-redux';
+import { Link } from 'react-router-dom';
+
+export default function StationList() {
+    const stations = useSelector((state) => state.stations.stations);
+    const [search, setSearch] = useState('');
+    const [filterStatus, setFilterStatus] = useState('all');
+
+    const filtered = stations.filter((s) => {
+        const matchSearch = s.nomStation.toLowerCase().includes(search.toLowerCase()) ||
+            s.codeSAP.toLowerCase().includes(search.toLowerCase());
+        const matchStatus = filterStatus === 'all' ||
+            (filterStatus === 'active' && s.statutStation === 'Opérationnelle') ||
+            (filterStatus === 'inactive' && s.statutStation !== 'Opérationnelle');
+        return matchSearch && matchStatus;
+    });
+
+    const totalActive = stations.filter(s => s.statutStation === 'Opérationnelle').length;
+    const totalTPE = stations.reduce((sum, s) => sum + s.nbTPEInstalles, 0);
+
+    return (
+        <div className="station-list-page">
+            {/* ── Navbar ── */}
+            <nav className="navbar">
+                <div className="navbar-inner">
+                    <div className="navbar-brand">
+                        <div className="logo-petals">
+                            <span className="petal petal-green"></span>
+                            <span className="petal petal-yellow"></span>
+                            <span className="petal petal-blue"></span>
+                        </div>
+                        <span className="brand-text">Winxo</span>
+                        <span className="brand-divider">|</span>
+                        <span className="brand-sub">TPE Dashboard</span>
+                    </div>
+                    <div className="navbar-stats">
+                        <div className="nav-stat">
+                            <span className="nav-stat-value">{stations.length}</span>
+                            <span className="nav-stat-label">Stations</span>
+                        </div>
+                        <div className="nav-stat">
+                            <span className="nav-stat-value nav-stat-green">{totalActive}</span>
+                            <span className="nav-stat-label">Actives</span>
+                        </div>
+                        <div className="nav-stat">
+                            <span className="nav-stat-value nav-stat-yellow">{totalTPE}</span>
+                            <span className="nav-stat-label">TPE</span>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            {/* ── Hero Section ── */}
+            <header className="hero-section">
+                <div className="hero-inner">
+                    <div className="hero-content">
+                        <h1 className="hero-title">
+                            Gestion des Stations
+                            <span className="hero-accent">TPE</span>
+                        </h1>
+                        <p className="hero-subtitle">
+                            Tableau de bord pour le suivi et la gestion de vos terminaux de paiement
+                        </p>
+                    </div>
+                    <div className="hero-cards">
+                        <div className="hero-card hero-card-green">
+                            <div className="hero-card-icon-wrap">
+                                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M3 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16" /><path d="M13 9h4a2 2 0 0 1 2 2v10" /><path d="M19 9V7" /><path d="M7 10v1" /></svg>
+                            </div>
+                            <div>
+                                <span className="hero-card-number">{stations.length}</span>
+                                <span className="hero-card-label">Stations</span>
+                            </div>
+                        </div>
+                        <div className="hero-card hero-card-blue">
+                            <div className="hero-card-icon-wrap">
+                                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></svg>
+                            </div>
+                            <div>
+                                <span className="hero-card-number">{totalActive}</span>
+                                <span className="hero-card-label">Opérationnelles</span>
+                            </div>
+                        </div>
+                        <div className="hero-card hero-card-yellow">
+                            <div className="hero-card-icon-wrap">
+                                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20" /></svg>
+                            </div>
+                            <div>
+                                <span className="hero-card-number">{totalTPE}</span>
+                                <span className="hero-card-label">TPE installés</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div className="hero-wave">
+                    <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
+                        <path d="M0,60 C360,120 720,0 1080,60 C1260,90 1380,80 1440,60 L1440,120 L0,120 Z" fill="#f8f9fc" />
+                    </svg>
+                </div>
+            </header>
+
+            {/* ── Search & Filter Bar ── */}
+            <section className="filter-section">
+                <div className="filter-inner">
+                    <div className="search-wrapper">
+                        <svg className="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
+                        </svg>
+                        <input
+                            type="text"
+                            placeholder="Rechercher par nom ou code SAP..."
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            className="search-input"
+                        />
+                        {search && (
+                            <button className="clear-btn" onClick={() => setSearch('')}>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="16" height="16">
+                                    <path d="M18 6 6 18M6 6l12 12" />
+                                </svg>
+                            </button>
+                        )}
+                    </div>
+                    <div className="filter-pills">
+                        <button
+                            className={`pill ${filterStatus === 'all' ? 'pill-active' : ''}`}
+                            onClick={() => setFilterStatus('all')}
+                        >
+                            Toutes ({stations.length})
+                        </button>
+                        <button
+                            className={`pill ${filterStatus === 'active' ? 'pill-active pill-green' : ''}`}
+                            onClick={() => setFilterStatus('active')}
+                        >
+                            Actives ({totalActive})
+                        </button>
+                        <button
+                            className={`pill ${filterStatus === 'inactive' ? 'pill-active pill-orange' : ''}`}
+                            onClick={() => setFilterStatus('inactive')}
+                        >
+                            Inactives ({stations.length - totalActive})
+                        </button>
+                    </div>
+                    <span className="result-count">{filtered.length} résultats</span>
+                </div>
+            </section>
+
+            {/* ── Station Grid ── */}
+            <section className="grid-section">
+                <div className="station-grid">
+                    {filtered.map((station) => (
+                        <Link
+                            to={`/station/${station.id}`}
+                            key={station.id}
+                            className="station-card"
+                        >
+                            <div className="card-accent-bar"></div>
+                            <div className="card-header">
+                                <span className="card-code">{station.codeSAP}</span>
+                                <span className={`card-status ${station.statutStation === 'Opérationnelle' ? 'status-active' : 'status-inactive'}`}>
+                                    <span className="status-dot"></span>
+                                    {station.statutStation === 'Opérationnelle' ? 'Active' : 'Inactive'}
+                                </span>
+                            </div>
+                            <h3 className="card-name">{station.nomStation}</h3>
+                            <div className="card-badges">
+                                <span className={`badge ${station.fusionInstallee === 'Oui' ? 'badge-green' : 'badge-muted'}`}>
+                                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                        {station.fusionInstallee === 'Oui'
+                                            ? <path d="M20 6 9 17l-5-5" />
+                                            : <path d="M18 6 6 18M6 6l12 12" />}
+                                    </svg>
+                                    Fusion
+                                </span>
+                                <span className={`badge ${station.telejaugeageInstalle === 'Oui' ? 'badge-blue' : 'badge-muted'}`}>
+                                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                        {station.telejaugeageInstalle === 'Oui'
+                                            ? <path d="M20 6 9 17l-5-5" />
+                                            : <path d="M18 6 6 18M6 6l12 12" />}
+                                    </svg>
+                                    Téléjaugeage
+                                </span>
+                            </div>
+                            <div className="card-footer">
+                                <div className="tpe-info">
+                                    <span className="tpe-count">{station.nbTPEInstalles}</span>
+                                    <span className="tpe-label">TPE</span>
+                                </div>
+                                <div className="card-detail-labels">
+                                    <span className="detail-chip">{station.nbTPEAndroid} Android</span>
+                                    <span className="detail-chip">{station.nbTPEVeriphone} Veriphone</span>
+                                </div>
+                                <span className="card-arrow">
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2">
+                                        <path d="M5 12h14M12 5l7 7-7 7" />
+                                    </svg>
+                                </span>
+                            </div>
+                        </Link>
+                    ))}
+                </div>
+            </section>
+
+            {filtered.length === 0 && (
+                <div className="empty-state">
+                    <h3>Aucune station trouvée</h3>
+                    <p>Aucun résultat pour « {search} »</p>
+                    <button className="empty-btn" onClick={() => { setSearch(''); setFilterStatus('all'); }}>
+                        Réinitialiser les filtres
+                    </button>
+                </div>
+            )}
+
+            {/* ── Footer ── */}
+            <footer className="site-footer">
+                <div className="footer-inner">
+                    <div className="footer-brand">
+                        <div className="logo-petals logo-petals-sm">
+                            <span className="petal petal-green"></span>
+                            <span className="petal petal-yellow"></span>
+                            <span className="petal petal-blue"></span>
+                        </div>
+                        <span>Winxo</span>
+                    </div>
+                    <p>© 2026 Winxo Group — Tableau de bord TPE</p>
+                </div>
+            </footer>
+        </div>
+    );
+}
