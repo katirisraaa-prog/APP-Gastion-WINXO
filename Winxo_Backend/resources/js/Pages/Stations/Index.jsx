@@ -66,14 +66,22 @@ export default function Index({ stations, filters, stats }) {
                             <span className="nav-stat-label">TPE</span>
                         </div>
                     </div>
-                    <button className="logout-btn" onClick={() => router.post('/logout')}>
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                            <polyline points="16 17 21 12 16 7" />
-                            <line x1="21" y1="12" x2="9" y2="12" />
-                        </svg>
-                        Déconnexion
-                    </button>
+                    <div className="navbar-actions">
+                        <Link href="/formulaires" className="back-link" style={{ background: 'rgba(150, 193, 31, 0.15)', borderColor: 'rgba(150, 193, 31, 0.3)' }}>
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
+                                <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                            <span>Formulaires</span>
+                        </Link>
+                        <button className="logout-btn" onClick={() => router.post('/logout')}>
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
+                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                                <polyline points="16 17 21 12 16 7" />
+                                <line x1="21" y1="12" x2="9" y2="12" />
+                            </svg>
+                            Déconnexion
+                        </button>
+                    </div>
                 </div>
             </nav>
 

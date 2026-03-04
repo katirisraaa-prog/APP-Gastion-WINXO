@@ -1691,6 +1691,24 @@ a {
     margin-bottom: 0.5rem;
 }
 
+.formulaire-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+}
+
+@media (max-width: 1024px) {
+    .formulaire-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
+    .formulaire-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 .formulaire-supervisor-card {
     width: 100%;
     max-width: 520px;

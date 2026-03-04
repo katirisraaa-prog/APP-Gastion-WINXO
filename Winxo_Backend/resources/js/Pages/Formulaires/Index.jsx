@@ -110,7 +110,7 @@ export default function Index({ deliveries }) {
                         </Link>
                     </div>
                 ) : (
-                    <div className="station-grid">
+                    <div className="formulaire-grid">
                         {deliveries.map((delivery) => {
                             const statusInfo = getStatusInfo(delivery);
                             return (
