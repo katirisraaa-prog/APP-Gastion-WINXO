@@ -2,19 +2,17 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Station; // Darori had l-import
-use Inertia\Inertia;    // Bach i-sift l-data l-React
-use App\Http\Controllers\Controller;
+use App\Models\Station;
+use Inertia\Inertia;
 use Illuminate\Http\Request;
 
 class StationController extends Controller
 {
     /**
-     * Display a listing of the resource.
+     * Display a listing of all stations.
      */
     public function index()
     {
-        // Jib ga3 l-stations men la base de données 'winxo_tpe'
         $stations = Station::all();
 
         return Inertia::render('Stations/Index', [
@@ -23,16 +21,32 @@ class StationController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Display a single station.
+     */
+    public function show(Station $station)
+    {
+        return Inertia::render('Stations/Show', [
+            'station' => $station
+        ]);
+    }
+
+    /**
+     * Store a newly created station.
      */
     public function store(Request $request)
     {
-        // Beddelt l-validation bach matchi l-columns dialk f-MySQL
         $validated = $request->validate([
+            'numero' => 'required|integer|unique:stations,numero',
+            'code_sap' => 'required|string|max:50',
             'nom_station' => 'required|string|max:255',
-            'code_sap'    => 'required|string',
-            'numero'      => 'required',
-            // Zid ga3 l-columns li bghiti t-valider hna
+            'type_station' => 'nullable|string|max:50',
+            'statut_de_la_station' => 'nullable|string|max:50',
+            'fusion_installe' => 'nullable|string|max:10',
+            'telejaugeage_installe' => 'nullable|string|max:10',
+            'fidelite' => 'nullable|string|max:10',
+            'nombre_de_tpe_installes' => 'nullable|integer',
+            'nombre_de_tpe_android' => 'nullable|integer',
+            'nombre_de_tpe_veriphone' => 'nullable|integer',
         ]);
 
         Station::create($validated);
@@ -40,5 +54,26 @@ class StationController extends Controller
         return redirect()->route('stations.index');
     }
 
-    // Khalli l-functions lokhrin (show, edit, etc.) khawyin daba
+    /**
+     * Update an existing station.
+     */
+    public function update(Request $request, Station $station)
+    {
+        $validated = $request->validate([
+            'code_sap' => 'required|string|max:50',
+            'nom_station' => 'required|string|max:255',
+            'type_station' => 'nullable|string|max:50',
+            'statut_de_la_station' => 'nullable|string|max:50',
+            'fusion_installe' => 'nullable|string|max:10',
+            'telejaugeage_installe' => 'nullable|string|max:10',
+            'fidelite' => 'nullable|string|max:10',
+            'nombre_de_tpe_installes' => 'nullable|integer',
+            'nombre_de_tpe_android' => 'nullable|integer',
+            'nombre_de_tpe_veriphone' => 'nullable|integer',
+        ]);
+
+        $station->update($validated);
+
+        return redirect()->back();
+    }
 }

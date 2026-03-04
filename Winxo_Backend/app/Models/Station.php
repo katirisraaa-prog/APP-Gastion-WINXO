@@ -6,16 +6,38 @@ use Illuminate\Database\Eloquent\Model;
 
 class Station extends Model
 {
-protected $fillable = [
-    'nom_station', 
-    'code_sap',
-    'numero', 
-    'type_station', 
-    'statut_de_la_station', 
-    'fusion_installe', 
-    'telejaugeage_installe', 
-    'fidelite', 
-    'nombre_de_tpe_installes', 
-    'nombre_de_tpe_android', 
-    'nombre_de_tpe_veriphone'
-];}
+    /**
+     * The primary key associated with the table.
+     */
+    protected $primaryKey = 'numero';
+
+    /**
+     * Indicates if the IDs are auto-incrementing.
+     */
+    public $incrementing = false;
+
+    /**
+     * Get the route key for the model.
+     */
+    public function getRouteKeyName(): string
+    {
+        return 'numero';
+    }
+
+    /**
+     * The attributes that are mass assignable.
+     */
+    protected $fillable = [
+        'numero',
+        'code_sap',
+        'nom_station',
+        'type_station',
+        'statut_de_la_station',
+        'fusion_installe',
+        'telejaugeage_installe',
+        'fidelite',
+        'nombre_de_tpe_installes',
+        'nombre_de_tpe_android',
+        'nombre_de_tpe_veriphone',
+    ];
+}
