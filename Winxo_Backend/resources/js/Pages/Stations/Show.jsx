@@ -10,7 +10,6 @@ export default function Show({ station }) {
         fusion_installe: station.fusion_installe || '',
         telejaugeage_installe: station.telejaugeage_installe || '',
         fidelite: station.fidelite || '',
-        nombre_de_tpe_installes: station.nombre_de_tpe_installes || 0,
         nombre_de_tpe_android: station.nombre_de_tpe_android || 0,
         nombre_de_tpe_veriphone: station.nombre_de_tpe_veriphone || 0,
         SNTR: station.SNTR || 0,
@@ -91,7 +90,7 @@ export default function Show({ station }) {
                     </div>
                     <div className="dash-hero-right">
                         <div className="dash-hero-stat">
-                            <span className="stat-number">{data.nombre_de_tpe_installes}</span>
+                            <span className="stat-number">{(parseInt(data.nombre_de_tpe_android) || 0) + (parseInt(data.nombre_de_tpe_veriphone) || 0)}</span>
                             <span className="stat-label">TPE installés</span>
                         </div>
                         <div className="dash-hero-stat">
@@ -188,10 +187,15 @@ export default function Show({ station }) {
                         <div className="dash-card-header">
                             <h3>Nombre de TPE installés</h3>
                         </div>
-                        <div className="number-input-group">
-                            <button className="num-btn" onClick={() => handleNumber('nombre_de_tpe_installes', -1)}>−</button>
-                            <input className="num-input" type="number" value={data.nombre_de_tpe_installes} readOnly />
-                            <button className="num-btn" onClick={() => handleNumber('nombre_de_tpe_installes', 1)}>+</button>
+                        <div className="number-input-group disabled-group" style={{ opacity: 0.6, cursor: 'not-allowed', backgroundColor: '#e9ecef', borderRadius: '8px' }}>
+                            <input
+                                className="num-input"
+                                type="number"
+                                value={(parseInt(data.nombre_de_tpe_android) || 0) + (parseInt(data.nombre_de_tpe_veriphone) || 0)}
+                                readOnly
+                                disabled
+                                style={{ backgroundColor: 'transparent', cursor: 'not-allowed' }}
+                            />
                         </div>
                     </div>
 
