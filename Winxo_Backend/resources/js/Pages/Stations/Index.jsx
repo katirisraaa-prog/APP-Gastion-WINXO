@@ -90,11 +90,10 @@ export default function Index({ stations, filters, stats }) {
                 <div className="hero-inner">
                     <div className="hero-content">
                         <h1 className="hero-title">
-                            Gestion des Stations
-                            <span className="hero-accent">TPE</span>
+                            Gestion des <span className="hero-accent">TPE</span> des stations-service <span className="hero-accent">Winxo</span>
                         </h1>
                         <p className="hero-subtitle">
-                            Tableau de bord pour le suivi et la gestion de vos terminaux de paiement
+                            Suivi du déploiement des TPE Winxo
                         </p>
                         <Link href="/stations/create" className="add-station-btn" style={{ marginTop: '1rem' }}>
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
