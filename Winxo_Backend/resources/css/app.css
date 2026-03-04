@@ -199,6 +199,31 @@ a {
     gap: 1.5rem;
 }
 
+.navbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+}
+
+.logout-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.88rem;
+    font-weight: 500;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: var(--transition);
+    font-family: inherit;
+    padding: 0;
+}
+
+.logout-btn:hover {
+    color: #ff6b6b;
+}
+
 .nav-stat {
     display: flex;
     flex-direction: column;
@@ -1106,8 +1131,40 @@ a {
     padding: 1.5rem 0;
     display: flex;
     align-items: center;
-    gap: 1rem;
+    justify-content: space-between;
     margin-top: 0.5rem;
+}
+
+.save-row-right {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.delete-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.85rem 1.6rem;
+    background: transparent;
+    border: 1.5px solid #ff4757;
+    border-radius: 50px;
+    color: #ff4757;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.delete-btn:hover {
+    background: #ff4757;
+    color: #ffffff;
+    box-shadow: 0 4px 16px rgba(255, 71, 87, 0.25);
+}
+
+.delete-btn:active {
+    transform: translateY(2px);
 }
 
 .save-btn {
@@ -1239,6 +1296,140 @@ a {
 .not-found p {
     color: var(--text-secondary);
     margin-bottom: 1.5rem;
+}
+
+/* ============================================
+   AUTH PAGES (LOGIN)
+   ============================================ */
+.auth-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(160deg, var(--navy) 0%, var(--navy-light) 100%);
+    position: relative;
+    overflow: hidden;
+}
+
+.auth-page::before {
+    content: '';
+    position: absolute;
+    top: -20%;
+    right: -10%;
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, rgba(150, 193, 31, 0.08) 0%, transparent 70%);
+}
+
+.auth-page::after {
+    content: '';
+    position: absolute;
+    bottom: -20%;
+    left: -10%;
+    width: 500px;
+    height: 500px;
+    background: radial-gradient(circle, rgba(0, 153, 211, 0.08) 0%, transparent 70%);
+}
+
+.auth-card {
+    background: var(--white);
+    width: 100%;
+    max-width: 440px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+    padding: 3rem 2.5rem;
+    position: relative;
+    z-index: 10;
+}
+
+.auth-logo-wrap {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.auth-logo-wrap img {
+    height: 48px;
+    width: auto;
+    object-fit: contain;
+}
+
+.auth-title {
+    text-align: center;
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: var(--navy);
+    margin-bottom: 0.4rem;
+}
+
+.auth-subtitle {
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    margin-bottom: 2rem;
+}
+
+.auth-form-group {
+    margin-bottom: 1.5rem;
+}
+
+.auth-label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 0.5rem;
+}
+
+.auth-submit-btn {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.9rem;
+    background: linear-gradient(135deg, var(--green), var(--green-light));
+    border: none;
+    border-radius: var(--radius-sm);
+    color: #fff;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: var(--transition);
+    box-shadow: 0 4px 16px rgba(150, 193, 31, 0.25);
+    margin-top: 1rem;
+}
+
+.auth-submit-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 24px rgba(150, 193, 31, 0.35);
+}
+
+.auth-submit-btn:focus {
+    outline: none;
+    box-shadow: 0 0 0 4px rgba(150, 193, 31, 0.3);
+}
+
+.auth-checkbox-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.auth-checkbox {
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    border: 1.5px solid var(--border);
+    cursor: pointer;
+    accent-color: var(--green);
+}
+
+.auth-checkbox-label {
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+    cursor: pointer;
 }
 
 /* ============================================
