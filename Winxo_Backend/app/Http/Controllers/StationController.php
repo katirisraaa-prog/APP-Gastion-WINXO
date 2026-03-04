@@ -11,12 +11,46 @@ class StationController extends Controller
     /**
      * Display a listing of all stations.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $stations = Station::all();
+        $search = $request->query('search', '');
+        $status = $request->query('status', 'all');
+
+        // Global stats across all stations (unfiltered)
+        $totalStations = Station::count();
+        $totalActive = Station::where('statut_de_la_station', 'Opérationnelle')->count();
+        $totalTPE = Station::sum('nombre_de_tpe_installes');
+
+        // Build the query for filtering and pagination
+        $query = Station::query();
+
+        if ($search) {
+            $query->where(function (\Illuminate\Database\Eloquent\Builder $q) use ($search) {
+                $q->where('nom_station', 'like', "%{$search}%")
+                    ->orWhere('code_sap', 'like', "%{$search}%");
+            });
+        }
+
+        if ($status === 'active') {
+            $query->where('statut_de_la_station', 'Opérationnelle');
+        }
+        elseif ($status === 'inactive') {
+            $query->where('statut_de_la_station', '!=', 'Opérationnelle');
+        }
+
+        $stations = $query->paginate(45)->withQueryString();
 
         return Inertia::render('Stations/Index', [
-            'stations' => $stations
+            'stations' => $stations,
+            'filters' => [
+                'search' => $search,
+                'status' => $status
+            ],
+            'stats' => [
+                'totalStations' => $totalStations,
+                'totalActive' => $totalActive,
+                'totalTPE' => (int)$totalTPE,
+            ]
         ]);
     }
 
@@ -54,6 +88,7 @@ class StationController extends Controller
             'nombre_de_tpe_installes' => 'nullable|integer',
             'nombre_de_tpe_android' => 'nullable|integer',
             'nombre_de_tpe_veriphone' => 'nullable|integer',
+            'SNTR' => 'nullable|integer',
         ]);
 
         Station::create($validated);
@@ -77,6 +112,7 @@ class StationController extends Controller
             'nombre_de_tpe_installes' => 'nullable|integer',
             'nombre_de_tpe_android' => 'nullable|integer',
             'nombre_de_tpe_veriphone' => 'nullable|integer',
+            'SNTR' => 'nullable|integer',
         ]);
 
         $station->update($validated);

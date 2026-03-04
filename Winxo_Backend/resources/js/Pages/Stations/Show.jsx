@@ -13,6 +13,7 @@ export default function Show({ station }) {
         nombre_de_tpe_installes: station.nombre_de_tpe_installes || 0,
         nombre_de_tpe_android: station.nombre_de_tpe_android || 0,
         nombre_de_tpe_veriphone: station.nombre_de_tpe_veriphone || 0,
+        SNTR: station.SNTR || 0,
         code_sap: station.code_sap || '',
         nom_station: station.nom_station || '',
         type_station: station.type_station || '',
@@ -215,6 +216,18 @@ export default function Show({ station }) {
                             <button className="num-btn" onClick={() => handleNumber('nombre_de_tpe_veriphone', -1)}>−</button>
                             <input className="num-input" type="number" value={data.nombre_de_tpe_veriphone} readOnly />
                             <button className="num-btn" onClick={() => handleNumber('nombre_de_tpe_veriphone', 1)}>+</button>
+                        </div>
+                    </div>
+
+                    {/* SNTR */}
+                    <div className="dash-card">
+                        <div className="dash-card-header">
+                            <h3>SNTR</h3>
+                        </div>
+                        <div className="number-input-group">
+                            <button className="num-btn" onClick={() => handleNumber('SNTR', -1)}>−</button>
+                            <input className="num-input" type="number" value={data.SNTR} readOnly />
+                            <button className="num-btn" onClick={() => handleNumber('SNTR', 1)}>+</button>
                         </div>
                     </div>
                 </div>

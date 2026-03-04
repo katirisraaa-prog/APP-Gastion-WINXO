@@ -1,26 +1,44 @@
-import { useState } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 
-export default function Index({ stations }) {
-    const [search, setSearch] = useState('');
-    const [filterStatus, setFilterStatus] = useState('all');
+// Debounce helper
+function useDebounce(value, delay) {
+    const [debouncedValue, setDebouncedValue] = useState(value);
+    useEffect(() => {
+        const handler = setTimeout(() => {
+            setDebouncedValue(value);
+        }, delay);
+        return () => clearTimeout(handler);
+    }, [value, delay]);
+    return debouncedValue;
+}
 
-    const filtered = stations.filter((s) => {
-        const nomStation = s.nom_station || '';
-        const codeSAP = s.code_sap || '';
+export default function Index({ stations, filters, stats }) {
+    // Local state initialized from backend filters
+    const [search, setSearch] = useState(filters?.search || '');
+    const [filterStatus, setFilterStatus] = useState(filters?.status || 'all');
 
-        const matchSearch = nomStation.toLowerCase().includes(search.toLowerCase()) ||
-            codeSAP.toLowerCase().includes(search.toLowerCase());
+    const debouncedSearch = useDebounce(search, 300);
 
-        const matchStatus = filterStatus === 'all' ||
-            (filterStatus === 'active' && s.statut_de_la_station === 'Opérationnelle') ||
-            (filterStatus === 'inactive' && s.statut_de_la_station !== 'Opérationnelle');
+    // Fetch data using Inertia on filter change
+    useEffect(() => {
+        // Skip initial render effect if values match exactly
+        if (debouncedSearch === filters?.search && filterStatus === filters?.status) {
+            return;
+        }
 
-        return matchSearch && matchStatus;
-    });
+        router.get('/stations', {
+            search: debouncedSearch,
+            status: filterStatus
+        }, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true
+        });
+    }, [debouncedSearch, filterStatus]);
 
-    const totalActive = stations.filter(s => s.statut_de_la_station === 'Opérationnelle').length;
-    const totalTPE = stations.reduce((sum, s) => sum + (s.nombre_de_tpe_installes || 0), 0);
+    const { data: stationList, links } = stations;
+    const { totalStations, totalActive, totalTPE } = stats;
 
     return (
         <div className="station-list-page">
@@ -36,7 +54,7 @@ export default function Index({ stations }) {
                     </Link>
                     <div className="navbar-stats">
                         <div className="nav-stat">
-                            <span className="nav-stat-value">{stations.length}</span>
+                            <span className="nav-stat-value">{totalStations}</span>
                             <span className="nav-stat-label">Stations</span>
                         </div>
                         <div className="nav-stat">
@@ -83,7 +101,7 @@ export default function Index({ stations }) {
                                 <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M3 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16" /><path d="M13 9h4a2 2 0 0 1 2 2v10" /><path d="M19 9V7" /><path d="M7 10v1" /></svg>
                             </div>
                             <div>
-                                <span className="hero-card-number">{stations.length}</span>
+                                <span className="hero-card-number">{totalStations}</span>
                                 <span className="hero-card-label">Stations</span>
                             </div>
                         </div>
@@ -141,7 +159,7 @@ export default function Index({ stations }) {
                             className={`pill ${filterStatus === 'all' ? 'pill-active' : ''}`}
                             onClick={() => setFilterStatus('all')}
                         >
-                            Toutes ({stations.length})
+                            Toutes ({totalStations})
                         </button>
                         <button
                             className={`pill ${filterStatus === 'active' ? 'pill-active pill-green' : ''}`}
@@ -153,17 +171,17 @@ export default function Index({ stations }) {
                             className={`pill ${filterStatus === 'inactive' ? 'pill-active pill-orange' : ''}`}
                             onClick={() => setFilterStatus('inactive')}
                         >
-                            Inactives ({stations.length - totalActive})
+                            Inactives ({totalStations - totalActive})
                         </button>
                     </div>
-                    <span className="result-count">{filtered.length} résultats</span>
+                    <span className="result-count">{stations.total} résultats trouvés</span>
                 </div>
             </section>
 
             {/* ── Station Grid ── */}
             <section className="grid-section">
                 <div className="station-grid">
-                    {filtered.map((station) => (
+                    {stationList.map((station) => (
                         <Link
                             href={`/stations/${station.numero}`}
                             key={station.numero}
@@ -197,9 +215,15 @@ export default function Index({ stations }) {
                                 </span>
                             </div>
                             <div className="card-footer">
-                                <div className="tpe-info">
-                                    <span className="tpe-count">{station.nombre_de_tpe_installes || 0}</span>
-                                    <span className="tpe-label">TPE</span>
+                                <div className="tpe-info-group" style={{ display: 'flex', gap: '2rem' }}>
+                                    <div className="tpe-info">
+                                        <span className="tpe-count">{station.nombre_de_tpe_installes || 0}</span>
+                                        <span className="tpe-label">TPE</span>
+                                    </div>
+                                    <div className="tpe-info">
+                                        <span className="tpe-count" style={{ color: '#0099D3' }}>{station.SNTR || 0}</span>
+                                        <span className="tpe-label">SNTR</span>
+                                    </div>
                                 </div>
                                 <div className="card-detail-labels">
                                     <span className="detail-chip">{station.nombre_de_tpe_android || 0} Android</span>
@@ -216,7 +240,35 @@ export default function Index({ stations }) {
                 </div>
             </section>
 
-            {filtered.length === 0 && (
+            {/* ── Pagination ── */}
+            {stations.links && stations.links.length > 3 && (
+                <section className="pagination-section">
+                    <div className="pagination">
+                        {stations.links.map((link, k) => {
+                            if (link.url === null) {
+                                return (
+                                    <div
+                                        key={k}
+                                        className="pagination-disabled"
+                                        dangerouslySetInnerHTML={{ __html: link.label }}
+                                    />
+                                );
+                            }
+
+                            return (
+                                <Link
+                                    key={k}
+                                    className={`pagination-link ${link.active ? 'pagination-active' : ''}`}
+                                    href={link.url}
+                                    dangerouslySetInnerHTML={{ __html: link.label }}
+                                />
+                            );
+                        })}
+                    </div>
+                </section>
+            )}
+
+            {stationList.length === 0 && (
                 <div className="empty-state">
                     <h3>Aucune station trouvée</h3>
                     <p>Aucun résultat pour « {search} »</p>

@@ -43,5 +43,6 @@ class Station extends Model
         'nombre_de_tpe_installes',
         'nombre_de_tpe_android',
         'nombre_de_tpe_veriphone',
+        'SNTR',
     ];
 }
