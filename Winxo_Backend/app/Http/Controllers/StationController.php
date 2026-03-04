@@ -31,12 +31,19 @@ class StationController extends Controller
     }
 
     /**
+     * Show the form for creating a new station.
+     */
+    public function create()
+    {
+        return Inertia::render('Stations/Create');
+    }
+
+    /**
      * Store a newly created station.
      */
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'numero' => 'required|integer|unique:stations,numero',
             'code_sap' => 'required|string|max:50',
             'nom_station' => 'required|string|max:255',
             'type_station' => 'nullable|string|max:50',
@@ -75,5 +82,15 @@ class StationController extends Controller
         $station->update($validated);
 
         return redirect()->back();
+    }
+
+    /**
+     * Delete a station.
+     */
+    public function destroy(Station $station)
+    {
+        $station->delete();
+
+        return redirect()->route('stations.index');
     }
 }

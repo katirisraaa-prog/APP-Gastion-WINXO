@@ -14,7 +14,12 @@ class Station extends Model
     /**
      * Indicates if the IDs are auto-incrementing.
      */
-    public $incrementing = false;
+    public $incrementing = true;
+
+    /**
+     * Indicates if the model should be timestamped.
+     */
+    public $timestamps = false;
 
     /**
      * Get the route key for the model.
@@ -28,7 +33,6 @@ class Station extends Model
      * The attributes that are mass assignable.
      */
     protected $fillable = [
-        'numero',
         'code_sap',
         'nom_station',
         'type_station',

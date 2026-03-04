@@ -91,6 +91,32 @@ a {
     display: flex;
     align-items: center;
     gap: 0.6rem;
+    text-decoration: none;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.navbar-brand:hover {
+    opacity: 0.85;
+}
+
+.navbar-logo {
+    height: 38px;
+    width: auto;
+    object-fit: contain;
+    transition: var(--transition);
+}
+
+.footer-logo {
+    height: 28px;
+    width: auto;
+    object-fit: contain;
+    opacity: 0.7;
+    transition: var(--transition);
+}
+
+.footer-brand:hover .footer-logo {
+    opacity: 1;
 }
 
 /* Petal Logo */
@@ -1127,6 +1153,69 @@ a {
         opacity: 1;
         transform: translateX(0);
     }
+}
+
+/* ============================================
+   CREATE FORM — INPUT STYLES
+   ============================================ */
+
+.create-input {
+    padding: 0.75rem 1rem;
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: 500;
+    outline: none;
+    transition: var(--transition);
+    width: 100%;
+}
+
+.create-input:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 4px var(--blue-bg);
+}
+
+.create-input::placeholder {
+    color: var(--text-muted);
+}
+
+.field-error {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #e74c3c;
+    margin-top: -0.4rem;
+}
+
+/* ── Add Station Button (Index page) ── */
+.add-station-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1.5rem;
+    background: linear-gradient(135deg, var(--green), var(--green-light));
+    border: none;
+    border-radius: 50px;
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: var(--transition);
+    box-shadow: 0 4px 16px rgba(150, 193, 31, 0.25);
+    text-decoration: none;
+}
+
+.add-station-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 24px rgba(150, 193, 31, 0.35);
+    color: #fff;
+}
+
+.add-station-btn:active {
+    transform: translateY(0);
 }
 
 /* ============================================

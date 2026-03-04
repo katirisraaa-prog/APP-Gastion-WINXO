@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 
 export default function Index({ stations }) {
     const [search, setSearch] = useState('');
@@ -29,16 +29,11 @@ export default function Index({ stations }) {
             {/* ── Navbar ── */}
             <nav className="navbar">
                 <div className="navbar-inner">
-                    <div className="navbar-brand">
-                        <div className="logo-petals">
-                            <span className="petal petal-green"></span>
-                            <span className="petal petal-yellow"></span>
-                            <span className="petal petal-blue"></span>
-                        </div>
-                        <span className="brand-text">Winxo</span>
+                    <Link href="/stations" className="navbar-brand">
+                        <img src="/images/winxo-logo.png" alt="Winxo" className="navbar-logo" />
                         <span className="brand-divider">|</span>
                         <span className="brand-sub">TPE Dashboard</span>
-                    </div>
+                    </Link>
                     <div className="navbar-stats">
                         <div className="nav-stat">
                             <span className="nav-stat-value">{stations.length}</span>
@@ -53,6 +48,14 @@ export default function Index({ stations }) {
                             <span className="nav-stat-label">TPE</span>
                         </div>
                     </div>
+                    <button className="logout-btn" onClick={() => router.post('/logout')}>
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                            <polyline points="16 17 21 12 16 7" />
+                            <line x1="21" y1="12" x2="9" y2="12" />
+                        </svg>
+                        Déconnexion
+                    </button>
                 </div>
             </nav>
 
@@ -67,6 +70,12 @@ export default function Index({ stations }) {
                         <p className="hero-subtitle">
                             Tableau de bord pour le suivi et la gestion de vos terminaux de paiement
                         </p>
+                        <Link href="/stations/create" className="add-station-btn" style={{ marginTop: '1rem' }}>
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                <path d="M12 5v14M5 12h14" />
+                            </svg>
+                            Ajouter une station
+                        </Link>
                     </div>
                     <div className="hero-cards">
                         <div className="hero-card hero-card-green">
@@ -220,14 +229,9 @@ export default function Index({ stations }) {
             {/* ── Footer ── */}
             <footer className="site-footer">
                 <div className="footer-inner">
-                    <div className="footer-brand">
-                        <div className="logo-petals logo-petals-sm">
-                            <span className="petal petal-green"></span>
-                            <span className="petal petal-yellow"></span>
-                            <span className="petal petal-blue"></span>
-                        </div>
-                        <span>Winxo</span>
-                    </div>
+                    <Link href="/stations" className="footer-brand">
+                        <img src="/images/winxo-logo.png" alt="Winxo" className="footer-logo" />
+                    </Link>
                     <p>© 2026 Winxo Group — Tableau de bord TPE</p>
                 </div>
             </footer>

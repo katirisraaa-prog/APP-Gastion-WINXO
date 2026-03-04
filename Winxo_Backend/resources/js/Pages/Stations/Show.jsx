@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, router } from '@inertiajs/react';
 
 export default function Show({ station }) {
     const [saved, setSaved] = useState(false);
@@ -36,6 +36,16 @@ export default function Show({ station }) {
         });
     };
 
+    const handleDelete = () => {
+        if (window.confirm(`Êtes-vous sûr de vouloir supprimer la station "${station.nom_station}" ?\n\nCette action est irréversible.`)) {
+            router.delete(`/stations/${station.numero}`);
+        }
+    };
+
+    const handleLogout = () => {
+        router.post('/logout');
+    };
+
     return (
         <div className="station-list-page">
             <Head title={`Station ${station.nom_station} - Winxo`} />
@@ -43,22 +53,27 @@ export default function Show({ station }) {
             {/* Navbar */}
             <nav className="navbar">
                 <div className="navbar-inner">
-                    <div className="navbar-brand">
-                        <div className="logo-petals">
-                            <span className="petal petal-green"></span>
-                            <span className="petal petal-yellow"></span>
-                            <span className="petal petal-blue"></span>
-                        </div>
-                        <span className="brand-text">Winxo</span>
+                    <Link href="/stations" className="navbar-brand">
+                        <img src="/images/winxo-logo.png" alt="Winxo" className="navbar-logo" />
                         <span className="brand-divider">|</span>
                         <span className="brand-sub">Station {station.code_sap}</span>
-                    </div>
-                    <Link href="/stations" className="back-link">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M19 12H5M12 19l-7-7 7-7" />
-                        </svg>
-                        Toutes les stations
                     </Link>
+                    <div className="navbar-actions">
+                        <Link href="/stations" className="back-link">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
+                                <path d="M19 12H5M12 19l-7-7 7-7" />
+                            </svg>
+                            Toutes les stations
+                        </Link>
+                        <button className="logout-btn" onClick={handleLogout}>
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
+                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                                <polyline points="16 17 21 12 16 7" />
+                                <line x1="21" y1="12" x2="9" y2="12" />
+                            </svg>
+                            Déconnexion
+                        </button>
+                    </div>
                 </div>
             </nav>
 
@@ -204,38 +219,47 @@ export default function Show({ station }) {
                     </div>
                 </div>
 
-                {/* Save Row */}
+                {/* Action Row */}
                 <div className="save-row">
                     <button
-                        className="save-btn"
-                        onClick={handleSave}
-                        disabled={processing}
-                        style={{ opacity: processing ? 0.7 : 1 }}
+                        className="delete-btn"
+                        onClick={handleDelete}
                     >
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M20 6 9 17l-5-5" />
+                            <polyline points="3 6 5 6 21 6" />
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                            <line x1="10" y1="11" x2="10" y2="17" />
+                            <line x1="14" y1="11" x2="14" y2="17" />
                         </svg>
-                        {processing ? 'Enregistrement...' : 'Enregistrer les modifications'}
+                        Supprimer la station
                     </button>
-                    {saved && (
-                        <span className="saved-msg" style={{ marginLeft: '1rem' }}>
-                            ✓ Modifications enregistrées avec succès dans la base de données
-                        </span>
-                    )}
+                    <div className="save-row-right">
+                        <button
+                            className="save-btn"
+                            onClick={handleSave}
+                            disabled={processing}
+                            style={{ opacity: processing ? 0.7 : 1 }}
+                        >
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
+                                <path d="M20 6 9 17l-5-5" />
+                            </svg>
+                            {processing ? 'Enregistrement...' : 'Enregistrer les modifications'}
+                        </button>
+                        {saved && (
+                            <span className="saved-msg" style={{ marginLeft: '1rem' }}>
+                                ✓ Modifications enregistrées avec succès dans la base de données
+                            </span>
+                        )}
+                    </div>
                 </div>
             </section>
 
             {/* Footer */}
             <footer className="site-footer">
                 <div className="footer-inner">
-                    <div className="footer-brand">
-                        <div className="logo-petals logo-petals-sm">
-                            <span className="petal petal-green"></span>
-                            <span className="petal petal-yellow"></span>
-                            <span className="petal petal-blue"></span>
-                        </div>
-                        <span>Winxo</span>
-                    </div>
+                    <Link href="/stations" className="footer-brand">
+                        <img src="/images/winxo-logo.png" alt="Winxo" className="footer-logo" />
+                    </Link>
                     <p>© 2026 Winxo Group — Tableau de bord TPE</p>
                 </div>
             </footer>
