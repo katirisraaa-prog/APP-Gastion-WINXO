@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\StationController;
+use App\Http\Controllers\TpeDeliveryController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -26,6 +27,15 @@ Route::middleware('auth')->group(function () {
     Route::post('/stations', [StationController::class , 'store'])->name('stations.store');
     Route::put('/stations/{station}', [StationController::class , 'update'])->name('stations.update');
     Route::delete('/stations/{station}', [StationController::class , 'destroy'])->name('stations.destroy');
+
+    // Formulaire routes (protected — dev team)
+    Route::get('/formulaires', [TpeDeliveryController::class , 'index'])->name('formulaires.index');
+    Route::get('/formulaires/create', [TpeDeliveryController::class , 'create'])->name('formulaires.create');
+    Route::post('/formulaires', [TpeDeliveryController::class , 'store'])->name('formulaires.store');
 });
+
+// Public supervisor form (no auth required)
+Route::get('/formulaire/{token}', [TpeDeliveryController::class , 'showForm'])->name('formulaires.show');
+Route::post('/formulaire/{token}', [TpeDeliveryController::class , 'submitForm'])->name('formulaires.submit');
 
 require __DIR__ . '/auth.php';

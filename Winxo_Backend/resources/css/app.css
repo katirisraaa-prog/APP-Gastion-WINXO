@@ -1662,3 +1662,222 @@ a {
     cursor: not-allowed;
     background: transparent;
 }
+
+/* ============================================
+   FORMULAIRE PAGES
+   ============================================ */
+
+.formulaire-page {
+    min-height: 100vh;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+}
+
+.formulaire-container {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+}
+
+.formulaire-card {
+    width: 100%;
+    max-width: 520px;
+}
+
+.formulaire-icon-wrap {
+    margin-bottom: 0.5rem;
+}
+
+.formulaire-supervisor-card {
+    width: 100%;
+    max-width: 520px;
+}
+
+/* Read-only field section */
+.readonly-fields-section {
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 1.2rem;
+    margin-bottom: 1.5rem;
+}
+
+.readonly-section-label {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 1rem;
+}
+
+.readonly-field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.readonly-field:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.readonly-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.readonly-value {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--navy);
+}
+
+/* Radio button group */
+.radio-section {
+    margin-top: 0.5rem;
+}
+
+.radio-section-label {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 1rem;
+}
+
+.radio-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.radio-option {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 1rem 1.2rem;
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: var(--transition);
+    position: relative;
+}
+
+.radio-option:hover {
+    border-color: var(--border-hover);
+    background: var(--white);
+}
+
+.radio-option input[type="radio"] {
+    display: none;
+}
+
+.radio-indicator {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    flex-shrink: 0;
+    transition: var(--transition);
+    position: relative;
+}
+
+.radio-option-active .radio-indicator {
+    border-color: var(--green);
+}
+
+.radio-option-active .radio-indicator::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--green);
+}
+
+.radio-option-yes.radio-option-active {
+    border-color: var(--green);
+    background: var(--green-bg);
+}
+
+.radio-option-no.radio-option-active {
+    border-color: #e67e22;
+    background: rgba(230, 126, 34, 0.08);
+}
+
+.radio-option-no.radio-option-active .radio-indicator {
+    border-color: #e67e22;
+}
+
+.radio-option-no.radio-option-active .radio-indicator::after {
+    background: #e67e22;
+}
+
+.radio-text {
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--navy);
+}
+
+.radio-desc {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    margin-left: auto;
+}
+
+/* Form status badges */
+.form-status-confirmed {
+    background: var(--green-bg);
+    color: var(--green);
+}
+
+.form-status-confirmed .status-dot {
+    background: var(--green);
+    box-shadow: 0 0 6px var(--green-bg-strong);
+}
+
+.form-status-refused {
+    background: rgba(230, 126, 34, 0.1);
+    color: #e67e22;
+}
+
+.form-status-refused .status-dot {
+    background: #e67e22;
+}
+
+.form-status-pending {
+    background: var(--yellow-bg);
+    color: #c59d00;
+}
+
+.form-status-pending .status-dot {
+    background: #c59d00;
+    animation: pulse-green 2s infinite;
+}
+
+@media (max-width: 640px) {
+    .formulaire-container {
+        padding: 1rem;
+    }
+
+    .radio-desc {
+        display: none;
+    }
+}
