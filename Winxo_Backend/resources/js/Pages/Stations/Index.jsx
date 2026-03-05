@@ -97,7 +97,7 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                     <Link href="/stations" className="navbar-brand">
                         <img src="/images/winxo-logo.png" alt="Winxo" className="navbar-logo" />
                         <span className="brand-divider">|</span>
-                        <span className="brand-sub">Dashboard</span>
+                        <span className="brand-sub">Services Stations Dashboard</span>
                     </Link>
                     <div className="navbar-stats">
                         <div className="nav-stat">
@@ -143,10 +143,10 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                 <div className="hero-inner">
                     <div className="hero-content">
                         <h1 className="hero-title">
-                            Gestion des <span className="hero-accent">TPE</span> des stations-service <span className="hero-accent">Winxo</span>
+                            Gestion des stations-service <span className="hero-accent">Winxo</span>
                         </h1>
                         <p className="hero-subtitle">
-                            Suivi du déploiement des TPE Winxo
+                            Suivi du déploiement des Services Winxo
                         </p>
                         <Link href="/stations/create" className="add-station-btn" style={{ marginTop: '1rem' }}>
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
