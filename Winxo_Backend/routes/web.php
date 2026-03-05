@@ -19,11 +19,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class , 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class , 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class , 'destroy'])->name('profile.destroy');
+    Route::post('/profile/create-user', [ProfileController::class , 'createUser'])->name('profile.create-user');
 
     // Station routes (protected)
     Route::get('/stations', [StationController::class , 'index'])->name('stations.index');
     Route::get('/stations/create', [StationController::class , 'create'])->name('stations.create');
     Route::get('/stations/{station}', [StationController::class , 'show'])->name('stations.show');
+    Route::get('/stations/{station}/edit', [StationController::class , 'edit'])->name('stations.edit');
     Route::post('/stations', [StationController::class , 'store'])->name('stations.store');
     Route::put('/stations/{station}', [StationController::class , 'update'])->name('stations.update');
     Route::delete('/stations/{station}', [StationController::class , 'destroy'])->name('stations.destroy');

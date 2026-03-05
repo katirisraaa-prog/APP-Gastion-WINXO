@@ -15,11 +15,25 @@ class StationController extends Controller
     {
         $search = $request->query('search', '');
         $status = $request->query('status', 'all');
+        $type = $request->query('type', 'all');
+        $sortBy = $request->query('sort_by', '');
+        $sortDir = $request->query('sort_dir', 'asc');
+        $tpeMin = $request->query('tpe_min', '');
+        $veriphoneMin = $request->query('veriphone_min', '');
+        $sntlMin = $request->query('sntl_min', '');
 
         // Global stats across all stations (unfiltered)
         $totalStations = Station::count();
         $totalActive = Station::where('statut_de_la_station', 'Opérationnelle')->count();
         $totalTPE = Station::sum('nombre_de_tpe_installes');
+
+        // Get distinct station types for filter dropdown
+        $stationTypes = Station::select('type_station')
+            ->distinct()
+            ->whereNotNull('type_station')
+            ->where('type_station', '!=', '')
+            ->orderBy('type_station')
+            ->pluck('type_station');
 
         // Build the query for filtering and pagination
         $query = Station::query();
@@ -38,28 +52,118 @@ class StationController extends Controller
             $query->where('statut_de_la_station', '!=', 'Opérationnelle');
         }
 
+        if ($type !== 'all' && $type) {
+            $query->where('type_station', $type);
+        }
+
+        if ($tpeMin !== '' && is_numeric($tpeMin)) {
+            $query->whereRaw('(COALESCE(nombre_de_tpe_android, 0) + COALESCE(nombre_de_tpe_veriphone, 0)) >= ?', [(int)$tpeMin]);
+        }
+
+        if ($veriphoneMin !== '' && is_numeric($veriphoneMin)) {
+            $query->where('nombre_de_tpe_veriphone', '>=', (int)$veriphoneMin);
+        }
+
+        if ($sntlMin !== '' && is_numeric($sntlMin)) {
+            $query->where('SNTL', '>=', (int)$sntlMin);
+        }
+
+        // Sorting
+        $allowedSorts = ['code_sap', 'nombre_de_tpe_android', 'nombre_de_tpe_veriphone', 'SNTL'];
+        if ($sortBy && in_array($sortBy, $allowedSorts)) {
+            $query->orderBy($sortBy, $sortDir === 'desc' ? 'desc' : 'asc');
+        }
+        // Special sort for tpe_total (computed)
+        if ($sortBy === 'tpe_total') {
+            $query->orderByRaw('(COALESCE(nombre_de_tpe_android, 0) + COALESCE(nombre_de_tpe_veriphone, 0)) ' . ($sortDir === 'desc' ? 'DESC' : 'ASC'));
+        }
+
         $stations = $query->paginate(45)->withQueryString();
+
+        // All stations for chart aggregation (filtered but not paginated)
+        $chartQuery = Station::query();
+
+        if ($search) {
+            $chartQuery->where(function (\Illuminate\Database\Eloquent\Builder $q) use ($search) {
+                $q->where('nom_station', 'like', "%{$search}%")
+                    ->orWhere('code_sap', 'like', "%{$search}%");
+            });
+        }
+
+        if ($status === 'active') {
+            $chartQuery->where('statut_de_la_station', 'Opérationnelle');
+        }
+        elseif ($status === 'inactive') {
+            $chartQuery->where('statut_de_la_station', '!=', 'Opérationnelle');
+        }
+
+        if ($type !== 'all' && $type) {
+            $chartQuery->where('type_station', $type);
+        }
+
+        if ($tpeMin !== '' && is_numeric($tpeMin)) {
+            $chartQuery->whereRaw('(COALESCE(nombre_de_tpe_android, 0) + COALESCE(nombre_de_tpe_veriphone, 0)) >= ?', [(int)$tpeMin]);
+        }
+
+        if ($veriphoneMin !== '' && is_numeric($veriphoneMin)) {
+            $chartQuery->where('nombre_de_tpe_veriphone', '>=', (int)$veriphoneMin);
+        }
+
+        if ($sntlMin !== '' && is_numeric($sntlMin)) {
+            $chartQuery->where('SNTL', '>=', (int)$sntlMin);
+        }
+
+        $chartData = [
+            'totalAndroid' => (int)$chartQuery->sum('nombre_de_tpe_android'),
+            'totalVeriphone' => (int)(clone $chartQuery)->sum('nombre_de_tpe_veriphone'),
+            'byType' => $stationTypes->map(function ($t) use ($chartQuery) {
+            $q = (clone $chartQuery)->where('type_station', $t);
+            return [
+            'type' => $t,
+            'count' => $q->count(),
+            'active' => (clone $q)->where('statut_de_la_station', 'Opérationnelle')->count(),
+            ];
+        })->values(),
+        ];
 
         return Inertia::render('Stations/Index', [
             'stations' => $stations,
             'filters' => [
                 'search' => $search,
-                'status' => $status
+                'status' => $status,
+                'type' => $type,
+                'sort_by' => $sortBy,
+                'sort_dir' => $sortDir,
+                'tpe_min' => $tpeMin,
+                'veriphone_min' => $veriphoneMin,
+                'sntl_min' => $sntlMin,
             ],
             'stats' => [
                 'totalStations' => $totalStations,
                 'totalActive' => $totalActive,
                 'totalTPE' => (int)$totalTPE,
-            ]
+            ],
+            'stationTypes' => $stationTypes,
+            'chartData' => $chartData,
         ]);
     }
 
     /**
-     * Display a single station.
+     * Display a single station (read-only details).
      */
     public function show(Station $station)
     {
         return Inertia::render('Stations/Show', [
+            'station' => $station
+        ]);
+    }
+
+    /**
+     * Show edit form for a station.
+     */
+    public function edit(Station $station)
+    {
+        return Inertia::render('Stations/Edit', [
             'station' => $station
         ]);
     }
