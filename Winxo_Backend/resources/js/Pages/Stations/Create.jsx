@@ -12,9 +12,6 @@ export default function Create() {
         fusion_installe: '',
         telejaugeage_installe: '',
         fidelite: 'NON',
-        nombre_de_tpe_installes: 0,
-        nombre_de_tpe_android: 0,
-        nombre_de_tpe_veriphone: 0,
     });
 
     const handleToggle = (field, onVal, offVal) => {
@@ -78,18 +75,7 @@ export default function Create() {
                         </span>
                     </div>
                     <div className="dash-hero-right">
-                        <div className="dash-hero-stat">
-                            <span className="stat-number">{data.nombre_de_tpe_installes}</span>
-                            <span className="stat-label">TPE installés</span>
-                        </div>
-                        <div className="dash-hero-stat">
-                            <span className="stat-number stat-android">{data.nombre_de_tpe_android}</span>
-                            <span className="stat-label">Android</span>
-                        </div>
-                        <div className="dash-hero-stat">
-                            <span className="stat-number stat-veri">{data.nombre_de_tpe_veriphone}</span>
-                            <span className="stat-label">Veriphone</span>
-                        </div>
+                        {/* TPE Stats removed for new station creation */}
                     </div>
                 </div>
                 <div className="hero-wave">
@@ -215,42 +201,6 @@ export default function Create() {
                                 {data.fidelite === 'OUI' ? 'Activé' : 'Désactivé'}
                             </span>
                         </button>
-                    </div>
-
-                    {/* TPE Installés */}
-                    <div className="dash-card">
-                        <div className="dash-card-header">
-                            <h3>Nombre de TPE installés</h3>
-                        </div>
-                        <div className="number-input-group">
-                            <button className="num-btn" onClick={() => handleNumber('nombre_de_tpe_installes', -1)}>−</button>
-                            <input className="num-input" type="number" value={data.nombre_de_tpe_installes} readOnly />
-                            <button className="num-btn" onClick={() => handleNumber('nombre_de_tpe_installes', 1)}>+</button>
-                        </div>
-                    </div>
-
-                    {/* TPE Android */}
-                    <div className="dash-card">
-                        <div className="dash-card-header">
-                            <h3>TPE Android</h3>
-                        </div>
-                        <div className="number-input-group">
-                            <button className="num-btn" onClick={() => handleNumber('nombre_de_tpe_android', -1)}>−</button>
-                            <input className="num-input" type="number" value={data.nombre_de_tpe_android} readOnly />
-                            <button className="num-btn" onClick={() => handleNumber('nombre_de_tpe_android', 1)}>+</button>
-                        </div>
-                    </div>
-
-                    {/* TPE Veriphone */}
-                    <div className="dash-card">
-                        <div className="dash-card-header">
-                            <h3>TPE Veriphone</h3>
-                        </div>
-                        <div className="number-input-group">
-                            <button className="num-btn" onClick={() => handleNumber('nombre_de_tpe_veriphone', -1)}>−</button>
-                            <input className="num-input" type="number" value={data.nombre_de_tpe_veriphone} readOnly />
-                            <button className="num-btn" onClick={() => handleNumber('nombre_de_tpe_veriphone', 1)}>+</button>
-                        </div>
                     </div>
                 </div>
 
