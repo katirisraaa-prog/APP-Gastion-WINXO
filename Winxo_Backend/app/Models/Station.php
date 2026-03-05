@@ -42,6 +42,6 @@ class Station extends Model
         'fidelite',
         'nombre_de_tpe_android',
         'nombre_de_tpe_veriphone',
-        'SNTR',
+        'SNTL',
     ];
 }

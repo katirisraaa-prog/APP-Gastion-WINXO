@@ -228,8 +228,8 @@ export default function Index({ stations, filters, stats }) {
                                         <span className="tpe-label">TPE</span>
                                     </div>
                                     <div className="tpe-info">
-                                        <span className="tpe-count" style={{ color: '#0099D3' }}>{station.SNTR || 0}</span>
-                                        <span className="tpe-label">SNTR</span>
+                                        <span className="tpe-count" style={{ color: '#0099D3' }}>{station.SNTL || 0}</span>
+                                        <span className="tpe-label">SNTL</span>
                                     </div>
                                 </div>
                                 <div className="card-detail-labels">

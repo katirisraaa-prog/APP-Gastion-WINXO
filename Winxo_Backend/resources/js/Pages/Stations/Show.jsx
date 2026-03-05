@@ -12,7 +12,7 @@ export default function Show({ station }) {
         fidelite: station.fidelite || '',
         nombre_de_tpe_android: station.nombre_de_tpe_android || 0,
         nombre_de_tpe_veriphone: station.nombre_de_tpe_veriphone || 0,
-        SNTR: station.SNTR || 0,
+        SNTL: station.SNTL || 0,
         code_sap: station.code_sap || '',
         nom_station: station.nom_station || '',
         type_station: station.type_station || '',
@@ -223,15 +223,15 @@ export default function Show({ station }) {
                         </div>
                     </div>
 
-                    {/* SNTR */}
+                    {/* SNTL */}
                     <div className="dash-card">
                         <div className="dash-card-header">
-                            <h3>SNTR</h3>
+                            <h3>SNTL</h3>
                         </div>
                         <div className="number-input-group">
-                            <button className="num-btn" onClick={() => handleNumber('SNTR', -1)}>−</button>
-                            <input className="num-input" type="number" value={data.SNTR} readOnly />
-                            <button className="num-btn" onClick={() => handleNumber('SNTR', 1)}>+</button>
+                            <button className="num-btn" onClick={() => handleNumber('SNTL', -1)}>−</button>
+                            <input className="num-input" type="number" value={data.SNTL} readOnly />
+                            <button className="num-btn" onClick={() => handleNumber('SNTL', 1)}>+</button>
                         </div>
                     </div>
                 </div>

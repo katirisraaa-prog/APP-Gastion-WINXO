@@ -87,7 +87,7 @@ class StationController extends Controller
             'fidelite' => 'nullable|string|max:10',
             'nombre_de_tpe_android' => 'nullable|integer',
             'nombre_de_tpe_veriphone' => 'nullable|integer',
-            'SNTR' => 'nullable|integer',
+            'SNTL' => 'nullable|integer',
         ]);
 
         Station::create($validated);
@@ -110,7 +110,7 @@ class StationController extends Controller
             'fidelite' => 'nullable|string|max:10',
             'nombre_de_tpe_android' => 'nullable|integer',
             'nombre_de_tpe_veriphone' => 'nullable|integer',
-            'SNTR' => 'nullable|integer',
+            'SNTL' => 'nullable|integer',
         ]);
 
         $station->update($validated);
