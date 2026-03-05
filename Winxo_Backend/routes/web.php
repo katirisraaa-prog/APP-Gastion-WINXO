@@ -24,8 +24,10 @@ Route::middleware('auth')->group(function () {
     // Station routes (protected)
     Route::get('/stations', [StationController::class , 'index'])->name('stations.index');
     Route::get('/stations/create', [StationController::class , 'create'])->name('stations.create');
+    Route::get('/stations/export', [StationController::class , 'exportExcel'])->name('stations.export');
     Route::get('/stations/{station}', [StationController::class , 'show'])->name('stations.show');
     Route::get('/stations/{station}/edit', [StationController::class , 'edit'])->name('stations.edit');
+    Route::get('/stations/{station}/export-word', [StationController::class , 'exportWord'])->name('stations.export-word');
     Route::post('/stations', [StationController::class , 'store'])->name('stations.store');
     Route::put('/stations/{station}', [StationController::class , 'update'])->name('stations.update');
     Route::delete('/stations/{station}', [StationController::class , 'destroy'])->name('stations.destroy');

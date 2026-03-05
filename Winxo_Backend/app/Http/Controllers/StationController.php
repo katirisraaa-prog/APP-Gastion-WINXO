@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\StationsExport;
 use App\Models\Station;
 use Inertia\Inertia;
 use Illuminate\Http\Request;
+use PhpOffice\PhpWord\PhpWord;
+use PhpOffice\PhpWord\SimpleType\TblWidth;
 
 class StationController extends Controller
 {
@@ -230,5 +233,87 @@ class StationController extends Controller
         $station->delete();
 
         return redirect()->route('stations.index');
+    }
+
+    /**
+     * Export a single station to Word (.docx).
+     */
+    public function exportWord(Station $station)
+    {
+        $phpWord = new PhpWord();
+        $phpWord->setDefaultFontName('Calibri');
+        $phpWord->setDefaultFontSize(11);
+
+        $section = $phpWord->addSection();
+
+        // Title
+        $section->addText(
+            'Fiche Station — ' . $station->nom_station,
+        ['bold' => true, 'size' => 16, 'color' => '0A1E3D']
+        );
+        $section->addTextBreak(1);
+
+        // Table
+        $tableStyle = [
+            'borderSize' => 4,
+            'borderColor' => 'CCCCCC',
+            'cellMargin' => 80,
+        ];
+        $phpWord->addTableStyle('StationTable', $tableStyle);
+        $table = $section->addTable('StationTable');
+
+        $headerFont = ['bold' => true, 'color' => 'FFFFFF', 'size' => 10];
+        $headerBg = ['bgColor' => '0A1E3D'];
+        $valueFont = ['size' => 10, 'color' => '1a2138'];
+
+        $tpeTotal = ($station->nombre_de_tpe_android ?? 0) + ($station->nombre_de_tpe_veriphone ?? 0);
+
+        $rows = [
+            ['Code SAP', $station->code_sap],
+            ['Nom Station', $station->nom_station],
+            ['Type Station', $station->type_station ?? '—'],
+            ['Statut', $station->statut_de_la_station === 'Opérationnelle' ? 'Opérationnelle' : 'Inactive'],
+            ['Fusion Installé', $station->fusion_installe === 'Oui' ? 'Oui' : 'Non'],
+            ['Téléjaugeage Installé', $station->telejaugeage_installe === 'Oui' ? 'Oui' : 'Non'],
+            ['Fidélité', $station->fidelite ?? '—'],
+            ['Nombre TPE Total', (string)$tpeTotal],
+            ['Nombre TPE Android', (string)($station->nombre_de_tpe_android ?? 0)],
+            ['Nombre TPE Veriphone', (string)($station->nombre_de_tpe_veriphone ?? 0)],
+            ['SNTL', (string)($station->SNTL ?? 0)],
+        ];
+
+        // Header row
+        $table->addRow(400);
+        $table->addCell(3500, $headerBg)->addText('Attribut', $headerFont);
+        $table->addCell(6000, $headerBg)->addText('Valeur', $headerFont);
+
+        foreach ($rows as $i => $row) {
+            $bgColor = $i % 2 === 0 ? 'F8F9FC' : 'FFFFFF';
+            $table->addRow();
+            $table->addCell(3500, ['bgColor' => $bgColor])->addText($row[0], ['bold' => true, 'size' => 10, 'color' => '5a6478']);
+            $table->addCell(6000, ['bgColor' => $bgColor])->addText($row[1], $valueFont);
+        }
+
+        $section->addTextBreak(2);
+        $section->addText(
+            'Généré le ' . now()->format('d/m/Y à H:i'),
+        ['italic' => true, 'size' => 8, 'color' => '9ca3b4']
+        );
+
+        $fileName = 'station_' . $station->code_sap . '.docx';
+        $path = storage_path('app/' . $fileName);
+
+        $objWriter = \PhpOffice\PhpWord\IOFactory::createWriter($phpWord, 'Word2007');
+        $objWriter->save($path);
+
+        return response()->download($path)->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Export all stations to Excel (.xlsx).
+     */
+    public function exportExcel()
+    {
+        return (new StationsExport())->download('stations_winxo.xlsx');
     }
 }

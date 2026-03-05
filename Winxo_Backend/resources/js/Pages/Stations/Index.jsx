@@ -154,6 +154,12 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                             </svg>
                             Ajouter une station
                         </Link>
+                        <a href="/stations/export" className="add-station-btn" style={{ marginTop: '1rem', background: 'linear-gradient(135deg, #0099D3, #00b3f0)', boxShadow: '0 4px 16px rgba(0, 153, 211, 0.25)', textDecoration: 'none' }}>
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+                            </svg>
+                            Export Excel
+                        </a>
                     </div>
                     <div className="hero-cards">
                         <div className="hero-card hero-card-green">
