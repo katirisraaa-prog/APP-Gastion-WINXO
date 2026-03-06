@@ -1117,6 +1117,7 @@ a {
     font-size: 1.3rem;
     font-weight: 800;
     outline: none;
+    appearance: textfield;
     -moz-appearance: textfield;
 }
 
@@ -1376,10 +1377,10 @@ a {
 .auth-card {
     background: var(--white);
     width: 100%;
-    max-width: 440px;
+    max-width: 360px;
     border-radius: var(--radius);
     box-shadow: var(--shadow-lg);
-    padding: 3rem 2.5rem;
+    padding: 2rem 2rem;
     position: relative;
     z-index: 10;
 }

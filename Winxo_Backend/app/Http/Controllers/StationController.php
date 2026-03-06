@@ -23,7 +23,7 @@ class StationController extends Controller
         $sortDir = $request->query('sort_dir', 'asc');
         $tpeMin = $request->query('tpe_min', '');
         $veriphoneMin = $request->query('veriphone_min', '');
-        $sntlMin = $request->query('sntl_min', '');
+        $sntlFilter = $request->query('sntl_filter', 'all');
 
         // Global stats across all stations (unfiltered)
         $totalStations = Station::count();
@@ -67,8 +67,13 @@ class StationController extends Controller
             $query->where('nombre_de_tpe_veriphone', '>=', (int)$veriphoneMin);
         }
 
-        if ($sntlMin !== '' && is_numeric($sntlMin)) {
-            $query->where('SNTL', '>=', (int)$sntlMin);
+        if ($sntlFilter === 'oui') {
+            $query->where('SNTL', true);
+        }
+        elseif ($sntlFilter === 'non') {
+            $query->where(function ($q) {
+                $q->where('SNTL', false)->orWhereNull('SNTL');
+            });
         }
 
         // Sorting
@@ -112,8 +117,13 @@ class StationController extends Controller
             $chartQuery->where('nombre_de_tpe_veriphone', '>=', (int)$veriphoneMin);
         }
 
-        if ($sntlMin !== '' && is_numeric($sntlMin)) {
-            $chartQuery->where('SNTL', '>=', (int)$sntlMin);
+        if ($sntlFilter === 'oui') {
+            $chartQuery->where('SNTL', true);
+        }
+        elseif ($sntlFilter === 'non') {
+            $chartQuery->where(function ($q) {
+                $q->where('SNTL', false)->orWhereNull('SNTL');
+            });
         }
 
         $chartData = [
@@ -139,7 +149,7 @@ class StationController extends Controller
                 'sort_dir' => $sortDir,
                 'tpe_min' => $tpeMin,
                 'veriphone_min' => $veriphoneMin,
-                'sntl_min' => $sntlMin,
+                'sntl_filter' => $sntlFilter,
             ],
             'stats' => [
                 'totalStations' => $totalStations,
@@ -194,7 +204,7 @@ class StationController extends Controller
             'fidelite' => 'nullable|string|max:10',
             'nombre_de_tpe_android' => 'nullable|integer',
             'nombre_de_tpe_veriphone' => 'nullable|integer',
-            'SNTL' => 'nullable|integer',
+            'SNTL' => 'nullable|boolean',
         ]);
 
         Station::create($validated);
@@ -236,7 +246,7 @@ class StationController extends Controller
     }
 
     /**
-     * Export a single station to Word (.docx).
+     * Export a single station to Word 
      */
     public function exportWord(Station $station)
     {
@@ -279,7 +289,7 @@ class StationController extends Controller
             ['Nombre TPE Total', (string)$tpeTotal],
             ['Nombre TPE Android', (string)($station->nombre_de_tpe_android ?? 0)],
             ['Nombre TPE Veriphone', (string)($station->nombre_de_tpe_veriphone ?? 0)],
-            ['SNTL', (string)($station->SNTL ?? 0)],
+            ['SNTL', $station->SNTL ? 'Oui' : 'Non'],
         ];
 
         // Header row
@@ -310,7 +320,7 @@ class StationController extends Controller
     }
 
     /**
-     * Export filtered stations to Excel (.xlsx).
+     * Export filtered stations to Excel 
      */
     public function exportExcel(Request $request)
     {
@@ -322,9 +332,9 @@ class StationController extends Controller
             'sort_dir' => $request->query('sort_dir', 'asc'),
             'tpe_min' => $request->query('tpe_min', ''),
             'veriphone_min' => $request->query('veriphone_min', ''),
-            'sntl_min' => $request->query('sntl_min', ''),
+            'sntl_filter' => $request->query('sntl_filter', 'all'),
         ];
 
-        return (new StationsExport($filters))->download('stations_filtered_export.xlsx');
+        return (new StationsExport($filters))->download('Stations.xlsx');
     }
 }

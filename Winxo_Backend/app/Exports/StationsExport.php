@@ -57,9 +57,14 @@ class StationsExport
             $query->where('nombre_de_tpe_veriphone', '>=', (int)$veriphoneMin);
         }
 
-        $sntlMin = $this->filters['sntl_min'] ?? '';
-        if ($sntlMin !== '' && is_numeric($sntlMin)) {
-            $query->where('SNTL', '>=', (int)$sntlMin);
+        $sntlFilter = $this->filters['sntl_filter'] ?? 'all';
+        if ($sntlFilter === 'oui') {
+            $query->where('SNTL', true);
+        }
+        elseif ($sntlFilter === 'non') {
+            $query->where(function ($q) {
+                $q->where('SNTL', false)->orWhereNull('SNTL');
+            });
         }
 
         // ── Sorting ──
@@ -123,7 +128,7 @@ class StationsExport
             $sheet->setCellValue("E{$row}", $tpeTotal);
             $sheet->setCellValue("F{$row}", $station->nombre_de_tpe_android ?? 0);
             $sheet->setCellValue("G{$row}", $station->nombre_de_tpe_veriphone ?? 0);
-            $sheet->setCellValue("H{$row}", $station->SNTL ?? 0);
+            $sheet->setCellValue("H{$row}", $station->SNTL ? 'Oui' : 'Non');
 
             // Alternate row shading
             if ($row % 2 === 0) {

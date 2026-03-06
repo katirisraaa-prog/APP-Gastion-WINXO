@@ -92,8 +92,9 @@ export default function Edit({ mustVerifyEmail, status }) {
             </nav>
 
             {/* ── Hero ── */}
-            <section className="dash-hero">
-                <div className="dash-hero-inner">
+            <section className="dash-hero" style={{ backgroundImage: 'url(/images/Slide_01_50578a0eff.webp)', backgroundSize: 'cover', backgroundPosition: 'center', position: 'relative' }}>
+                <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, rgba(10, 30, 61, 0.85), rgba(0, 50, 80, 0.75))', zIndex: 0 }} />
+                <div className="dash-hero-inner" style={{ position: 'relative', zIndex: 1 }}>
                     <div className="dash-hero-left">
                         <div className="dash-hero-code">Gestion du compte</div>
                         <h1 className="dash-hero-title">

@@ -41,8 +41,9 @@ export default function Show({ station }) {
             </nav>
 
             {/* Hero Header */}
-            <section className="dash-hero">
-                <div className="dash-hero-inner">
+            <section className="dash-hero" style={{ backgroundImage: 'url(/images/Slide_01_50578a0eff.webp)', backgroundSize: 'cover', backgroundPosition: 'center', position: 'relative' }}>
+                <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, rgba(10, 30, 61, 0.85), rgba(0, 50, 80, 0.75))', zIndex: 0 }} />
+                <div className="dash-hero-inner" style={{ position: 'relative', zIndex: 1 }}>
                     <div className="dash-hero-left">
                         <div className="dash-hero-code">{station.code_sap} · {station.type_station}</div>
                         <h1 className="dash-hero-title">{station.nom_station}</h1>
@@ -126,7 +127,9 @@ export default function Show({ station }) {
                     </div>
                     <div className="detail-card">
                         <span className="detail-card-label">SNTL</span>
-                        <span className="detail-card-value detail-card-value-blue">{station.SNTL || 0}</span>
+                        <span className={`detail-card-value ${station.SNTL ? 'detail-card-value-green' : ''}`}>
+                            {station.SNTL ? 'Oui ✓' : 'Non ✗'}
+                        </span>
                     </div>
                 </div>
 
@@ -167,7 +170,7 @@ export default function Show({ station }) {
                     <Link href="/stations" className="footer-brand">
                         <img src="/images/winxo-logo.png" alt="Winxo" className="footer-logo" />
                     </Link>
-                    <p>© 2026 Winxo Group — Tableau de bord TPE</p>
+                    <p>© 2026 Winxo Group — Tableau de bord des Services stations Winxo</p>
                 </div>
             </footer>
         </div>

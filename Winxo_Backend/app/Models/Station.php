@@ -44,4 +44,11 @@ class Station extends Model
         'nombre_de_tpe_veriphone',
         'SNTL',
     ];
+
+    /**
+     * The attributes that should be cast.
+     */
+    protected $casts = [
+        'SNTL' => 'boolean',
+    ];
 }

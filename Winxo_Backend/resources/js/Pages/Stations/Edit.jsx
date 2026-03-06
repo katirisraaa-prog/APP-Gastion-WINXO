@@ -11,7 +11,7 @@ export default function Edit({ station }) {
         fidelite: station.fidelite || '',
         nombre_de_tpe_android: station.nombre_de_tpe_android || 0,
         nombre_de_tpe_veriphone: station.nombre_de_tpe_veriphone || 0,
-        SNTL: station.SNTL || 0,
+        SNTL: station.SNTL ? true : false,
         code_sap: station.code_sap || '',
         nom_station: station.nom_station || '',
         type_station: station.type_station || '',
@@ -73,8 +73,9 @@ export default function Edit({ station }) {
             </nav>
 
             {/* Dashboard Header */}
-            <section className="dash-hero">
-                <div className="dash-hero-inner">
+            <section className="dash-hero" style={{ backgroundImage: 'url(/images/Slide_01_50578a0eff.webp)', backgroundSize: 'cover', backgroundPosition: 'center', position: 'relative' }}>
+                <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, rgba(10, 30, 61, 0.85), rgba(0, 50, 80, 0.75))', zIndex: 0 }} />
+                <div className="dash-hero-inner" style={{ position: 'relative', zIndex: 1 }}>
                     <div className="dash-hero-left">
                         <div className="dash-hero-code">{station.code_sap} · {station.type_station}</div>
                         <h1 className="dash-hero-title">{station.nom_station}</h1>
@@ -223,11 +224,17 @@ export default function Edit({ station }) {
                         <div className="dash-card-header">
                             <h3>SNTL</h3>
                         </div>
-                        <div className="number-input-group">
-                            <button className="num-btn" onClick={() => handleNumber('SNTL', -1)}>−</button>
-                            <input className="num-input" type="number" value={data.SNTL} readOnly />
-                            <button className="num-btn" onClick={() => handleNumber('SNTL', 1)}>+</button>
-                        </div>
+                        <button
+                            className={`toggle-btn ${data.SNTL ? 'toggle-on' : 'toggle-off'}`}
+                            onClick={() => setData('SNTL', !data.SNTL)}
+                        >
+                            <div className="toggle-track">
+                                <div className="toggle-thumb"></div>
+                            </div>
+                            <span className="toggle-text">
+                                {data.SNTL ? 'Oui' : 'Non'}
+                            </span>
+                        </button>
                     </div>
                 </div>
 
@@ -275,7 +282,7 @@ export default function Edit({ station }) {
                     <Link href="/stations" className="footer-brand">
                         <img src="/images/winxo-logo.png" alt="Winxo" className="footer-logo" />
                     </Link>
-                    <p>© 2026 Winxo Group — Tableau de bord TPE</p>
+                    <p>© 2026 Winxo Group — Tableau de bord des Services stations Winxo</p>
                 </div>
             </footer>
         </div>

@@ -21,12 +21,12 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
     const [sortDir, setSortDir] = useState(filters?.sort_dir || 'asc');
     const [tpeMin, setTpeMin] = useState(filters?.tpe_min || '');
     const [veriphoneMin, setVeriphoneMin] = useState(filters?.veriphone_min || '');
-    const [sntlMin, setSntlMin] = useState(filters?.sntl_min || '');
+    const [sntlFilter, setSntlFilter] = useState(filters?.sntl_filter || 'all');
 
     const debouncedSearch = useDebounce(search, 300);
     const debouncedTpeMin = useDebounce(tpeMin, 400);
     const debouncedVeriphoneMin = useDebounce(veriphoneMin, 400);
-    const debouncedSntlMin = useDebounce(sntlMin, 400);
+
 
     useEffect(() => {
         if (
@@ -37,7 +37,7 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
             sortDir === filters?.sort_dir &&
             debouncedTpeMin === (filters?.tpe_min || '') &&
             debouncedVeriphoneMin === (filters?.veriphone_min || '') &&
-            debouncedSntlMin === (filters?.sntl_min || '')
+            sntlFilter === (filters?.sntl_filter || 'all')
         ) return;
 
         router.get('/stations', {
@@ -48,13 +48,13 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
             sort_dir: sortDir,
             tpe_min: debouncedTpeMin,
             veriphone_min: debouncedVeriphoneMin,
-            sntl_min: debouncedSntlMin,
+            sntl_filter: sntlFilter,
         }, {
             preserveState: true,
             preserveScroll: true,
             replace: true,
         });
-    }, [debouncedSearch, filterStatus, filterType, sortBy, sortDir, debouncedTpeMin, debouncedVeriphoneMin, debouncedSntlMin]);
+    }, [debouncedSearch, filterStatus, filterType, sortBy, sortDir, debouncedTpeMin, debouncedVeriphoneMin, sntlFilter]);
 
     const { data: stationList, links } = stations;
     const { totalStations, totalActive, totalTPE } = stats;
@@ -143,8 +143,8 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                 <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, rgba(10, 30, 61, 0.85), rgba(0, 50, 80, 0.75))', zIndex: 0 }} />
                 <div className="hero-inner" style={{ position: 'relative', zIndex: 1 }}>
                     <div className="hero-content">
-                        <h1 className="hero-title">
-                            Gestion des stations-service <span className="hero-accent">Winxo</span>
+                        <h1 className="hero-title" >
+                            Gestion de parc des stations-service <span className="hero-accent">Winxo</span>
                         </h1>
                         <p className="hero-subtitle">
                             Suivi du déploiement des Services Winxo
@@ -155,7 +155,7 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                             </svg>
                             Ajouter une station
                         </Link>
-                        <a href={`/stations/export?search=${encodeURIComponent(search)}&status=${filterStatus}&type=${encodeURIComponent(filterType)}&sort_by=${sortBy}&sort_dir=${sortDir}&tpe_min=${tpeMin}&veriphone_min=${veriphoneMin}&sntl_min=${sntlMin}`} className="add-station-btn" style={{ marginTop: '1rem', background: 'linear-gradient(135deg, #0099D3, #00b3f0)', boxShadow: '0 4px 16px rgba(0, 153, 211, 0.25)', textDecoration: 'none' }}>
+                        <a href={`/stations/export?search=${encodeURIComponent(search)}&status=${filterStatus}&type=${encodeURIComponent(filterType)}&sort_by=${sortBy}&sort_dir=${sortDir}&tpe_min=${tpeMin}&veriphone_min=${veriphoneMin}&sntl_filter=${sntlFilter}`} className="add-station-btn" style={{ marginTop: '1rem', background: 'linear-gradient(135deg, #0099D3, #00b3f0)', boxShadow: '0 4px 16px rgba(0, 153, 211, 0.25)', textDecoration: 'none' }}>
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
                                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
                             </svg>
@@ -288,14 +288,19 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                         <input type="number" className="filter-number" value={veriphoneMin} onChange={(e) => setVeriphoneMin(e.target.value)} placeholder="0" min="0" />
                     </div>
                     <div className="filter-group">
-                        <span className="filter-label">SNTL ≥</span>
-                        <input type="number" className="filter-number" value={sntlMin} onChange={(e) => setSntlMin(e.target.value)} placeholder="0" min="0" />
+                        <span className="filter-label">SNTL</span>
+                        <select className="filter-select" value={sntlFilter} onChange={(e) => setSntlFilter(e.target.value)}>
+                            <option value="all">Tous</option>
+                            <option value="oui">Active</option>
+                            <option value="non">Inactive</option>
+                        </select>
                     </div>
                     <span className="result-count">{stations.total} résultats</span>
                 </div>
 
                 {/* ── Data Table ── */}
-                <div className="stations-table-wrap">
+                <div className="stations-table-wrap" style={{ position: 'relative', overflow: 'hidden' }}>
+                    <div style={{ position: 'absolute', bottom: '10px', right: '20px', width: '120px', height: '120px', backgroundImage: 'url(/images/winxo-logo.png)', backgroundSize: 'contain', backgroundRepeat: 'no-repeat', backgroundPosition: 'center', opacity: 0.08, pointerEvents: 'none', zIndex: 2 }} />
                     <table className="stations-table">
                         <thead>
                             <tr>
@@ -354,7 +359,11 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                                     <td className="table-num">{(station.nombre_de_tpe_android || 0) + (station.nombre_de_tpe_veriphone || 0)}</td>
                                     <td className="table-num table-num-green">{station.nombre_de_tpe_android || 0}</td>
                                     <td className="table-num table-num-yellow">{station.nombre_de_tpe_veriphone || 0}</td>
-                                    <td className="table-num table-num-blue">{station.SNTL || 0}</td>
+                                    <td>
+                                        <span className={`table-badge ${station.SNTL ? 'table-badge-green' : 'table-badge-muted'}`}>
+                                            {station.SNTL ? '✓' : '✗'}
+                                        </span>
+                                    </td>
                                 </tr>
                             ))}
                         </tbody>
@@ -383,7 +392,7 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                     <div className="empty-state">
                         <h3>Aucune station trouvée</h3>
                         <p>Aucun résultat pour les filtres appliqués</p>
-                        <button className="empty-btn" onClick={() => { setSearch(''); setFilterStatus('all'); setFilterType('all'); setTpeMin(''); setVeriphoneMin(''); setSntlMin(''); }}>
+                        <button className="empty-btn" onClick={() => { setSearch(''); setFilterStatus('all'); setFilterType('all'); setTpeMin(''); setVeriphoneMin(''); setSntlFilter('all'); }}>
                             Réinitialiser les filtres
                         </button>
                     </div>
@@ -396,7 +405,7 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                     <Link href="/stations" className="footer-brand">
                         <img src="/images/winxo-logo.png" alt="Winxo" className="footer-logo" />
                     </Link>
-                    <p>© 2026 Winxo Group — Tableau de bord TPE</p>
+                    <p>© 2026 Winxo Group — Tableau de bord des Services stations Winxo </p>
                 </div>
             </footer>
         </div>

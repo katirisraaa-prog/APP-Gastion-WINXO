@@ -39,8 +39,9 @@ export default function Index({ deliveries }) {
             </nav>
 
             {/* Hero */}
-            <section className="hero-section" style={{ paddingBottom: '2rem' }}>
-                <div className="hero-inner">
+            <section className="hero-section" style={{ paddingBottom: '2rem', backgroundImage: 'url(/images/Slide_01_50578a0eff.webp)', backgroundSize: 'cover', backgroundPosition: 'center', position: 'relative' }}>
+                <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, rgba(10, 30, 61, 0.85), rgba(0, 50, 80, 0.75))', zIndex: 0 }} />
+                <div className="hero-inner" style={{ position: 'relative', zIndex: 1 }}>
                     <div>
                         <h1 className="hero-title">
                             Formulaires de <span className="hero-accent">Livraison</span>
