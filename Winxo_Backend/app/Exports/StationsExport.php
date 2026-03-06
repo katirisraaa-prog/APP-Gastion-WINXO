@@ -11,24 +11,83 @@ use PhpOffice\PhpSpreadsheet\Style\Border;
 
 class StationsExport
 {
-    public function download(string $filename = 'stations.xlsx')
-    {
-        $stations = Station::all();
+    protected array $filters;
 
+    public function __construct(array $filters = [])
+    {
+        $this->filters = $filters;
+    }
+
+    public function download(string $filename = 'stations_filtered_export.xlsx')
+    {
+        $query = Station::query();
+
+        // ── Search ──
+        $search = $this->filters['search'] ?? '';
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('nom_station', 'like', "%{$search}%")
+                    ->orWhere('code_sap', 'like', "%{$search}%");
+            });
+        }
+
+        // ── Status filter ──
+        $status = $this->filters['status'] ?? 'all';
+        if ($status === 'active') {
+            $query->where('statut_de_la_station', 'Opérationnelle');
+        }
+        elseif ($status === 'inactive') {
+            $query->where('statut_de_la_station', '!=', 'Opérationnelle');
+        }
+
+        // ── Type filter ──
+        $type = $this->filters['type'] ?? 'all';
+        if ($type !== 'all' && $type) {
+            $query->where('type_station', $type);
+        }
+
+        // ── Numeric filters ──
+        $tpeMin = $this->filters['tpe_min'] ?? '';
+        if ($tpeMin !== '' && is_numeric($tpeMin)) {
+            $query->whereRaw('(COALESCE(nombre_de_tpe_android, 0) + COALESCE(nombre_de_tpe_veriphone, 0)) >= ?', [(int)$tpeMin]);
+        }
+
+        $veriphoneMin = $this->filters['veriphone_min'] ?? '';
+        if ($veriphoneMin !== '' && is_numeric($veriphoneMin)) {
+            $query->where('nombre_de_tpe_veriphone', '>=', (int)$veriphoneMin);
+        }
+
+        $sntlMin = $this->filters['sntl_min'] ?? '';
+        if ($sntlMin !== '' && is_numeric($sntlMin)) {
+            $query->where('SNTL', '>=', (int)$sntlMin);
+        }
+
+        // ── Sorting ──
+        $sortBy = $this->filters['sort_by'] ?? '';
+        $sortDir = ($this->filters['sort_dir'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
+
+        $allowedSorts = ['code_sap', 'nombre_de_tpe_android', 'nombre_de_tpe_veriphone', 'SNTL'];
+        if ($sortBy && in_array($sortBy, $allowedSorts)) {
+            $query->orderBy($sortBy, $sortDir);
+        }
+        if ($sortBy === 'tpe_total') {
+            $query->orderByRaw('(COALESCE(nombre_de_tpe_android, 0) + COALESCE(nombre_de_tpe_veriphone, 0)) ' . ($sortDir === 'desc' ? 'DESC' : 'ASC'));
+        }
+
+        $stations = $query->get();
+
+        // ── Build spreadsheet ──
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Stations');
 
-        // Headers
+        // Headers (8 columns as requested)
         $headers = [
             'Code SAP',
             'Nom Station',
             'Type Station',
             'Statut',
-            'Fusion Installé',
-            'Téléjaugeage Installé',
-            'Fidélité',
-            'TPE Total',
+            'TPE Installés',
             'TPE Android',
             'TPE Veriphone',
             'SNTL',
@@ -48,7 +107,8 @@ class StationsExport
             $col++;
         }
 
-        $sheet->getStyle('A1:K1')->applyFromArray($headerStyle);
+        $lastCol = 'H'; // 8 columns A–H
+        $sheet->getStyle("A1:{$lastCol}1")->applyFromArray($headerStyle);
         $sheet->getRowDimension(1)->setRowHeight(30);
 
         // Data rows
@@ -60,17 +120,14 @@ class StationsExport
             $sheet->setCellValue("B{$row}", $station->nom_station);
             $sheet->setCellValue("C{$row}", $station->type_station);
             $sheet->setCellValue("D{$row}", $station->statut_de_la_station === 'Opérationnelle' ? 'Opérationnelle' : 'Inactive');
-            $sheet->setCellValue("E{$row}", $station->fusion_installe === 'Oui' ? 'Oui' : 'Non');
-            $sheet->setCellValue("F{$row}", $station->telejaugeage_installe === 'Oui' ? 'Oui' : 'Non');
-            $sheet->setCellValue("G{$row}", $station->fidelite);
-            $sheet->setCellValue("H{$row}", $tpeTotal);
-            $sheet->setCellValue("I{$row}", $station->nombre_de_tpe_android ?? 0);
-            $sheet->setCellValue("J{$row}", $station->nombre_de_tpe_veriphone ?? 0);
-            $sheet->setCellValue("K{$row}", $station->SNTL ?? 0);
+            $sheet->setCellValue("E{$row}", $tpeTotal);
+            $sheet->setCellValue("F{$row}", $station->nombre_de_tpe_android ?? 0);
+            $sheet->setCellValue("G{$row}", $station->nombre_de_tpe_veriphone ?? 0);
+            $sheet->setCellValue("H{$row}", $station->SNTL ?? 0);
 
             // Alternate row shading
             if ($row % 2 === 0) {
-                $sheet->getStyle("A{$row}:K{$row}")->applyFromArray([
+                $sheet->getStyle("A{$row}:{$lastCol}{$row}")->applyFromArray([
                     'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'F8F9FC']],
                 ]);
             }
@@ -80,9 +137,11 @@ class StationsExport
 
         // Border on all data
         $lastRow = $row - 1;
-        $sheet->getStyle("A1:K{$lastRow}")->applyFromArray([
-            'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'E0E0E0']]],
-        ]);
+        if ($lastRow >= 1) {
+            $sheet->getStyle("A1:{$lastCol}{$lastRow}")->applyFromArray([
+                'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'E0E0E0']]],
+            ]);
+        }
 
         $path = storage_path("app/{$filename}");
         $writer = new Xlsx($spreadsheet);

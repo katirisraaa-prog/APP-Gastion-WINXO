@@ -310,10 +310,21 @@ class StationController extends Controller
     }
 
     /**
-     * Export all stations to Excel (.xlsx).
+     * Export filtered stations to Excel (.xlsx).
      */
-    public function exportExcel()
+    public function exportExcel(Request $request)
     {
-        return (new StationsExport())->download('stations_winxo.xlsx');
+        $filters = [
+            'search' => $request->query('search', ''),
+            'status' => $request->query('status', 'all'),
+            'type' => $request->query('type', 'all'),
+            'sort_by' => $request->query('sort_by', ''),
+            'sort_dir' => $request->query('sort_dir', 'asc'),
+            'tpe_min' => $request->query('tpe_min', ''),
+            'veriphone_min' => $request->query('veriphone_min', ''),
+            'sntl_min' => $request->query('sntl_min', ''),
+        ];
+
+        return (new StationsExport($filters))->download('stations_filtered_export.xlsx');
     }
 }

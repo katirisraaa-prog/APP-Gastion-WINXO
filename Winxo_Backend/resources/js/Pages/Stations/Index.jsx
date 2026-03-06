@@ -139,8 +139,9 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
             </nav>
 
             {/* ── Hero Section ── */}
-            <header className="hero-section">
-                <div className="hero-inner">
+            <header className="hero-section" style={{ backgroundImage: 'url(/images/Slide_01_50578a0eff.webp)', backgroundSize: 'cover', backgroundPosition: 'center', position: 'relative' }}>
+                <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, rgba(10, 30, 61, 0.85), rgba(0, 50, 80, 0.75))', zIndex: 0 }} />
+                <div className="hero-inner" style={{ position: 'relative', zIndex: 1 }}>
                     <div className="hero-content">
                         <h1 className="hero-title">
                             Gestion des stations-service <span className="hero-accent">Winxo</span>
@@ -154,7 +155,7 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                             </svg>
                             Ajouter une station
                         </Link>
-                        <a href="/stations/export" className="add-station-btn" style={{ marginTop: '1rem', background: 'linear-gradient(135deg, #0099D3, #00b3f0)', boxShadow: '0 4px 16px rgba(0, 153, 211, 0.25)', textDecoration: 'none' }}>
+                        <a href={`/stations/export?search=${encodeURIComponent(search)}&status=${filterStatus}&type=${encodeURIComponent(filterType)}&sort_by=${sortBy}&sort_dir=${sortDir}&tpe_min=${tpeMin}&veriphone_min=${veriphoneMin}&sntl_min=${sntlMin}`} className="add-station-btn" style={{ marginTop: '1rem', background: 'linear-gradient(135deg, #0099D3, #00b3f0)', boxShadow: '0 4px 16px rgba(0, 153, 211, 0.25)', textDecoration: 'none' }}>
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
                                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
                             </svg>

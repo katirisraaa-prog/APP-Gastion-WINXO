@@ -2020,6 +2020,7 @@ a {
     .profile-grid {
         grid-template-columns: 1fr;
     }
+
     .profile-form-row {
         grid-template-columns: repeat(2, 1fr);
     }
@@ -2101,11 +2102,14 @@ a {
 
 .stations-table tbody tr {
     cursor: pointer;
-    transition: var(--transition-fast);
+    transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    border-left: 3px solid transparent;
 }
 
 .stations-table tbody tr:hover {
-    background: rgba(0, 153, 211, 0.04);
+    background: rgba(0, 153, 211, 0.07);
+    border-left: 3px solid var(--blue);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 
 .stations-table tbody tr:last-child td {
@@ -2408,13 +2412,16 @@ a {
     .charts-section {
         grid-template-columns: 1fr;
     }
+
     .filters-bar {
         flex-direction: column;
         align-items: stretch;
     }
+
     .filter-group {
         width: 100%;
     }
+
     .filter-select,
     .filter-number {
         width: 100%;
@@ -2425,6 +2432,7 @@ a {
     .stations-table-wrap {
         overflow-x: auto;
     }
+
     .stations-table {
         min-width: 900px;
     }
