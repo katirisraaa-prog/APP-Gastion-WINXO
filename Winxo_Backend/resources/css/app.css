@@ -1315,7 +1315,7 @@ a {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 2.5rem 2.5rem 0;
+    padding: 1.5rem 1.5rem 0;
 }
 
 .card-title {
@@ -1334,7 +1334,7 @@ a {
 }
 
 .card-body {
-    padding: 2rem 2.5rem;
+    padding: 2rem 2rem;
 }
 
 .card-ftr {
@@ -1349,7 +1349,8 @@ a {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(160deg, var(--navy) 0%, var(--navy-light) 100%);
+    background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)),
+        url('/images/station-01.png') no-repeat center center/cover;
     position: relative;
     overflow: hidden;
 }
@@ -1380,20 +1381,24 @@ a {
     max-width: 360px;
     border-radius: var(--radius);
     box-shadow: var(--shadow-lg);
-    padding: 2rem 2rem;
+    padding: 0rem 1.2rem;
     position: relative;
     z-index: 10;
 }
 
 .auth-logo-wrap {
     text-align: center;
-    margin-bottom: 2rem;
+    margin-bottom: 0.5px;
 }
 
 .auth-logo-wrap img {
-    height: 48px;
+    height: 200px;
     width: auto;
     object-fit: contain;
+    padding-bottom: 2px;
+    padding-top:1px ;
+
+    margin: 0px;
 }
 
 .auth-title {
@@ -1412,7 +1417,7 @@ a {
 }
 
 .auth-form-group {
-    margin-bottom: 1.5rem;
+    margin-bottom: 1rem;
 }
 
 .auth-label {
@@ -1440,7 +1445,7 @@ a {
     cursor: pointer;
     transition: var(--transition);
     box-shadow: 0 4px 16px rgba(150, 193, 31, 0.25);
-    margin-top: 1rem;
+    margin-top: 0.1rem;
 }
 
 .auth-submit-btn:hover {
@@ -2437,4 +2442,101 @@ a {
     .stations-table {
         min-width: 900px;
     }
+}
+
+
+/* Base style for the rounded action button */
+.btn-status-circle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;  /* Fixed size ensures a perfect circle */
+    height: 32px;
+    border-radius: 50%;
+    border: none;
+    transition: all 0.2s ease-in-out;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+
+.btn-status-green {
+    background-color: #dcfce7; /* Light green */
+    color: #15803d;           /* Dark green text */
+}
+
+.btn-status-green:hover {
+    background-color: #bbf7d0; /* Slightly darker green on hover */
+    transform: scale(1.05);    /* Optional: subtle pop effect */
+}
+
+/* Gray state (Not Installed) */
+.btn-status-muted {
+    background-color: #f3f4f6; /* Light gray */
+    color: #6b7280;           /* Medium gray text */
+}
+
+.btn-status-muted:hover {
+    background-color: #e5e7eb; /* Slightly darker gray on hover */
+    transform: scale(1.05);
+}
+
+/* ============================================
+   TABLE ACTION BUTTONS
+   ============================================ */
+
+.btn-table-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.35rem 0.8rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    border-radius: 50px;
+    border: 1px solid rgba(0, 153, 211, 0.3);
+    background: rgba(0, 153, 211, 0.08);
+    color: #0077a8;
+    cursor: pointer;
+    transition: all 0.2s ease-in-out;
+    white-space: nowrap;
+    text-decoration: none;
+}
+
+.btn-table-action:hover {
+    background: #0099D3;
+    color: #ffffff;
+    border-color: #0099D3;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 153, 211, 0.25);
+}
+
+.btn-table-action:active {
+    transform: translateY(0);
+}
+
+.btn-table-action-green {
+    border-color: rgba(150, 193, 31, 0.4);
+    background: rgba(150, 193, 31, 0.1);
+    color: #5e8a0d;
+}
+
+.btn-table-action-green:hover {
+    background: #96C11F;
+    color: #ffffff;
+    border-color: #96C11F;
+    box-shadow: 0 4px 12px rgba(150, 193, 31, 0.25);
+}
+
+.btn-table-action-muted {
+    border-color: rgba(0, 0, 0, 0.1);
+    background: rgba(0, 0, 0, 0.04);
+    color: #6b7280;
+}
+
+.btn-table-action-muted:hover {
+    background: #6b7280;
+    color: #ffffff;
+    border-color: #6b7280;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    
 }

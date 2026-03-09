@@ -1,0 +1,160 @@
+import { useState } from 'react';
+import { Head, Link, useForm } from '@inertiajs/react';
+
+export default function Create({ stations }) {
+    const { data, setData, post, processing, errors } = useForm({
+        id_station: '',
+        num_appel: '',
+        sim_serie: '',
+        operator: 'IAM',
+    });
+
+    const handleSubmit = () => {
+        post('/sims');
+    };
+
+    return (
+        <div className="station-list-page">
+            <Head title="Nouvelle SIM - Winxo" />
+
+            {/* Navbar */}
+            <nav className="navbar">
+                <div className="navbar-inner">
+                    <Link href="/sims" className="navbar-brand">
+                        <img src="/images/winxo-logo.png" alt="Winxo" className="navbar-logo" />
+                        <span className="brand-divider">|</span>
+                        <span className="brand-sub">Nouvelle SIM</span>
+                    </Link>
+                    <div className="navbar-actions">
+                        <Link href="/sims" className="back-link">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
+                                <path d="M19 12H5M12 19l-7-7 7-7" />
+                            </svg>
+                            Toutes les SIMs
+                        </Link>
+                    </div>
+                </div>
+            </nav>
+
+            {/* Hero Section */}
+            <section className="dash-hero" style={{ backgroundImage: 'url(/images/Slide_01_50578a0eff.webp)', backgroundSize: 'cover', backgroundPosition: 'center', position: 'relative' }}>
+                <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, rgba(10, 30, 61, 0.85), rgba(0, 50, 80, 0.75))', zIndex: 0 }} />
+                <div className="dash-hero-inner" style={{ position: 'relative', zIndex: 1 }}>
+                    <div className="dash-hero-left">
+                        <div className="dash-hero-code">Création d'une nouvelle SIM</div>
+                        <h1 className="dash-hero-title">Ajouter une SIM</h1>
+                        <span className="dash-status-pill pill-op">
+                            <span className="status-dot"></span>
+                            Nouveau
+                        </span>
+                    </div>
+                </div>
+                <div className="hero-wave">
+                    <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
+                        <path d="M0,60 C360,120 720,0 1080,60 C1260,90 1380,80 1440,60 L1440,120 L0,120 Z" fill="#f8f9fc" />
+                    </svg>
+                </div>
+            </section>
+
+            {/* Form Content */}
+            <section className="dash-content">
+                <div className="dash-grid">
+                    {/* Station */}
+                    <div className="dash-card">
+                        <div className="dash-card-header">
+                            <h3>Station</h3>
+                        </div>
+                        <select
+                            className="dash-select"
+                            value={data.id_station}
+                            onChange={(e) => setData('id_station', e.target.value)}
+                        >
+                            <option value="">-- Sélectionner une station --</option>
+                            {stations.map((station) => (
+                                <option key={station.numero} value={station.numero}>
+                                    {station.code_sap} - {station.nom_station}
+                                </option>
+                            ))}
+                        </select>
+                        {errors.id_station && <span className="field-error">{errors.id_station}</span>}
+                    </div>
+
+                    {/* N° Appel */}
+                    <div className="dash-card">
+                        <div className="dash-card-header">
+                            <h3>N° Appel</h3>
+                        </div>
+                        <input
+                            className="create-input"
+                            type="text"
+                            value={data.num_appel}
+                            onChange={(e) => setData('num_appel', e.target.value)}
+                        />
+                        {errors.num_appel && <span className="field-error">{errors.num_appel}</span>}
+                    </div>
+
+                    {/* N° Série SIM */}
+                    <div className="dash-card">
+                        <div className="dash-card-header">
+                            <h3>N° Série SIM</h3>
+                        </div>
+                        <input
+                            className="create-input"
+                            type="text"
+                            value={data.sim_serie}
+                            onChange={(e) => setData('sim_serie', e.target.value)}
+                        />
+                        {errors.sim_serie && <span className="field-error">{errors.sim_serie}</span>}
+                    </div>
+
+                    {/* Opérateur */}
+                    <div className="dash-card">
+                        <div className="dash-card-header">
+                            <h3>Opérateur</h3>
+                        </div>
+                        <select
+                            className="dash-select"
+                            value={data.operator}
+                            onChange={(e) => setData('operator', e.target.value)}
+                        >
+                            <option value="IAM">IAM</option>
+                            <option value="ORANGE">ORANGE</option>
+                            <option value="INWI">INWI</option>
+                        </select>
+                        {errors.operator && <span className="field-error">{errors.operator}</span>}
+                    </div>
+                </div>
+
+                {/* Submit Row */}
+                <div className="save-row">
+                    <button
+                        className="save-btn"
+                        onClick={handleSubmit}
+                        disabled={processing}
+                        style={{ opacity: processing ? 0.7 : 1 }}
+                    >
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
+                            <path d="M12 5v14M5 12h14" />
+                        </svg>
+                        {processing ? 'Enregistrement en cours...' : 'Enregistrer la SIM'}
+                    </button>
+                    {Object.keys(errors).length > 0 && (
+                        <span className="field-error" style={{ marginLeft: '1rem' }}>
+                            Veuillez corriger les erreurs ci-dessus
+                        </span>
+                    )}
+                </div>
+            </section>
+
+            {/* Footer */}
+            <footer className="site-footer">
+                <div className="footer-inner">
+                    <Link href="/sims" className="footer-brand">
+                        <img src="/images/winxo-logo.png" alt="Winxo" className="footer-logo" />
+                    </Link>
+                    <p>© 2026 Winxo Group — Tableau de bord des Services stations Winxo</p>
+                </div>
+            </footer>
+        </div>
+    );
+}

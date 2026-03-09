@@ -25,7 +25,7 @@ export default function Login({ status }) {
                         <img src="/images/logo winxo.png" alt="Winxo Logo" style={{ filter: 'none' }} />
                     </div>
                     <CardTitle>Bienvenue</CardTitle>
-                    <CardDescription>Connectez-vous pour accéder au tableau de bord TPE</CardDescription>
+                    <CardDescription>Merci de vous connecter afin d’accéder à la plateforme de gestion du parc des stations-services <span className="hero-accent">Winxo</span></CardDescription>
                 </CardHeader>
 
                 <CardContent>

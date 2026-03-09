@@ -51,4 +51,19 @@ class Station extends Model
     protected $casts = [
         'SNTL' => 'boolean',
     ];
+
+    public function tpes()
+    {
+        return $this->hasMany(Tpe::class , 'id_station', 'numero');
+    }
+
+    public function fusions()
+    {
+        return $this->hasMany(Fusion::class , 'id_station', 'numero');
+    }
+
+    public function sims()
+    {
+        return $this->hasMany(Sim::class , 'id_station', 'numero');
+    }
 }

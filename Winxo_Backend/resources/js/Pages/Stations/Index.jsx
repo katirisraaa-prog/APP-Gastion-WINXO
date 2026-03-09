@@ -144,7 +144,7 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                 <div className="hero-inner" style={{ position: 'relative', zIndex: 1 }}>
                     <div className="hero-content">
                         <h1 className="hero-title" >
-                            Gestion de parc des stations-service <span className="hero-accent">Winxo</span>
+                            Gestion de parc des <br /> stations-service <span className="hero-accent">Winxo</span>
                         </h1>
                         <p className="hero-subtitle">
                             Suivi du déploiement des Services Winxo
@@ -155,8 +155,8 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                             </svg>
                             Ajouter une station
                         </Link>
-                        <a href={`/stations/export?search=${encodeURIComponent(search)}&status=${filterStatus}&type=${encodeURIComponent(filterType)}&sort_by=${sortBy}&sort_dir=${sortDir}&tpe_min=${tpeMin}&veriphone_min=${veriphoneMin}&sntl_filter=${sntlFilter}`} className="add-station-btn" style={{ marginTop: '1rem', background: 'linear-gradient(135deg, #0099D3, #00b3f0)', boxShadow: '0 4px 16px rgba(0, 153, 211, 0.25)', textDecoration: 'none' }}>
-                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
+                        <a href={`/stations/export?search=${encodeURIComponent(search)}&status=${filterStatus}&type=${encodeURIComponent(filterType)}&sort_by=${sortBy}&sort_dir=${sortDir}&tpe_min=${tpeMin}&veriphone_min=${veriphoneMin}&sntl_filter=${sntlFilter}`} className="add-station-btn" style={{ marginTop: '1rem', background: 'linear-gradient(135deg, #0099D3, #00b3f0)', boxShadow: '0 4px 16px rgba(0, 153, 211, 0.25)', textDecoration: 'none', marginLeft: '1rem' }}>
+                            <svg viewBox="0 0 24 24" width="15" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
                                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
                             </svg>
                             Export Excel
@@ -325,6 +325,7 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                                 <th className={`th-sortable ${sortBy === 'SNTL' ? 'th-sort-active' : ''}`} onClick={() => handleSort('SNTL')}>
                                     SNTL {sortArrow('SNTL')}
                                 </th>
+                                <th>SIMs</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -341,10 +342,17 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                                             {station.statut_de_la_station === 'Opérationnelle' ? 'Active' : 'Inactive'}
                                         </span>
                                     </td>
-                                    <td>
-                                        <span className={`table-badge ${station.fusion_installe === 'Oui' ? 'table-badge-green' : 'table-badge-muted'}`}>
+                                    <td onClick={(e) => e.stopPropagation()}>
+                                        <button
+                                            onClick={() => router.get(`/fusions?station_id=${station.numero}`)}
+                                            className={`btn-table-action ${station.fusion_installe === 'Oui'
+                                                    ? 'btn-table-action-green'
+                                                    : 'btn-table-action-muted'
+                                                }`}
+                                            title="Voir Fusions"
+                                        >
                                             {station.fusion_installe === 'Oui' ? '✓' : '✗'}
-                                        </span>
+                                        </button>
                                     </td>
                                     <td>
                                         <span className={`table-badge ${station.telejaugeage_installe === 'Oui' ? 'table-badge-green' : 'table-badge-muted'}`}>
@@ -356,13 +364,30 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                                             {station.fidelite === 'OUI' ? '✓' : '✗'}
                                         </span>
                                     </td>
-                                    <td className="table-num">{(station.nombre_de_tpe_android || 0) + (station.nombre_de_tpe_veriphone || 0)}</td>
+                                    <td className="table-num" onClick={(e) => e.stopPropagation()}>
+                                        <button
+                                            onClick={() => router.get(`/tpes?station_id=${station.numero}`)}
+                                            className="btn-table-action"
+                                            title="Voir TPEs"
+                                        >
+                                            {(station.nombre_de_tpe_android || 0) + (station.nombre_de_tpe_veriphone || 0)} TPE
+                                        </button>
+                                    </td>
                                     <td className="table-num table-num-green">{station.nombre_de_tpe_android || 0}</td>
                                     <td className="table-num table-num-yellow">{station.nombre_de_tpe_veriphone || 0}</td>
                                     <td>
                                         <span className={`table-badge ${station.SNTL ? 'table-badge-green' : 'table-badge-muted'}`}>
                                             {station.SNTL ? '✓' : '✗'}
                                         </span>
+                                    </td>
+                                    <td onClick={(e) => e.stopPropagation()}>
+                                        <button
+                                            onClick={() => router.get(`/sims?station_id=${station.numero}`)}
+                                            className="btn-table-action"
+                                            title="Voir SIMs"
+                                        >
+                                            SIMs
+                                        </button>
                                     </td>
                                 </tr>
                             ))}
@@ -371,43 +396,47 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                 </div>
 
                 {/* ── Pagination ── */}
-                {stations.links && stations.links.length > 3 && (
-                    <section className="pagination-section">
-                        <div className="pagination">
-                            {stations.links.map((link, k) => {
-                                if (link.url === null) {
+                {
+                    stations.links && stations.links.length > 3 && (
+                        <section className="pagination-section">
+                            <div className="pagination">
+                                {stations.links.map((link, k) => {
+                                    if (link.url === null) {
+                                        return (
+                                            <div key={k} className="pagination-disabled" dangerouslySetInnerHTML={{ __html: link.label }} />
+                                        );
+                                    }
                                     return (
-                                        <div key={k} className="pagination-disabled" dangerouslySetInnerHTML={{ __html: link.label }} />
+                                        <Link key={k} className={`pagination-link ${link.active ? 'pagination-active' : ''}`} href={link.url} dangerouslySetInnerHTML={{ __html: link.label }} />
                                     );
-                                }
-                                return (
-                                    <Link key={k} className={`pagination-link ${link.active ? 'pagination-active' : ''}`} href={link.url} dangerouslySetInnerHTML={{ __html: link.label }} />
-                                );
-                            })}
-                        </div>
-                    </section>
-                )}
+                                })}
+                            </div>
+                        </section>
+                    )
+                }
 
-                {stationList.length === 0 && (
-                    <div className="empty-state">
-                        <h3>Aucune station trouvée</h3>
-                        <p>Aucun résultat pour les filtres appliqués</p>
-                        <button className="empty-btn" onClick={() => { setSearch(''); setFilterStatus('all'); setFilterType('all'); setTpeMin(''); setVeriphoneMin(''); setSntlFilter('all'); }}>
-                            Réinitialiser les filtres
-                        </button>
-                    </div>
-                )}
-            </section>
+                {
+                    stationList.length === 0 && (
+                        <div className="empty-state">
+                            <h3>Aucune station trouvée</h3>
+                            <p>Aucun résultat pour les filtres appliqués</p>
+                            <button className="empty-btn" onClick={() => { setSearch(''); setFilterStatus('all'); setFilterType('all'); setTpeMin(''); setVeriphoneMin(''); setSntlFilter('all'); }}>
+                                Réinitialiser les filtres
+                            </button>
+                        </div>
+                    )
+                }
+            </section >
 
             {/* ── Footer ── */}
-            <footer className="site-footer">
+            < footer className="site-footer" >
                 <div className="footer-inner">
                     <Link href="/stations" className="footer-brand">
                         <img src="/images/winxo-logo.png" alt="Winxo" className="footer-logo" />
                     </Link>
                     <p>© 2026 Winxo Group — Tableau de bord des Services stations Winxo </p>
                 </div>
-            </footer>
-        </div>
+            </footer >
+        </div >
     );
 }

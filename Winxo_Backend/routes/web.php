@@ -3,6 +3,9 @@
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\StationController;
 use App\Http\Controllers\TpeDeliveryController;
+use App\Http\Controllers\TpeController;
+use App\Http\Controllers\FusionController;
+use App\Http\Controllers\SimController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -31,6 +34,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/stations', [StationController::class , 'store'])->name('stations.store');
     Route::put('/stations/{station}', [StationController::class , 'update'])->name('stations.update');
     Route::delete('/stations/{station}', [StationController::class , 'destroy'])->name('stations.destroy');
+
+    // Asset routes (protected)
+    Route::resource('tpes', TpeController::class)->except(['show']);
+    Route::resource('fusions', FusionController::class)->except(['show']);
+    Route::resource('sims', SimController::class)->except(['show']);
 
     // Formulaire routes (protected — dev team)
     Route::get('/formulaires', [TpeDeliveryController::class , 'index'])->name('formulaires.index');
