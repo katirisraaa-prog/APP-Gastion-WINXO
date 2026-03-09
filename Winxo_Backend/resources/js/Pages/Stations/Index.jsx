@@ -23,6 +23,36 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
     const [veriphoneMin, setVeriphoneMin] = useState(filters?.veriphone_min || '');
     const [sntlFilter, setSntlFilter] = useState(filters?.sntl_filter || 'all');
 
+    const [visibleColumns, setVisibleColumns] = useState({
+        code_sap: true,
+        nom_station: true,
+        type_station: true,
+        statut_de_la_station: true,
+        fusion_installe: true,
+        telejaugeage_installe: true,
+        fidelite: true,
+        tpe_total: true,
+        nombre_de_tpe_android: true,
+        nombre_de_tpe_veriphone: true,
+        SNTL: true,
+        sims: true
+    });
+    const [showColumnMenu, setShowColumnMenu] = useState(false);
+
+    const columnLabels = {
+        code_sap: 'Code SAP',
+        nom_station: 'Nom de station',
+        type_station: 'Type',
+        statut_de_la_station: 'Statut',
+        fusion_installe: 'Fusion',
+        telejaugeage_installe: 'Téléjaugeage',
+        fidelite: 'Fidélité',
+        tpe_total: 'TPE Total',
+        nombre_de_tpe_android: 'Android',
+        nombre_de_tpe_veriphone: 'Veriphone',
+        SNTL: 'SNTL',
+        sims: 'SIMs'
+    };
     const debouncedSearch = useDebounce(search, 300);
     const debouncedTpeMin = useDebounce(tpeMin, 400);
     const debouncedVeriphoneMin = useDebounce(veriphoneMin, 400);
@@ -155,12 +185,15 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                             </svg>
                             Ajouter une station
                         </Link>
-                        <a href={`/stations/export?search=${encodeURIComponent(search)}&status=${filterStatus}&type=${encodeURIComponent(filterType)}&sort_by=${sortBy}&sort_dir=${sortDir}&tpe_min=${tpeMin}&veriphone_min=${veriphoneMin}&sntl_filter=${sntlFilter}`} className="add-station-btn" style={{ marginTop: '1rem', background: 'linear-gradient(135deg, #0099D3, #00b3f0)', boxShadow: '0 4px 16px rgba(0, 153, 211, 0.25)', textDecoration: 'none', marginLeft: '1rem' }}>
+                        <button onClick={() => {
+                            const visCols = Object.keys(visibleColumns).filter(c => visibleColumns[c]).join(',');
+                            window.location.href = `/stations/export?search=${encodeURIComponent(search)}&status=${filterStatus}&type=${encodeURIComponent(filterType)}&sort_by=${sortBy}&sort_dir=${sortDir}&tpe_min=${tpeMin}&veriphone_min=${veriphoneMin}&sntl_filter=${sntlFilter}&columns=${visCols}`;
+                        }} className="add-station-btn" style={{ marginTop: '1rem', marginLeft: '1rem', border: 'none', cursor: 'pointer' }}>
                             <svg viewBox="0 0 24 24" width="15" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
                                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
                             </svg>
                             Export Excel
-                        </a>
+                        </button>
                     </div>
                     <div className="hero-cards">
                         <div className="hero-card hero-card-green">
@@ -296,75 +329,92 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                         </select>
                     </div>
                     <span className="result-count">{stations.total} résultats</span>
+                    <div className="filter-group options-group" style={{ position: 'relative', marginLeft: 'auto', display: 'flex', gap: '10px' }}>
+                        <button onClick={() => setShowColumnMenu(!showColumnMenu)} className="filter-select" style={{ cursor: 'pointer', background: 'white', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                            Colonnes
+                        </button>
+                        {showColumnMenu && (
+                            <div className="column-menu" style={{ position: 'absolute', top: '100%', right: '0', marginTop: '5px', zIndex: 10, background: 'white', border: '1px solid #ddd', borderRadius: '8px', padding: '12px', boxShadow: '0 10px 25px rgba(0,0,0,0.1)', minWidth: '220px', display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.95rem' }}>
+                                <div style={{ fontWeight: 'bold', borderBottom: '1px solid #eee', paddingBottom: '8px', marginBottom: '4px' }}>Afficher/Masquer</div>
+                                {Object.keys(visibleColumns).map(col => (
+                                    <label key={col} style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', margin: 0 }}>
+                                        <input type="checkbox" checked={visibleColumns[col]} onChange={() => setVisibleColumns({ ...visibleColumns, [col]: !visibleColumns[col] })} style={{ accentColor: 'var(--blue)', width: '16px', height: '16px' }} />
+                                        {columnLabels[col]}
+                                    </label>
+                                ))}
+                            </div>
+                        )}
+                    </div>
                 </div>
 
                 {/* ── Data Table ── */}
-                <div className="stations-table-wrap" style={{ position: 'relative', overflow: 'hidden' }}>
+                <div className="stations-table-wrap" style={{ position: 'relative', overflow: 'hidden', minHeight: '400px' }}>
                     <div style={{ position: 'absolute', bottom: '10px', right: '20px', width: '120px', height: '120px', backgroundImage: 'url(/images/winxo-logo.png)', backgroundSize: 'contain', backgroundRepeat: 'no-repeat', backgroundPosition: 'center', opacity: 0.08, pointerEvents: 'none', zIndex: 2 }} />
                     <table className="stations-table">
                         <thead>
                             <tr>
-                                <th className={`th-sortable ${sortBy === 'code_sap' ? 'th-sort-active' : ''}`} onClick={() => handleSort('code_sap')}>
+                                {visibleColumns.code_sap && <th className={`th-sortable ${sortBy === 'code_sap' ? 'th-sort-active' : ''}`} onClick={() => handleSort('code_sap')}>
                                     Code SAP {sortArrow('code_sap')}
-                                </th>
-                                <th>Nom de station</th>
-                                <th>Type</th>
-                                <th>Statut</th>
-                                <th>Fusion</th>
-                                <th>Téléjaugeage</th>
-                                <th>Fidélité</th>
-                                <th className={`th-sortable ${sortBy === 'tpe_total' ? 'th-sort-active' : ''}`} onClick={() => handleSort('tpe_total')}>
+                                </th>}
+                                {visibleColumns.nom_station && <th>Nom de station</th>}
+                                {visibleColumns.type_station && <th>Type</th>}
+                                {visibleColumns.statut_de_la_station && <th>Statut</th>}
+                                {visibleColumns.fusion_installe && <th>Fusion</th>}
+                                {visibleColumns.telejaugeage_installe && <th>Téléjaugeage</th>}
+                                {visibleColumns.fidelite && <th>Fidélité</th>}
+                                {visibleColumns.tpe_total && <th className={`th-sortable ${sortBy === 'tpe_total' ? 'th-sort-active' : ''}`} onClick={() => handleSort('tpe_total')}>
                                     TPE Total {sortArrow('tpe_total')}
-                                </th>
-                                <th className={`th-sortable ${sortBy === 'nombre_de_tpe_android' ? 'th-sort-active' : ''}`} onClick={() => handleSort('nombre_de_tpe_android')}>
+                                </th>}
+                                {visibleColumns.nombre_de_tpe_android && <th className={`th-sortable ${sortBy === 'nombre_de_tpe_android' ? 'th-sort-active' : ''}`} onClick={() => handleSort('nombre_de_tpe_android')}>
                                     Android {sortArrow('nombre_de_tpe_android')}
-                                </th>
-                                <th className={`th-sortable ${sortBy === 'nombre_de_tpe_veriphone' ? 'th-sort-active' : ''}`} onClick={() => handleSort('nombre_de_tpe_veriphone')}>
+                                </th>}
+                                {visibleColumns.nombre_de_tpe_veriphone && <th className={`th-sortable ${sortBy === 'nombre_de_tpe_veriphone' ? 'th-sort-active' : ''}`} onClick={() => handleSort('nombre_de_tpe_veriphone')}>
                                     Veriphone {sortArrow('nombre_de_tpe_veriphone')}
-                                </th>
-                                <th className={`th-sortable ${sortBy === 'SNTL' ? 'th-sort-active' : ''}`} onClick={() => handleSort('SNTL')}>
+                                </th>}
+                                {visibleColumns.SNTL && <th className={`th-sortable ${sortBy === 'SNTL' ? 'th-sort-active' : ''}`} onClick={() => handleSort('SNTL')}>
                                     SNTL {sortArrow('SNTL')}
-                                </th>
-                                <th>SIMs</th>
+                                </th>}
+                                {visibleColumns.sims && <th>SIMs</th>}
                             </tr>
                         </thead>
                         <tbody>
                             {stationList.map((station) => (
                                 <tr key={station.numero} onClick={() => router.get(`/stations/${station.numero}`)}>
-                                    <td className="table-code">{station.code_sap}</td>
-                                    <td className="table-station-name">{station.nom_station}</td>
-                                    <td>
+                                    {visibleColumns.code_sap && <td className="table-code">{station.code_sap}</td>}
+                                    {visibleColumns.nom_station && <td className="table-station-name">{station.nom_station}</td>}
+                                    {visibleColumns.type_station && <td>
                                         <span className="table-badge table-badge-blue">{station.type_station || '—'}</span>
-                                    </td>
-                                    <td>
+                                    </td>}
+                                    {visibleColumns.statut_de_la_station && <td>
                                         <span className={`table-badge ${station.statut_de_la_station === 'Opérationnelle' ? 'table-badge-green' : 'table-badge-red'}`}>
                                             <span className="status-dot"></span>
                                             {station.statut_de_la_station === 'Opérationnelle' ? 'Active' : 'Inactive'}
                                         </span>
-                                    </td>
-                                    <td onClick={(e) => e.stopPropagation()}>
+                                    </td>}
+                                    {visibleColumns.fusion_installe && <td onClick={(e) => e.stopPropagation()}>
                                         <button
                                             onClick={() => router.get(`/fusions?station_id=${station.numero}`)}
                                             className={`btn-table-action ${station.fusion_installe === 'Oui'
-                                                    ? 'btn-table-action-green'
-                                                    : 'btn-table-action-muted'
+                                                ? 'btn-table-action-green'
+                                                : 'btn-table-action-muted'
                                                 }`}
                                             title="Voir Fusions"
                                         >
                                             {station.fusion_installe === 'Oui' ? '✓' : '✗'}
                                         </button>
-                                    </td>
-                                    <td>
+                                    </td>}
+                                    {visibleColumns.telejaugeage_installe && <td>
                                         <span className={`table-badge ${station.telejaugeage_installe === 'Oui' ? 'table-badge-green' : 'table-badge-muted'}`}>
                                             {station.telejaugeage_installe === 'Oui' ? '✓' : '✗'}
                                         </span>
-                                    </td>
-                                    <td>
+                                    </td>}
+                                    {visibleColumns.fidelite && <td>
                                         <span className={`table-badge ${station.fidelite === 'OUI' ? 'table-badge-green' : 'table-badge-muted'}`}>
                                             {station.fidelite === 'OUI' ? '✓' : '✗'}
                                         </span>
-                                    </td>
-                                    <td className="table-num" onClick={(e) => e.stopPropagation()}>
+                                    </td>}
+                                    {visibleColumns.tpe_total && <td className="table-num" onClick={(e) => e.stopPropagation()}>
                                         <button
                                             onClick={() => router.get(`/tpes?station_id=${station.numero}`)}
                                             className="btn-table-action"
@@ -372,15 +422,15 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                                         >
                                             {(station.nombre_de_tpe_android || 0) + (station.nombre_de_tpe_veriphone || 0)} TPE
                                         </button>
-                                    </td>
-                                    <td className="table-num table-num-green">{station.nombre_de_tpe_android || 0}</td>
-                                    <td className="table-num table-num-yellow">{station.nombre_de_tpe_veriphone || 0}</td>
-                                    <td>
+                                    </td>}
+                                    {visibleColumns.nombre_de_tpe_android && <td className="table-num table-num-green">{station.nombre_de_tpe_android || 0}</td>}
+                                    {visibleColumns.nombre_de_tpe_veriphone && <td className="table-num table-num-yellow">{station.nombre_de_tpe_veriphone || 0}</td>}
+                                    {visibleColumns.SNTL && <td>
                                         <span className={`table-badge ${station.SNTL ? 'table-badge-green' : 'table-badge-muted'}`}>
                                             {station.SNTL ? '✓' : '✗'}
                                         </span>
-                                    </td>
-                                    <td onClick={(e) => e.stopPropagation()}>
+                                    </td>}
+                                    {visibleColumns.sims && <td onClick={(e) => e.stopPropagation()}>
                                         <button
                                             onClick={() => router.get(`/sims?station_id=${station.numero}`)}
                                             className="btn-table-action"
@@ -388,7 +438,7 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                                         >
                                             SIMs
                                         </button>
-                                    </td>
+                                    </td>}
                                 </tr>
                             ))}
                         </tbody>

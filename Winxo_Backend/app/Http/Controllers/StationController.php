@@ -333,6 +333,7 @@ class StationController extends Controller
             'tpe_min' => $request->query('tpe_min', ''),
             'veriphone_min' => $request->query('veriphone_min', ''),
             'sntl_filter' => $request->query('sntl_filter', 'all'),
+            'columns' => $request->query('columns', ''),
         ];
 
         return (new StationsExport($filters))->download('Stations.xlsx');
