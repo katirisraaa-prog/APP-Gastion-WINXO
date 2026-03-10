@@ -38,9 +38,9 @@ class SimController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'num_appel' => 'required|string|unique:sims,num_appel',
+            'num_appel' => 'required|string|unique:sim,num_appel',
             'id_station' => 'required|exists:stations,numero',
-            'sim_serie' => 'required|string|unique:sims,sim_serie',
+            'sim_serie' => 'required|string|unique:sim,sim_serie',
             'operator' => 'required|in:IAM,ORANGE,INWI',
         ]);
 
@@ -63,9 +63,9 @@ class SimController extends Controller
     public function update(Request $request, Sim $sim)
     {
         $validated = $request->validate([
-            'num_appel' => 'required|string|unique:sims,num_appel,' . $sim->num_appel . ',num_appel',
+            'num_appel' => 'required|string|unique:sim,num_appel,' . $sim->num_appel . ',num_appel',
             'id_station' => 'required|exists:stations,numero',
-            'sim_serie' => 'required|string|unique:sims,sim_serie,' . $sim->num_appel . ',num_appel',
+            'sim_serie' => 'required|string|unique:sim,sim_serie,' . $sim->num_appel . ',num_appel',
             'operator' => 'required|in:IAM,ORANGE,INWI',
         ]);
 

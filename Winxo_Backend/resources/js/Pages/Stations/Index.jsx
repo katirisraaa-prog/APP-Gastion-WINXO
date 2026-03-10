@@ -357,16 +357,16 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                                 {visibleColumns.code_sap && <th className={`th-sortable ${sortBy === 'code_sap' ? 'th-sort-active' : ''}`} onClick={() => handleSort('code_sap')}>
                                     Code SAP {sortArrow('code_sap')}
                                 </th>}
-                                {visibleColumns.nom_station && <th>Nom de station</th>}
-                                {visibleColumns.type_station && <th>Type</th>}
+                                {visibleColumns.nom_station && <th className="col-nom-station">Nom de station</th>}
+                                {visibleColumns.type_station && <th >Type</th>}
                                 {visibleColumns.statut_de_la_station && <th>Statut</th>}
                                 {visibleColumns.fusion_installe && <th>Fusion</th>}
-                                {visibleColumns.telejaugeage_installe && <th>Téléjaugeage</th>}
+                                {visibleColumns.telejaugeage_installe && <th className="col-narrow">Téléjaugeage</th>}
                                 {visibleColumns.fidelite && <th>Fidélité</th>}
                                 {visibleColumns.tpe_total && <th className={`th-sortable ${sortBy === 'tpe_total' ? 'th-sort-active' : ''}`} onClick={() => handleSort('tpe_total')}>
                                     TPE Total {sortArrow('tpe_total')}
                                 </th>}
-                                {visibleColumns.nombre_de_tpe_android && <th className={`th-sortable ${sortBy === 'nombre_de_tpe_android' ? 'th-sort-active' : ''}`} onClick={() => handleSort('nombre_de_tpe_android')}>
+                                {visibleColumns.nombre_de_tpe_android && <th className={`th-sortable col-narrow ${sortBy === 'nombre_de_tpe_android' ? 'th-sort-active' : ''}`}  onClick={() => handleSort('nombre_de_tpe_android')}>
                                     Android {sortArrow('nombre_de_tpe_android')}
                                 </th>}
                                 {visibleColumns.nombre_de_tpe_veriphone && <th className={`th-sortable ${sortBy === 'nombre_de_tpe_veriphone' ? 'th-sort-active' : ''}`} onClick={() => handleSort('nombre_de_tpe_veriphone')}>
@@ -375,7 +375,7 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                                 {visibleColumns.SNTL && <th className={`th-sortable ${sortBy === 'SNTL' ? 'th-sort-active' : ''}`} onClick={() => handleSort('SNTL')}>
                                     SNTL {sortArrow('SNTL')}
                                 </th>}
-                                {visibleColumns.sims && <th>SIMs</th>}
+                                {visibleColumns.sims && <th className="col-sims">SIMs</th>}
                             </tr>
                         </thead>
                         <tbody>

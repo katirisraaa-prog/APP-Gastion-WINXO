@@ -126,8 +126,8 @@ export default function Index({ deliveries }) {
                                     </div>
                                     <div className="card-name">{delivery.superviseur}</div>
                                     <div className="card-badges">
-                                        <span className={`badge ${delivery.type_tpe === 'Android' ? 'badge-green' : 'badge-blue'}`}>
-                                            {delivery.type_tpe}
+                                        <span className={`badge ${delivery.technology_type === 'TPE' ? (delivery.type_tpe === 'Android' ? 'badge-green' : 'badge-blue') : (delivery.technology_type === 'SIM' ? 'badge-purple' : 'badge-orange')}`}>
+                                            {delivery.technology_type === 'TPE' ? delivery.type_tpe : delivery.technology_type}
                                         </span>
                                         {delivery.livraison_confirmee && (
                                             <span className={`badge ${delivery.livraison_confirmee === 'Oui' ? 'badge-green' : 'badge-muted'}`}>

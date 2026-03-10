@@ -39,7 +39,7 @@ class FusionController extends Controller
     {
         $validated = $request->validate([
             'id_station' => 'required|exists:stations,numero',
-            'num_serie_fusion' => 'required|string|unique:fusions,num_serie_fusion',
+            'num_serie_fusion' => 'required|string|unique:fusion,num_serie_fusion',
             'version' => 'nullable|string',
         ]);
 
