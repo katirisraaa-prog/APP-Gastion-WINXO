@@ -79,7 +79,7 @@ export default function Index({ sims }) {
                                         <td className="table-station-name">
                                             {sim.station ? `${sim.station.code_sap} - ${sim.station.nom_station}` : 'Inconnue'}
                                         </td>
-                                        <td>{sim.num_appel}</td>
+                                        <td style={{ whiteSpace: 'nowrap' }}>+212 {sim.num_appel}</td>
                                         <td>{sim.sim_serie}</td>
                                         <td>
                                             <span className={`table-badge ${sim.operator === 'IAM' ? 'table-badge-blue' : sim.operator === 'ORANGE' ? 'table-badge-yellow' : 'table-badge-green'}`}>

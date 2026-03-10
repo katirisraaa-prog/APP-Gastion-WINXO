@@ -12,7 +12,15 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('stations', function (Blueprint $table) {
-            $table->renameColumn('SNTR', 'SNTL');
+            if (Schema::hasColumn('stations', 'SNTR')) {
+                $table->renameColumn('SNTR', 'SNTL');
+            }
+        });
+
+        Schema::table('stations', function (Blueprint $table) {
+            if (Schema::hasColumn('stations', 'SNTL')) {
+                $table->boolean('SNTL')->default(false)->nullable()->change();
+            }
         });
     }
 
@@ -22,7 +30,10 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('stations', function (Blueprint $table) {
-            $table->renameColumn('SNTL', 'SNTR');
+            if (Schema::hasColumn('stations', 'SNTL')) {
+                $table->integer('SNTL')->default(0)->nullable()->change();
+                $table->renameColumn('SNTL', 'SNTR');
+            }
         });
     }
 };

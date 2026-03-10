@@ -150,12 +150,12 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                             </svg>
                             <span>Formulaires</span>
                         </Link>
-                        <Link href="/profile" className="back-link" style={{ background: 'rgba(0, 153, 211, 0.15)', borderColor: 'rgba(0, 153, 211, 0.3)' }}>
+                        {/* <Link href="/profile" className="back-link" style={{ background: 'rgba(0, 153, 211, 0.15)', borderColor: 'rgba(0, 153, 211, 0.3)' }}>
                             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
                                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
-                            </svg>
+                            </svg>              
                             <span>Profil</span>
-                        </Link>
+                        </Link> */}
                         <button className="logout-btn" onClick={() => router.post('/logout')}>
                             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
                                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />

@@ -84,12 +84,28 @@ export default function Create({ stations }) {
                         <div className="dash-card-header">
                             <h3>N° Appel</h3>
                         </div>
-                        <input
-                            className="create-input"
-                            type="text"
-                            value={data.num_appel}
-                            onChange={(e) => setData('num_appel', e.target.value)}
-                        />
+                        <div style={{ display: 'flex', alignItems: 'stretch' }}>
+                            <span style={{ 
+                                backgroundColor: '#f3f4f6', 
+                                padding: '0.75rem 1rem', 
+                                border: '1px solid #d1d5db', 
+                                borderRight: 'none', 
+                                borderRadius: '6px 0 0 6px',
+                                color: '#4b5563',
+                                fontWeight: '500',
+                                display: 'flex',
+                                alignItems: 'center'
+                            }}>
+                                +212
+                            </span>
+                            <input
+                                className="create-input"
+                                style={{ borderTopLeftRadius: 0, borderBottomLeftRadius: 0, flex: 1, margin: 0 }}
+                                type="text"
+                                value={data.num_appel}
+                                onChange={(e) => setData('num_appel', e.target.value)}
+                            />
+                        </div>
                         {errors.num_appel && <span className="field-error">{errors.num_appel}</span>}
                     </div>
 
