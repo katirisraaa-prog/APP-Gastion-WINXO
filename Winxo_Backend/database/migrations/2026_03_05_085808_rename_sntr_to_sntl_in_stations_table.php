@@ -10,11 +10,13 @@ return new class extends Migration
      * Run the migrations.
      */
     public function up(): void
-    {
+{
+    if (Schema::hasColumn('stations', 'sntr')) {
         Schema::table('stations', function (Blueprint $table) {
-            $table->renameColumn('SNTR', 'SNTL');
+            $table->renameColumn('sntr', 'sntl');
         });
     }
+}
 
     /**
      * Reverse the migrations.
