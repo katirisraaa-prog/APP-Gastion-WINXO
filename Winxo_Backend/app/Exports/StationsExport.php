@@ -86,17 +86,51 @@ class StationsExport
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Stations');
 
-        // Headers (8 columns as requested)
-        $headers = [
-            'Code SAP',
-            'Nom Station',
-            'Type Station',
-            'Statut',
-            'TPE Installés',
-            'TPE Android',
-            'TPE Veriphone',
-            'SNTL',
+        // Columns mapping
+        $colMap = [
+            'code_sap' => ['Code SAP', function ($s) {
+            return $s->code_sap; }],
+            'nom_station' => ['Nom de station', function ($s) {
+            return $s->nom_station; }],
+            'type_station' => ['Type', function ($s) {
+            return $s->type_station; }],
+            'statut_de_la_station' => ['Statut', function ($s) {
+            return $s->statut_de_la_station === 'Opérationnelle' ? 'Opérationnelle' : 'Inactive'; }],
+            'fusion_installe' => ['Fusion', function ($s) {
+            return $s->fusion_installe === 'Oui' ? 'Oui' : 'Non'; }],
+            'telejaugeage_installe' => ['Téléjaugeage', function ($s) {
+            return $s->telejaugeage_installe === 'Oui' ? 'Oui' : 'Non'; }],
+            'fidelite' => ['Fidélité', function ($s) {
+            return $s->fidelite === 'OUI' ? 'Oui' : 'Non'; }],
+            'tpe_total' => ['TPE Total', function ($s) {
+            return ($s->nombre_de_tpe_android ?? 0) + ($s->nombre_de_tpe_veriphone ?? 0); }],
+            'nombre_de_tpe_android' => ['Android', function ($s) {
+            return $s->nombre_de_tpe_android ?? 0; }],
+            'nombre_de_tpe_veriphone' => ['Veriphone', function ($s) {
+            return $s->nombre_de_tpe_veriphone ?? 0; }],
+            'SNTL' => ['SNTL', function ($s) {
+            return $s->SNTL ? 'Oui' : 'Non'; }],
+            'sims' => ['SIMs', function ($s) {
+            return '—'; }],
         ];
+
+        $selectedCols = [];
+        if (!empty($this->filters['columns'])) {
+            $selectedCols = explode(',', $this->filters['columns']);
+        }
+
+        if (empty($selectedCols)) {
+            $selectedCols = ['code_sap', 'nom_station', 'type_station', 'statut_de_la_station', 'tpe_total', 'nombre_de_tpe_android', 'nombre_de_tpe_veriphone', 'SNTL'];
+        }
+
+        $headers = [];
+        $closures = [];
+        foreach ($selectedCols as $c) {
+            if (isset($colMap[$c])) {
+                $headers[] = $colMap[$c][0];
+                $closures[] = $colMap[$c][1];
+            }
+        }
 
         $headerStyle = [
             'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF'], 'size' => 11],
@@ -112,26 +146,27 @@ class StationsExport
             $col++;
         }
 
-        $lastCol = 'H'; // 8 columns A–H
-        $sheet->getStyle("A1:{$lastCol}1")->applyFromArray($headerStyle);
-        $sheet->getRowDimension(1)->setRowHeight(30);
+        $lastColIndex = count($headers);
+        $lastCol = $lastColIndex > 0 ?\PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($lastColIndex) : 'A';
+
+        if ($lastColIndex > 0) {
+            $sheet->getStyle("A1:{$lastCol}1")->applyFromArray($headerStyle);
+            $sheet->getRowDimension(1)->setRowHeight(30);
+        }
 
         // Data rows
         $row = 2;
         foreach ($stations as $station) {
-            $tpeTotal = ($station->nombre_de_tpe_android ?? 0) + ($station->nombre_de_tpe_veriphone ?? 0);
-
-            $sheet->setCellValue("A{$row}", $station->code_sap);
-            $sheet->setCellValue("B{$row}", $station->nom_station);
-            $sheet->setCellValue("C{$row}", $station->type_station);
-            $sheet->setCellValue("D{$row}", $station->statut_de_la_station === 'Opérationnelle' ? 'Opérationnelle' : 'Inactive');
-            $sheet->setCellValue("E{$row}", $tpeTotal);
-            $sheet->setCellValue("F{$row}", $station->nombre_de_tpe_android ?? 0);
-            $sheet->setCellValue("G{$row}", $station->nombre_de_tpe_veriphone ?? 0);
-            $sheet->setCellValue("H{$row}", $station->SNTL ? 'Oui' : 'Non');
+            $colNum = 1;
+            foreach ($closures as $closure) {
+                $colLetter = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($colNum);
+                $value = $closure($station);
+                $sheet->setCellValue("{$colLetter}{$row}", $value);
+                $colNum++;
+            }
 
             // Alternate row shading
-            if ($row % 2 === 0) {
+            if ($row % 2 === 0 && $lastColIndex > 0) {
                 $sheet->getStyle("A{$row}:{$lastCol}{$row}")->applyFromArray([
                     'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'F8F9FC']],
                 ]);
@@ -142,7 +177,7 @@ class StationsExport
 
         // Border on all data
         $lastRow = $row - 1;
-        if ($lastRow >= 1) {
+        if ($lastRow >= 1 && $lastColIndex > 0) {
             $sheet->getStyle("A1:{$lastCol}{$lastRow}")->applyFromArray([
                 'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'E0E0E0']]],
             ]);

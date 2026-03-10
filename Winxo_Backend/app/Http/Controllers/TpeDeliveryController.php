@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\TpeDelivery;
 use App\Models\Station;
+use App\Models\Tpe;
+use App\Models\Fusion;
+use App\Models\Sim;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -38,7 +41,14 @@ class TpeDeliveryController extends Controller
         $validated = $request->validate([
             'code_sap' => 'required|string|max:50',
             'superviseur' => 'required|string|max:255',
-            'type_tpe' => 'required|in:Android,Veriphone',
+            'technology_type' => 'required|in:TPE,Fusion,SIM',
+            'type_tpe' => 'required_if:technology_type,TPE|nullable|in:Android,Veriphone',
+            'tpe_num_serie' => 'required_if:technology_type,TPE|nullable|string|max:255',
+            'sim_num_appel' => 'required_if:technology_type,SIM|nullable|string|max:255',
+            'sim_serie' => 'required_if:technology_type,SIM|nullable|string|max:255',
+            'sim_operator' => 'required_if:technology_type,SIM|nullable|string|max:255',
+            'fusion_num_serie' => 'required_if:technology_type,Fusion|nullable|string|max:255',
+            'fusion_version' => 'required_if:technology_type,Fusion|nullable|string|max:255',
         ]);
 
         $validated['token'] = TpeDelivery::generateToken();
@@ -98,19 +108,42 @@ class TpeDeliveryController extends Controller
                 'livraison_confirmee' => $validated['livraison_confirmee'],
             ]);
 
-            // If confirmed "Oui", increment the matching station's TPE count
+            // If confirmed "Oui", insert the record into the appropriate table
             if ($validated['livraison_confirmee'] === 'Oui') {
                 $station = Station::where('code_sap', $delivery->code_sap)->first();
 
                 if ($station) {
-                    if (strtolower($delivery->type_tpe) === 'android') {
-                        $station->nombre_de_tpe_android = ($station->nombre_de_tpe_android ?? 0) + 1;
+                    if ($delivery->technology_type === 'TPE') {
+                        // Create TPE record
+                        Tpe::create([
+                            'id_station' => $station->numero,
+                            'num_serie' => $delivery->tpe_num_serie ?? 'Inconnu',
+                            'type_TPE' => $delivery->type_tpe,
+                        ]);
+
+                        // Then increment the station counter (as per previous logic)
+                        if (strtolower($delivery->type_tpe) === 'android') {
+                            $station->nombre_de_tpe_android = ($station->nombre_de_tpe_android ?? 0) + 1;
+                        } elseif (strtolower($delivery->type_tpe) === 'veriphone') {
+                            $station->nombre_de_tpe_veriphone = ($station->nombre_de_tpe_veriphone ?? 0) + 1;
+                        }
+                        $station->save();
+                    } elseif ($delivery->technology_type === 'Fusion') {
+                        // Create Fusion record
+                        Fusion::create([
+                            'id_station' => $station->numero,
+                            'num_serie_fusion' => $delivery->fusion_num_serie ?? 'Inconnu',
+                            'version' => $delivery->fusion_version ?? 'Inconnue',
+                        ]);
+                    } elseif ($delivery->technology_type === 'SIM') {
+                        // Create SIM record
+                        Sim::create([
+                            'num_appel' => $delivery->sim_num_appel ?? 'Inconnu',
+                            'id_station' => $station->numero,
+                            'sim_serie' => $delivery->sim_serie ?? 'Inconnue',
+                            'operator' => $delivery->sim_operator ?? 'Inconnu',
+                        ]);
                     }
-                    elseif (strtolower($delivery->type_tpe) === 'veriphone') {
-                        $station->nombre_de_tpe_veriphone = ($station->nombre_de_tpe_veriphone ?? 0) + 1;
-                    }
-                    // nombre_de_tpe_installes is a generated column, auto-updates
-                    $station->save();
                 }
             }
         });

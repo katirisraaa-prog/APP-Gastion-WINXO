@@ -10,7 +10,14 @@ class TpeDelivery extends Model
     protected $fillable = [
         'code_sap',
         'superviseur',
+        'technology_type',
         'type_tpe',
+        'tpe_num_serie',
+        'sim_num_appel',
+        'sim_serie',
+        'sim_operator',
+        'fusion_num_serie',
+        'fusion_version',
         'livraison_confirmee',
         'token',
     ];

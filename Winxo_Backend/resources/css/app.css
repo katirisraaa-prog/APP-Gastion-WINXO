@@ -2081,6 +2081,51 @@ a {
 .th-sortable:hover {
     color: var(--navy);
     background: rgba(0, 0, 0, 0.03);
+
+}
+
+.col-nom-station {
+    min-width: 200px; /* Adjust based on your longest station name */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+/* .col-sims {
+    min-width: 80px;
+    text-align: center;
+}
+scroll 
+
+.stations-table-wrap {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    overflow-x: auto; 
+} */
+
+
+.col-narrow {
+    width: 1%;
+    white-space: nowrap;
+    padding-left: 0.5rem !important;
+    padding-right: 0.5rem !important;
+    text-align: center;
+}   
+
+/* Ensure Station Name takes up all remaining available space */
+.col-nom-station {
+    width: auto;
+    min-width: 150px; /* Safety minimum */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Keep SIMs visible and defined */
+.col-sims {
+    width: 80px;
+    text-align: center;
 }
 
 .th-sort-active {

@@ -25,9 +25,9 @@ export default function Formulaire({ delivery, token, flash }) {
             <Card className="formulaire-supervisor-card">
                 <CardHeader>
                     <div className="auth-logo-wrap">
-                        <img src="/images/winxo-logo.png" alt="Winxo Logo" style={{ filter: 'none' }} />
+                        <img src="/images/logo winxo.png" alt="Winxo Logo" style={{ filter: 'none' }} />
                     </div>
-                    <CardTitle>Confirmation de Livraison TPE</CardTitle>
+                    <CardTitle>Confirmation de Livraison {delivery.technology_type || 'TPE'}</CardTitle>
                     <CardDescription>
                         Veuillez vérifier les informations ci-dessous et confirmer la réception.
                     </CardDescription>
@@ -53,7 +53,7 @@ export default function Formulaire({ delivery, token, flash }) {
                             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
                                 <path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                             </svg>
-                            Informations du TPE (lecture seule)
+                            Informations de la Livraison (lecture seule)
                         </div>
 
                         <div className="readonly-field">
@@ -66,14 +66,50 @@ export default function Formulaire({ delivery, token, flash }) {
                             <span className="readonly-value">{delivery.superviseur}</span>
                         </div>
 
-                        <div className="readonly-field">
-                            <span className="readonly-label">Type TPE</span>
-                            <span className="readonly-value">
-                                <span className={`badge ${delivery.type_tpe === 'Android' ? 'badge-green' : 'badge-blue'}`}>
-                                    {delivery.type_tpe}
-                                </span>
-                            </span>
-                        </div>
+                        {delivery.technology_type === 'TPE' && (
+                            <>
+                                <div className="readonly-field">
+                                    <span className="readonly-label">Modèle TPE</span>
+                                    <span className="readonly-value">
+                                        <span className={`badge ${delivery.type_tpe === 'Android' ? 'badge-green' : 'badge-blue'}`}>
+                                            {delivery.type_tpe}
+                                        </span>
+                                    </span>
+                                </div>
+                                <div className="readonly-field">
+                                    <span className="readonly-label">N° de Série TPE</span>
+                                    <span className="readonly-value">{delivery.tpe_num_serie || 'N/A'}</span>
+                                </div>
+                            </>
+                        )}
+                        {delivery.technology_type === 'Fusion' && (
+                            <>
+                                <div className="readonly-field">
+                                    <span className="readonly-label">N° de Série Fusion</span>
+                                    <span className="readonly-value">{delivery.fusion_num_serie || 'N/A'}</span>
+                                </div>
+                                <div className="readonly-field">
+                                    <span className="readonly-label">Version Fusion</span>
+                                    <span className="readonly-value">{delivery.fusion_version || 'N/A'}</span>
+                                </div>
+                            </>
+                        )}
+                        {delivery.technology_type === 'SIM' && (
+                            <>
+                                <div className="readonly-field">
+                                    <span className="readonly-label">N° d'Appel SIM</span>
+                                    <span className="readonly-value">{delivery.sim_num_appel || 'N/A'}</span>
+                                </div>
+                                <div className="readonly-field">
+                                    <span className="readonly-label">Série SIM</span>
+                                    <span className="readonly-value">{delivery.sim_serie || 'N/A'}</span>
+                                </div>
+                                <div className="readonly-field">
+                                    <span className="readonly-label">Opérateur</span>
+                                    <span className="readonly-value">{delivery.sim_operator || 'N/A'}</span>
+                                </div>
+                            </>
+                        )}
                     </div>
 
                     {/* Supervisor editable field */}
