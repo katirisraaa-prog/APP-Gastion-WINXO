@@ -129,7 +129,7 @@ export default function Create() {
                                             value={data.tpe_num_serie}
                                             onChange={(e) => setData('tpe_num_serie', e.target.value)}
                                             required={data.technology_type === 'TPE'}
-                                            placeholder="Ex: TPE-12345"
+                                            placeholder=""
                                         />
                                         {errors.tpe_num_serie && <span className="field-error" style={{ display: 'block', marginTop: '0.4rem' }}>{errors.tpe_num_serie}</span>}
                                     </div>
@@ -147,7 +147,7 @@ export default function Create() {
                                             value={data.fusion_num_serie}
                                             onChange={(e) => setData('fusion_num_serie', e.target.value)}
                                             required={data.technology_type === 'Fusion'}
-                                            placeholder="Ex: FUS-9876"
+                                            placeholder="ex B2505011"
                                         />
                                         {errors.fusion_num_serie && <span className="field-error" style={{ display: 'block', marginTop: '0.4rem' }}>{errors.fusion_num_serie}</span>}
                                     </div>
@@ -160,7 +160,7 @@ export default function Create() {
                                             value={data.fusion_version}
                                             onChange={(e) => setData('fusion_version', e.target.value)}
                                             required={data.technology_type === 'Fusion'}
-                                            placeholder="Ex: v2.1.0"
+                                            placeholder="Ex: v3"
                                         />
                                         {errors.fusion_version && <span className="field-error" style={{ display: 'block', marginTop: '0.4rem' }}>{errors.fusion_version}</span>}
                                     </div>
@@ -197,7 +197,13 @@ export default function Create() {
                                     </div>
                                     <div className="auth-form-group">
                                         <label className="auth-label" htmlFor="sim_operator">Opérateur SIM</label>
-                                        <input
+
+                                        <select  className="create-input" name="sim_operator" id="sim_operator">
+                                            <option value="Inwi">Inwi</option>
+                                            <option value selected ="Orange">Orange</option>
+                                            <option value="Meditel">Meditel</option>
+                                        </select>
+                                        {/* <input
                                             id="sim_operator"
                                             type="text"
                                             className="create-input"
@@ -205,7 +211,7 @@ export default function Create() {
                                             onChange={(e) => setData('sim_operator', e.target.value)}
                                             required={data.technology_type === 'SIM'}
                                             placeholder="Ex: Inwi"
-                                        />
+                                        /> */}
                                         {errors.sim_operator && <span className="field-error" style={{ display: 'block', marginTop: '0.4rem' }}>{errors.sim_operator}</span>}
                                     </div>
                                 </>

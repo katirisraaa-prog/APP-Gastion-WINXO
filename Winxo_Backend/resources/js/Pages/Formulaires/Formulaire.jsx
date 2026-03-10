@@ -25,7 +25,7 @@ export default function Formulaire({ delivery, token, flash }) {
             <Card className="formulaire-supervisor-card">
                 <CardHeader>
                     <div className="auth-logo-wrap">
-                        <img src="/images/winxo-logo.png" alt="Winxo Logo" style={{ filter: 'none' }} />
+                        <img src="/images/logo winxo.png" alt="Winxo Logo" style={{ filter: 'none' }} />
                     </div>
                     <CardTitle>Confirmation de Livraison {delivery.technology_type || 'TPE'}</CardTitle>
                     <CardDescription>
