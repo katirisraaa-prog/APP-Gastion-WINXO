@@ -166,6 +166,8 @@ class StationController extends Controller
      */
     public function show(Station $station)
     {
+        $station->load(['tpes', 'fusions', 'sims', 'onduleurs']);
+
         return Inertia::render('Stations/Show', [
             'station' => $station
         ]);
@@ -176,6 +178,7 @@ class StationController extends Controller
      */
     public function edit(Station $station)
     {
+        $station->load('tpes');
         return Inertia::render('Stations/Edit', [
             'station' => $station
         ]);
@@ -200,6 +203,8 @@ class StationController extends Controller
             'type_station' => 'nullable|string|max:50',
             'statut_de_la_station' => 'nullable|string|max:50',
             'fusion_installe' => 'nullable|string|max:10',
+            'num_serie_fusion' => 'required_if:fusion_installe,Oui|nullable|string|max:100',
+            'version' => 'required_if:fusion_installe,Oui|nullable|string|max:100',
             'telejaugeage_installe' => 'nullable|string|max:10',
             'fidelite' => 'nullable|string|max:10',
             'nombre_de_tpe_android' => 'nullable|integer',
@@ -207,7 +212,19 @@ class StationController extends Controller
             'SNTL' => 'nullable|boolean',
         ]);
 
-        Station::create($validated);
+        $station = Station::create($request->only([
+            'code_sap', 'nom_station', 'type_station', 'statut_de_la_station', 
+            'fusion_installe', 'telejaugeage_installe', 'fidelite', 
+            'nombre_de_tpe_android', 'nombre_de_tpe_veriphone', 'SNTL'
+        ]));
+
+        if ($request->fusion_installe === 'Oui') {
+            \App\Models\Fusion::create([
+                'id_station' => $station->numero,
+                'num_serie_fusion' => $request->num_serie_fusion,
+                'version' => $request->version,
+            ]);
+        }
 
         return redirect()->route('stations.index');
     }
@@ -227,10 +244,49 @@ class StationController extends Controller
             'fidelite' => 'nullable|string|max:10',
             'nombre_de_tpe_android' => 'nullable|integer',
             'nombre_de_tpe_veriphone' => 'nullable|integer',
-            'SNTL' => 'nullable|integer',
+            'SNTL' => 'nullable|boolean',
+            'tpe_android_serials' => 'nullable|array',
+            'tpe_android_serials.*' => 'nullable|string',
+            'tpe_veriphone_serials' => 'nullable|array',
+            'tpe_veriphone_serials.*' => 'nullable|string',
         ]);
 
-        $station->update($validated);
+        $station->update($request->only([
+            'code_sap', 'nom_station', 'type_station', 'statut_de_la_station', 
+            'fusion_installe', 'telejaugeage_installe', 'fidelite', 
+            'nombre_de_tpe_android', 'nombre_de_tpe_veriphone', 'SNTL'
+        ]));
+
+        $station->tpes()->delete();
+
+        $tpesToInsert = [];
+        if ($request->has('tpe_android_serials') && is_array($request->tpe_android_serials)) {
+            foreach ($request->tpe_android_serials as $serial) {
+                if (!empty($serial)) {
+                    $tpesToInsert[] = [
+                        'id_station' => $station->numero,
+                        'num_serie' => $serial,
+                        'type_TPE' => 'Android',
+                    ];
+                }
+            }
+        }
+        
+        if ($request->has('tpe_veriphone_serials') && is_array($request->tpe_veriphone_serials)) {
+            foreach ($request->tpe_veriphone_serials as $serial) {
+                if (!empty($serial)) {
+                    $tpesToInsert[] = [
+                        'id_station' => $station->numero,
+                        'num_serie' => $serial,
+                        'type_TPE' => 'Veriphone',
+                    ];
+                }
+            }
+        }
+        
+        if (!empty($tpesToInsert)) {
+            \App\Models\Tpe::insert($tpesToInsert);
+        }
 
         return redirect()->back();
     }

@@ -185,6 +185,12 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                             </svg>
                             Ajouter une station
                         </Link>
+                        <Link href="/transferts/create" className="add-station-btn" style={{ marginTop: '1rem', marginLeft: '1rem', background: '#FED300', color: '#1a1a1a', border: 'none' }}>
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                <path d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                            </svg>
+                            Transférer Matériel
+                        </Link>
                         <button onClick={() => {
                             const visCols = Object.keys(visibleColumns).filter(c => visibleColumns[c]).join(',');
                             window.location.href = `/stations/export?search=${encodeURIComponent(search)}&status=${filterStatus}&type=${encodeURIComponent(filterType)}&sort_by=${sortBy}&sort_dir=${sortDir}&tpe_min=${tpeMin}&veriphone_min=${veriphoneMin}&sntl_filter=${sntlFilter}&columns=${visCols}`;

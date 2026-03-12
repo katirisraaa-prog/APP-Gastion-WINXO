@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\DeliveryNotificationMail;
 use App\Models\TpeDelivery;
 use App\Models\Station;
 use App\Models\Tpe;
@@ -9,6 +10,7 @@ use App\Models\Fusion;
 use App\Models\Sim;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Inertia\Inertia;
 
 class TpeDeliveryController extends Controller
@@ -40,7 +42,7 @@ class TpeDeliveryController extends Controller
     {
         $validated = $request->validate([
             'code_sap' => 'required|string|max:50',
-            'superviseur' => 'required|string|max:255',
+            'superviseur' => 'required|email|max:255',
             'technology_type' => 'required|in:TPE,Fusion,SIM',
             'type_tpe' => 'required_if:technology_type,TPE|nullable|in:Android,Veriphone',
             'tpe_num_serie' => 'required_if:technology_type,TPE|nullable|string|max:255',
@@ -53,7 +55,18 @@ class TpeDeliveryController extends Controller
 
         $validated['token'] = TpeDelivery::generateToken();
 
-        TpeDelivery::create($validated);
+        $delivery = TpeDelivery::create($validated);
+
+        // Send notification email to supervisor + 2 constant CC recipients
+        $recipients = [$delivery->superviseur];
+        $cc = array_filter([
+            config('app.delivery_cc_email_1'),
+            config('app.delivery_cc_email_2'),
+        ]);
+
+        Mail::to($recipients)
+            ->cc($cc)
+            ->send(new DeliveryNotificationMail($delivery));
 
         return redirect()->route('formulaires.index');
     }

@@ -66,4 +66,9 @@ class Station extends Model
     {
         return $this->hasMany(Sim::class , 'id_station', 'numero');
     }
+
+    public function onduleurs()
+    {
+        return $this->hasMany(Onduleur::class , 'id_station', 'numero');
+    }
 }

@@ -4,7 +4,13 @@ import { Head, Link, useForm, router } from '@inertiajs/react';
 export default function Edit({ station }) {
     const [saved, setSaved] = useState(false);
 
-    const { data, setData, put, processing } = useForm({
+    const existingAndroid = station.tpes ? station.tpes.filter(t => t.type_TPE === 'Android').map(t => t.num_serie) : [];
+    const existingVeriphone = station.tpes ? station.tpes.filter(t => t.type_TPE === 'Veriphone').map(t => t.num_serie) : [];
+
+    const initialAndroidSerials = Array(station.nombre_de_tpe_android || 0).fill('').map((_, i) => existingAndroid[i] || '');
+    const initialVeriphoneSerials = Array(station.nombre_de_tpe_veriphone || 0).fill('').map((_, i) => existingVeriphone[i] || '');
+
+    const { data, setData, put, processing, errors, setError, clearErrors } = useForm({
         statut_de_la_station: station.statut_de_la_station || '',
         fusion_installe: station.fusion_installe || '',
         telejaugeage_installe: station.telejaugeage_installe || '',
@@ -15,17 +21,59 @@ export default function Edit({ station }) {
         code_sap: station.code_sap || '',
         nom_station: station.nom_station || '',
         type_station: station.type_station || '',
+        tpe_android_serials: initialAndroidSerials,
+        tpe_veriphone_serials: initialVeriphoneSerials,
     });
 
     const handleToggle = (field, onVal, offVal) => {
         setData(field, data[field] === onVal ? offVal : onVal);
     };
 
-    const handleNumber = (field, delta) => {
-        setData(field, Math.max(0, parseInt(data[field]) + delta));
+    const handleNumber = (field, delta, serialField) => {
+        const newVal = Math.max(0, parseInt(data[field]) + delta);
+        const newSerials = [...data[serialField]];
+        if (delta > 0) {
+            newSerials.push('');
+        } else if (delta < 0 && newSerials.length > 0) {
+            newSerials.pop();
+        }
+        setData((prevData) => ({
+            ...prevData,
+            [field]: newVal,
+            [serialField]: newSerials
+        }));
+    };
+
+    const handleSerialChange = (field, index, value) => {
+        const newSerials = [...data[field]];
+        newSerials[index] = value;
+        setData(field, newSerials);
     };
 
     const handleSave = () => {
+        clearErrors();
+        let valid = true;
+        let newErrors = {};
+
+        data.tpe_android_serials.forEach((serial, index) => {
+            if (!serial.trim()) {
+                valid = false;
+                newErrors[`tpe_android_serials.${index}`] = 'Le numéro de série est requis';
+            }
+        });
+
+        data.tpe_veriphone_serials.forEach((serial, index) => {
+            if (!serial.trim()) {
+                valid = false;
+                newErrors[`tpe_veriphone_serials.${index}`] = 'Le numéro de série est requis';
+            }
+        });
+
+        if (!valid) {
+            Object.keys(newErrors).forEach(key => setError(key, newErrors[key]));
+            return;
+        }
+
         put(`/stations/${station.numero}`, {
             preserveScroll: true,
             onSuccess: () => {
@@ -132,6 +180,7 @@ export default function Edit({ station }) {
                         <button
                             className={`toggle-btn ${data.fusion_installe === 'Oui' ? 'toggle-on' : 'toggle-off'}`}
                             onClick={() => handleToggle('fusion_installe', 'Oui', '')}
+                            type="button"
                         >
                             <div className="toggle-track">
                                 <div className="toggle-thumb"></div>
@@ -150,6 +199,7 @@ export default function Edit({ station }) {
                         <button
                             className={`toggle-btn ${data.telejaugeage_installe === 'Oui' ? 'toggle-on' : 'toggle-off'}`}
                             onClick={() => handleToggle('telejaugeage_installe', 'Oui', '')}
+                            type="button"
                         >
                             <div className="toggle-track">
                                 <div className="toggle-thumb"></div>
@@ -168,6 +218,7 @@ export default function Edit({ station }) {
                         <button
                             className={`toggle-btn ${data.fidelite === 'OUI' ? 'toggle-on' : 'toggle-off'}`}
                             onClick={() => handleToggle('fidelite', 'OUI', 'NON')}
+                            type="button"
                         >
                             <div className="toggle-track">
                                 <div className="toggle-thumb"></div>
@@ -196,26 +247,60 @@ export default function Edit({ station }) {
                     </div>
 
                     {/* TPE Android */}
-                    <div className="dash-card">
+                    <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
                         <div className="dash-card-header">
                             <h3>TPE Android</h3>
                         </div>
-                        <div className="number-input-group">
-                            <button className="num-btn" onClick={() => handleNumber('nombre_de_tpe_android', -1)}>−</button>
-                            <input className="num-input" type="number" value={data.nombre_de_tpe_android} readOnly />
-                            <button className="num-btn" onClick={() => handleNumber('nombre_de_tpe_android', 1)}>+</button>
+                        <div style={{ display: 'flex', gap: '2rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+                            <div className="number-input-group">
+                                <button type="button" className="num-btn" onClick={() => handleNumber('nombre_de_tpe_android', -1, 'tpe_android_serials')}>−</button>
+                                <input className="num-input" type="number" value={data.nombre_de_tpe_android} readOnly />
+                                <button type="button" className="num-btn" onClick={() => handleNumber('nombre_de_tpe_android', 1, 'tpe_android_serials')}>+</button>
+                            </div>
+                            <div style={{ flex: 1, display: 'grid', gap: '0.8rem', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
+                                {data.tpe_android_serials.map((serial, index) => (
+                                    <div key={`android-${index}`} style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                                        <input
+                                            className="create-input"
+                                            style={{ width: '100%', padding: '0.6rem 1rem', borderRadius: '6px', border: errors[`tpe_android_serials.${index}`] ? '1px solid #ef4444' : '1px solid var(--border)' }}
+                                            type="text"
+                                            placeholder={`N° Série TPE Android ${index + 1}`}
+                                            value={serial}
+                                            onChange={(e) => handleSerialChange('tpe_android_serials', index, e.target.value)}
+                                        />
+                                        {errors[`tpe_android_serials.${index}`] && <span style={{ color: '#ef4444', fontSize: '0.75rem' }}>{errors[`tpe_android_serials.${index}`]}</span>}
+                                    </div>
+                                ))}
+                            </div>
                         </div>
                     </div>
 
                     {/* TPE Veriphone */}
-                    <div className="dash-card">
+                    <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
                         <div className="dash-card-header">
                             <h3>TPE Veriphone</h3>
                         </div>
-                        <div className="number-input-group">
-                            <button className="num-btn" onClick={() => handleNumber('nombre_de_tpe_veriphone', -1)}>−</button>
-                            <input className="num-input" type="number" value={data.nombre_de_tpe_veriphone} readOnly />
-                            <button className="num-btn" onClick={() => handleNumber('nombre_de_tpe_veriphone', 1)}>+</button>
+                        <div style={{ display: 'flex', gap: '2rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+                            <div className="number-input-group">
+                                <button type="button" className="num-btn" onClick={() => handleNumber('nombre_de_tpe_veriphone', -1, 'tpe_veriphone_serials')}>−</button>
+                                <input className="num-input" type="number" value={data.nombre_de_tpe_veriphone} readOnly />
+                                <button type="button" className="num-btn" onClick={() => handleNumber('nombre_de_tpe_veriphone', 1, 'tpe_veriphone_serials')}>+</button>
+                            </div>
+                            <div style={{ flex: 1, display: 'grid', gap: '0.8rem', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
+                                {data.tpe_veriphone_serials.map((serial, index) => (
+                                    <div key={`veri-${index}`} style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                                        <input
+                                            className="create-input"
+                                            style={{ width: '100%', padding: '0.6rem 1rem', borderRadius: '6px', border: errors[`tpe_veriphone_serials.${index}`] ? '1px solid #ef4444' : '1px solid var(--border)' }}
+                                            type="text"
+                                            placeholder={`N° Série TPE Veriphone ${index + 1}`}
+                                            value={serial}
+                                            onChange={(e) => handleSerialChange('tpe_veriphone_serials', index, e.target.value)}
+                                        />
+                                        {errors[`tpe_veriphone_serials.${index}`] && <span style={{ color: '#ef4444', fontSize: '0.75rem' }}>{errors[`tpe_veriphone_serials.${index}`]}</span>}
+                                    </div>
+                                ))}
+                            </div>
                         </div>
                     </div>
 

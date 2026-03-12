@@ -4,25 +4,29 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        DB::table('users')->insert([
+        DB::table('users')->updateOrInsert(
+            ['id' => 1],
             [
-                'id' => 1,
                 'name' => 'Admin',
                 'username' => 'Admin',
-                'password' => '$2y$12$Zx86/hfCSpbA1VWy23HGC.v407z42ej1F5cVjErrL4n4ednM8QHSS',
-            ],
+                'password' => Hash::make('password'), // password: password
+            ]
+        );
+
+        DB::table('users')->updateOrInsert(
+            ['id' => 2],
             [
-                'id' => 2,
                 'name' => 'chab',
                 'username' => 'chab',
-                'password' => '1100', // Note: Unhashed in the original dump
+                'password' => Hash::make('1100'), // password: 1100
             ]
-        ]);
+        );
     }
 }
 

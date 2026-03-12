@@ -123,4 +123,17 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Delivery Notification CC Recipients
+    |--------------------------------------------------------------------------
+    |
+    | These two email addresses will always receive a CC copy of every
+    | delivery notification email sent to a supervisor.
+    |
+    */
+
+    'delivery_cc_email_1' => env('DELIVERY_CC_EMAIL_1'),
+    'delivery_cc_email_2' => env('DELIVERY_CC_EMAIL_2'),
+
 ];

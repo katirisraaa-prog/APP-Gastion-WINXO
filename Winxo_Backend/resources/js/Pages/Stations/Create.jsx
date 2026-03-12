@@ -10,6 +10,8 @@ export default function Create() {
         type_station: '',
         statut_de_la_station: 'Opérationnelle',
         fusion_installe: '',
+        num_serie_fusion: '',
+        version: '',
         telejaugeage_installe: '',
         fidelite: 'NON',
     });
@@ -158,6 +160,7 @@ export default function Create() {
                         <button
                             className={`toggle-btn ${data.fusion_installe === 'Oui' ? 'toggle-on' : 'toggle-off'}`}
                             onClick={() => handleToggle('fusion_installe', 'Oui', '')}
+                            type="button"
                         >
                             <div className="toggle-track">
                                 <div className="toggle-thumb"></div>
@@ -166,7 +169,39 @@ export default function Create() {
                                 {data.fusion_installe === 'Oui' ? 'Installée' : 'Non installée'}
                             </span>
                         </button>
+                        {errors.fusion_installe && <span className="field-error">{errors.fusion_installe}</span>}
                     </div>
+
+                    {data.fusion_installe === 'Oui' && (
+                        <>
+                            <div className="dash-card">
+                                <div className="dash-card-header">
+                                    <h3>Numéro de Série (Fusion)</h3>
+                                </div>
+                                <input
+                                    className="create-input"
+                                    type="text"
+                                    placeholder="N° Série Fusion"
+                                    value={data.num_serie_fusion}
+                                    onChange={(e) => setData('num_serie_fusion', e.target.value)}
+                                />
+                                {errors.num_serie_fusion && <span className="field-error">{errors.num_serie_fusion}</span>}
+                            </div>
+                            <div className="dash-card">
+                                <div className="dash-card-header">
+                                    <h3>Version (Fusion)</h3>
+                                </div>
+                                <input
+                                    className="create-input"
+                                    type="text"
+                                    placeholder="Version"
+                                    value={data.version}
+                                    onChange={(e) => setData('version', e.target.value)}
+                                />
+                                {errors.version && <span className="field-error">{errors.version}</span>}
+                            </div>
+                        </>
+                    )}
 
                     {/* Telejaugeage Toggle */}
                     <div className="dash-card">

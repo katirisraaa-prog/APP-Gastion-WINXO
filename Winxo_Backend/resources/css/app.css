@@ -2431,6 +2431,74 @@ scroll
     color: #c59d00;
 }
 
+/* ============================================
+   COLLECTIONS (SIM, TPE, Onduleur)
+   ============================================ */
+.collection-section {
+    margin-top: 2.5rem;
+}
+
+.section-title {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--navy);
+    margin-bottom: 1.2rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--border);
+}
+
+.collection-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 1rem;
+}
+
+.collection-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    box-shadow: var(--shadow-sm);
+    transition: var(--transition);
+}
+
+.collection-card:hover {
+    box-shadow: var(--shadow);
+    border-color: var(--blue-bg);
+    transform: translateY(-2px);
+}
+
+.collection-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px dashed var(--border);
+    padding-bottom: 0.4rem;
+}
+
+.collection-row:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.collection-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.collection-value {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--navy);
+    text-align: right;
+}
+
 .modify-btn {
     display: inline-flex;
     align-items: center;

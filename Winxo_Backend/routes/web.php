@@ -6,6 +6,7 @@ use App\Http\Controllers\TpeDeliveryController;
 use App\Http\Controllers\TpeController;
 use App\Http\Controllers\FusionController;
 use App\Http\Controllers\SimController;
+use App\Http\Controllers\TransferController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -44,6 +45,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/formulaires', [TpeDeliveryController::class , 'index'])->name('formulaires.index');
     Route::get('/formulaires/create', [TpeDeliveryController::class , 'create'])->name('formulaires.create');
     Route::post('/formulaires', [TpeDeliveryController::class , 'store'])->name('formulaires.store');
+
+    // Transfer routes
+    Route::get('/transferts/create', [TransferController::class, 'create'])->name('transferts.create');
+    Route::get('/transferts/items', [TransferController::class, 'getItems'])->name('transferts.items');
+    Route::post('/transferts', [TransferController::class, 'store'])->name('transferts.store');
 });
 
 // Public supervisor form (no auth required)
