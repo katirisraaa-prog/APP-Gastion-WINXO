@@ -13,6 +13,8 @@ export default function Edit({ station }) {
     const { data, setData, put, processing, errors, setError, clearErrors } = useForm({
         statut_de_la_station: station.statut_de_la_station || '',
         fusion_installe: station.fusion_installe || '',
+        num_serie_fusion: station.fusions && station.fusions.length > 0 ? station.fusions[0].num_serie_fusion : '',
+        version: station.fusions && station.fusions.length > 0 ? station.fusions[0].version : '',
         telejaugeage_installe: station.telejaugeage_installe || '',
         fidelite: station.fidelite || '',
         nombre_de_tpe_android: station.nombre_de_tpe_android || 0,
@@ -68,6 +70,13 @@ export default function Edit({ station }) {
                 newErrors[`tpe_veriphone_serials.${index}`] = 'Le numéro de série est requis';
             }
         });
+
+        if (data.fusion_installe === 'Oui') {
+            if (!data.num_serie_fusion.trim()) {
+                valid = false;
+                newErrors['num_serie_fusion'] = 'Le numéro de série est requis';
+            }
+        }
 
         if (!valid) {
             Object.keys(newErrors).forEach(key => setError(key, newErrors[key]));
@@ -190,6 +199,37 @@ export default function Edit({ station }) {
                             </span>
                         </button>
                     </div>
+
+                    {data.fusion_installe === 'Oui' && (
+                        <>
+                            <div className="dash-card">
+                                <div className="dash-card-header">
+                                    <h3>Numéro de Série (Fusion)</h3>
+                                </div>
+                                <input
+                                    className="create-input"
+                                    type="text"
+                                    placeholder="N° Série Fusion"
+                                    value={data.num_serie_fusion}
+                                    onChange={(e) => setData('num_serie_fusion', e.target.value)}
+                                />
+                                {errors.num_serie_fusion && <span className="field-error" style={{ color: '#ef4444', fontSize: '0.75rem' }}>{errors.num_serie_fusion}</span>}
+                            </div>
+                            <div className="dash-card">
+                                <div className="dash-card-header">
+                                    <h3>Version (Fusion)</h3>
+                                </div>
+                                <input
+                                    className="create-input"
+                                    type="text"
+                                    placeholder="Version"
+                                    value={data.version}
+                                    onChange={(e) => setData('version', e.target.value)}
+                                />
+                                {errors.version && <span className="field-error" style={{ color: '#ef4444', fontSize: '0.75rem' }}>{errors.version}</span>}
+                            </div>
+                        </>
+                    )}
 
                     {/* Telejaugeage Toggle */}
                     <div className="dash-card">

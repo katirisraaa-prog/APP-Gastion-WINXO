@@ -210,6 +210,10 @@ class StationController extends Controller
             'nombre_de_tpe_android' => 'nullable|integer',
             'nombre_de_tpe_veriphone' => 'nullable|integer',
             'SNTL' => 'nullable|boolean',
+            'tpe_android_serials' => 'nullable|array',
+            'tpe_android_serials.*' => 'nullable|string',
+            'tpe_veriphone_serials' => 'nullable|array',
+            'tpe_veriphone_serials.*' => 'nullable|string',
         ]);
 
         $station = Station::create($request->only([
@@ -224,6 +228,35 @@ class StationController extends Controller
                 'num_serie_fusion' => $request->num_serie_fusion,
                 'version' => $request->version,
             ]);
+        }
+
+        $tpesToInsert = [];
+        if ($request->has('tpe_android_serials') && is_array($request->tpe_android_serials)) {
+            foreach ($request->tpe_android_serials as $serial) {
+                if (!empty($serial)) {
+                    $tpesToInsert[] = [
+                        'id_station' => $station->numero,
+                        'num_serie' => $serial,
+                        'type_TPE' => 'Android',
+                    ];
+                }
+            }
+        }
+        
+        if ($request->has('tpe_veriphone_serials') && is_array($request->tpe_veriphone_serials)) {
+            foreach ($request->tpe_veriphone_serials as $serial) {
+                if (!empty($serial)) {
+                    $tpesToInsert[] = [
+                        'id_station' => $station->numero,
+                        'num_serie' => $serial,
+                        'type_TPE' => 'Veriphone',
+                    ];
+                }
+            }
+        }
+        
+        if (!empty($tpesToInsert)) {
+            \App\Models\Tpe::insert($tpesToInsert);
         }
 
         return redirect()->route('stations.index');

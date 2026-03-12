@@ -4,7 +4,7 @@ import { Head, Link, useForm, router } from '@inertiajs/react';
 export default function Create() {
     const [saved, setSaved] = useState(false);
 
-    const { data, setData, post, processing, errors } = useForm({
+    const { data, setData, post, processing, errors, setError, clearErrors } = useForm({
         code_sap: '',
         nom_station: '',
         type_station: '',
@@ -14,17 +14,69 @@ export default function Create() {
         version: '',
         telejaugeage_installe: '',
         fidelite: 'NON',
+        nombre_de_tpe_android: 0,
+        nombre_de_tpe_veriphone: 0,
+        SNTL: false,
+        tpe_android_serials: [],
+        tpe_veriphone_serials: [],
     });
 
     const handleToggle = (field, onVal, offVal) => {
         setData(field, data[field] === onVal ? offVal : onVal);
     };
 
-    const handleNumber = (field, delta) => {
-        setData(field, Math.max(0, parseInt(data[field]) + delta));
+    const handleNumber = (field, delta, serialField) => {
+        const newVal = Math.max(0, parseInt(data[field]) + delta);
+        const newSerials = [...data[serialField]];
+        if (delta > 0) {
+            newSerials.push('');
+        } else if (delta < 0 && newSerials.length > 0) {
+            newSerials.pop();
+        }
+        setData((prevData) => ({
+            ...prevData,
+            [field]: newVal,
+            [serialField]: newSerials
+        }));
+    };
+
+    const handleSerialChange = (field, index, value) => {
+        const newSerials = [...data[field]];
+        newSerials[index] = value;
+        setData(field, newSerials);
     };
 
     const handleSubmit = () => {
+        clearErrors();
+        let valid = true;
+        let newErrors = {};
+
+        data.tpe_android_serials.forEach((serial, index) => {
+            if (!serial.trim()) {
+                valid = false;
+                newErrors[`tpe_android_serials.${index}`] = 'Le numéro de série est requis';
+            }
+        });
+
+        data.tpe_veriphone_serials.forEach((serial, index) => {
+            if (!serial.trim()) {
+                valid = false;
+                newErrors[`tpe_veriphone_serials.${index}`] = 'Le numéro de série est requis';
+            }
+        });
+
+        if (data.fusion_installe === 'Oui') {
+            if (!data.num_serie_fusion.trim()) {
+                valid = false;
+                newErrors['num_serie_fusion'] = 'Le numéro de série est requis';
+            }
+        }
+
+        if (!valid) {
+            Object.keys(newErrors).forEach(key => setError(key, newErrors[key]));
+            return;
+        }
+
         post('/stations', {
             preserveScroll: true,
             onSuccess: () => {
@@ -229,12 +281,107 @@ export default function Create() {
                         <button
                             className={`toggle-btn ${data.fidelite === 'OUI' ? 'toggle-on' : 'toggle-off'}`}
                             onClick={() => handleToggle('fidelite', 'OUI', 'NON')}
+                            type="button"
                         >
                             <div className="toggle-track">
                                 <div className="toggle-thumb"></div>
                             </div>
                             <span className="toggle-text">
                                 {data.fidelite === 'OUI' ? 'Activé' : 'Désactivé'}
+                            </span>
+                        </button>
+                    </div>
+
+                    {/* TPE Installés (computed) */}
+                    <div className="dash-card">
+                        <div className="dash-card-header">
+                            <h3>Nombre de TPE installés</h3>
+                        </div>
+                        <div className="number-input-group disabled-group" style={{ opacity: 0.6, cursor: 'not-allowed', backgroundColor: '#e9ecef', borderRadius: '8px' }}>
+                            <input
+                                className="num-input"
+                                type="number"
+                                value={(parseInt(data.nombre_de_tpe_android) || 0) + (parseInt(data.nombre_de_tpe_veriphone) || 0)}
+                                readOnly
+                                disabled
+                                style={{ backgroundColor: 'transparent', cursor: 'not-allowed' }}
+                            />
+                        </div>
+                    </div>
+
+                    {/* TPE Android */}
+                    <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
+                        <div className="dash-card-header">
+                            <h3>TPE Android</h3>
+                        </div>
+                        <div style={{ display: 'flex', gap: '2rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+                            <div className="number-input-group">
+                                <button type="button" className="num-btn" onClick={() => handleNumber('nombre_de_tpe_android', -1, 'tpe_android_serials')}>−</button>
+                                <input className="num-input" type="number" value={data.nombre_de_tpe_android} readOnly />
+                                <button type="button" className="num-btn" onClick={() => handleNumber('nombre_de_tpe_android', 1, 'tpe_android_serials')}>+</button>
+                            </div>
+                            <div style={{ flex: 1, display: 'grid', gap: '0.8rem', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
+                                {data.tpe_android_serials.map((serial, index) => (
+                                    <div key={`android-${index}`} style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                                        <input
+                                            className="create-input"
+                                            style={{ width: '100%', padding: '0.6rem 1rem', borderRadius: '6px', border: errors[`tpe_android_serials.${index}`] ? '1px solid #ef4444' : '1px solid var(--border)' }}
+                                            type="text"
+                                            placeholder={`N° Série TPE Android ${index + 1}`}
+                                            value={serial}
+                                            onChange={(e) => handleSerialChange('tpe_android_serials', index, e.target.value)}
+                                        />
+                                        {errors[`tpe_android_serials.${index}`] && <span style={{ color: '#ef4444', fontSize: '0.75rem' }}>{errors[`tpe_android_serials.${index}`]}</span>}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* TPE Veriphone */}
+                    <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
+                        <div className="dash-card-header">
+                            <h3>TPE Veriphone</h3>
+                        </div>
+                        <div style={{ display: 'flex', gap: '2rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+                            <div className="number-input-group">
+                                <button type="button" className="num-btn" onClick={() => handleNumber('nombre_de_tpe_veriphone', -1, 'tpe_veriphone_serials')}>−</button>
+                                <input className="num-input" type="number" value={data.nombre_de_tpe_veriphone} readOnly />
+                                <button type="button" className="num-btn" onClick={() => handleNumber('nombre_de_tpe_veriphone', 1, 'tpe_veriphone_serials')}>+</button>
+                            </div>
+                            <div style={{ flex: 1, display: 'grid', gap: '0.8rem', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
+                                {data.tpe_veriphone_serials.map((serial, index) => (
+                                    <div key={`veri-${index}`} style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                                        <input
+                                            className="create-input"
+                                            style={{ width: '100%', padding: '0.6rem 1rem', borderRadius: '6px', border: errors[`tpe_veriphone_serials.${index}`] ? '1px solid #ef4444' : '1px solid var(--border)' }}
+                                            type="text"
+                                            placeholder={`N° Série TPE Veriphone ${index + 1}`}
+                                            value={serial}
+                                            onChange={(e) => handleSerialChange('tpe_veriphone_serials', index, e.target.value)}
+                                        />
+                                        {errors[`tpe_veriphone_serials.${index}`] && <span style={{ color: '#ef4444', fontSize: '0.75rem' }}>{errors[`tpe_veriphone_serials.${index}`]}</span>}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* SNTL */}
+                    <div className="dash-card">
+                        <div className="dash-card-header">
+                            <h3>SNTL</h3>
+                        </div>
+                        <button
+                            className={`toggle-btn ${data.SNTL ? 'toggle-on' : 'toggle-off'}`}
+                            onClick={() => setData('SNTL', !data.SNTL)}
+                            type="button"
+                        >
+                            <div className="toggle-track">
+                                <div className="toggle-thumb"></div>
+                            </div>
+                            <span className="toggle-text">
+                                {data.SNTL ? 'Oui' : 'Non'}
                             </span>
                         </button>
                     </div>

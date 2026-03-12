@@ -131,6 +131,12 @@ export default function Show({ station }) {
                             {station.SNTL ? 'Oui ✓' : 'Non ✗'}
                         </span>
                     </div>
+                    <div className="detail-card">
+                        <span className="detail-card-label">Onduleur</span>
+                        <span className={`detail-card-value ${station.onduleurs && station.onduleurs.length > 0 ? 'detail-card-value-green' : ''}`}>
+                            {station.onduleurs && station.onduleurs.length > 0 ? 'Installé ✓' : 'Non installé ✗'}
+                        </span>
+                    </div>
                 </div>
 
                 {station.onduleurs && station.onduleurs.length > 0 && (
