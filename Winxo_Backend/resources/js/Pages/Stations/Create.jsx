@@ -19,6 +19,9 @@ export default function Create() {
         SNTL: false,
         tpe_android_serials: [],
         tpe_veriphone_serials: [],
+        onduleur_installe: '',
+        onduleur_num_serie: '',
+        sims: [],
     });
 
     const handleToggle = (field, onVal, offVal) => {
@@ -46,6 +49,22 @@ export default function Create() {
         setData(field, newSerials);
     };
 
+    const handleAddSim = () => {
+        setData('sims', [...data.sims, { operator: 'IAM', num_appel: '', sim_serie: '' }]);
+    };
+
+    const handleRemoveSim = (index) => {
+        const newSims = [...data.sims];
+        newSims.splice(index, 1);
+        setData('sims', newSims);
+    };
+
+    const handleSimChange = (index, field, value) => {
+        const newSims = [...data.sims];
+        newSims[index][field] = value;
+        setData('sims', newSims);
+    };
+
     const handleSubmit = () => {
         clearErrors();
         let valid = true;
@@ -71,6 +90,24 @@ export default function Create() {
                 newErrors['num_serie_fusion'] = 'Le numéro de série est requis';
             }
         }
+
+        if (data.onduleur_installe === 'Oui') {
+            if (!data.onduleur_num_serie.trim()) {
+                valid = false;
+                newErrors['onduleur_num_serie'] = 'Le numéro de série est requis';
+            }
+        }
+
+        data.sims.forEach((sim, index) => {
+            if (!sim.num_appel.trim()) {
+                valid = false;
+                newErrors[`sims.${index}.num_appel`] = 'Numéro d\'appel est requis';
+            }
+            if (!sim.sim_serie.trim()) {
+                valid = false;
+                newErrors[`sims.${index}.sim_serie`] = 'Numéro de série est requis';
+            }
+        });
 
         if (!valid) {
             Object.keys(newErrors).forEach(key => setError(key, newErrors[key]));
@@ -184,7 +221,7 @@ export default function Create() {
                             onChange={(e) => setData('type_station', e.target.value)}
                         >
                             <option value="ENELP">ENELP</option>
-                            <option value="Resaux">Resaux</option>
+                            <option value="RESAUX">RESAUX</option>
                         </select>
                         {errors.type_station && <span className="field-error">{errors.type_station}</span>}
                     </div>
@@ -253,6 +290,41 @@ export default function Create() {
                                 {errors.version && <span className="field-error">{errors.version}</span>}
                             </div>
                         </>
+                    )}
+
+                    {/* Onduleur Toggle */}
+                    <div className="dash-card">
+                        <div className="dash-card-header">
+                            <h3>Onduleur installé</h3>
+                        </div>
+                        <button
+                            className={`toggle-btn ${data.onduleur_installe === 'Oui' ? 'toggle-on' : 'toggle-off'}`}
+                            onClick={() => handleToggle('onduleur_installe', 'Oui', '')}
+                            type="button"
+                        >
+                            <div className="toggle-track">
+                                <div className="toggle-thumb"></div>
+                            </div>
+                            <span className="toggle-text">
+                                {data.onduleur_installe === 'Oui' ? 'Installé' : 'Non installé'}
+                            </span>
+                        </button>
+                    </div>
+
+                    {data.onduleur_installe === 'Oui' && (
+                        <div className="dash-card">
+                            <div className="dash-card-header">
+                                <h3>Numéro de Série (Onduleur)</h3>
+                            </div>
+                            <input
+                                className="create-input"
+                                type="text"
+                                placeholder="N° Série Onduleur"
+                                value={data.onduleur_num_serie}
+                                onChange={(e) => setData('onduleur_num_serie', e.target.value)}
+                            />
+                            {errors.onduleur_num_serie && <span className="field-error">{errors.onduleur_num_serie}</span>}
+                        </div>
                     )}
 
                     {/* Telejaugeage Toggle */}
@@ -365,6 +437,75 @@ export default function Create() {
                                 ))}
                             </div>
                         </div>
+                    </div>
+
+                    {/* Sims */}
+                    <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
+                        <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <h3>Cartes SIM</h3>
+                            <button
+                                type="button"
+                                onClick={handleAddSim}
+                                style={{ background: '#f8f9fc', border: '1px solid #e2e8f0', padding: '0.4rem 0.8rem', borderRadius: '6px', fontSize: '0.85rem', fontWeight: '500', color: '#0A1E3D', cursor: 'pointer' }}
+                            >
+                                + Ajouter une SIM
+                            </button>
+                        </div>
+                        {data.sims.length === 0 ? (
+                            <p style={{ color: '#64748b', fontSize: '0.9rem', fontStyle: 'italic', margin: 0 }}>Aucune carte SIM ajoutée.</p>
+                        ) : (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                                {data.sims.map((sim, index) => (
+                                    <div key={`sim-${index}`} style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start', background: '#f8f9fc', padding: '1rem', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                                        <div style={{ flex: 1 }}>
+                                            <select
+                                                className="dash-select"
+                                                value={sim.operator}
+                                                onChange={(e) => handleSimChange(index, 'operator', e.target.value)}
+                                                style={{ marginBottom: '0.5rem' }}
+                                            >
+                                                <option value="IAM">IAM</option>
+                                                <option value="ORANGE">ORANGE</option>
+                                                <option value="INWI">INWI</option>
+                                            </select>
+                                        </div>
+                                        <div style={{ flex: 2 }}>
+                                            <input
+                                                className="create-input"
+                                                style={{ border: errors[`sims.${index}.num_appel`] ? '1px solid #ef4444' : '1px solid var(--border)', marginBottom: '0.5rem' }}
+                                                type="text"
+                                                placeholder="N° d'appel"
+                                                value={sim.num_appel}
+                                                onChange={(e) => handleSimChange(index, 'num_appel', e.target.value)}
+                                            />
+                                            {errors[`sims.${index}.num_appel`] && <span style={{ color: '#ef4444', fontSize: '0.75rem', display: 'block', marginTop: '-0.3rem', marginBottom: '0.5rem' }}>{errors[`sims.${index}.num_appel`]}</span>}
+                                        </div>
+                                        <div style={{ flex: 2 }}>
+                                            <input
+                                                className="create-input"
+                                                style={{ border: errors[`sims.${index}.sim_serie`] ? '1px solid #ef4444' : '1px solid var(--border)', marginBottom: '0.5rem' }}
+                                                type="text"
+                                                placeholder="N° de série SIM"
+                                                value={sim.sim_serie}
+                                                onChange={(e) => handleSimChange(index, 'sim_serie', e.target.value)}
+                                            />
+                                            {errors[`sims.${index}.sim_serie`] && <span style={{ color: '#ef4444', fontSize: '0.75rem', display: 'block', marginTop: '-0.3rem', marginBottom: '0.5rem' }}>{errors[`sims.${index}.sim_serie`]}</span>}
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleRemoveSim(index)}
+                                            style={{ background: '#fee2e2', border: 'none', color: '#ef4444', padding: '0.6rem', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                                            title="Supprimer cette SIM"
+                                        >
+                                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                <line x1="18" y1="6" x2="6" y2="18"></line>
+                                                <line x1="6" y1="6" x2="18" y2="18"></line>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                     </div>
 
                     {/* SNTL */}

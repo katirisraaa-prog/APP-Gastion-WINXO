@@ -15,15 +15,11 @@ The code is working — the email was generated and logged. The problem is just 
 .env
  with Gmail SMTP settings, but you need to do 2 things:
 
-1. Replace placeholders in 
+1. Replace placeholders in .env
 
-.env
-Open your 
-
-.env
  and replace:
 
-your-gmail@gmail.com → your actual Gmail address (e.g. Adamdiouri11@gmail.com)
+Adamdiouri11@gmail.com → your actual Gmail address
 your-app-password → a Gmail App Password (see step 2)
 2. Generate a Gmail App Password
 You cannot use your regular Gmail password — Google blocks it. You need an "App Password":

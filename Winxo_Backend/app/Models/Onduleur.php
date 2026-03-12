@@ -25,15 +25,27 @@ class Onduleur extends Model
      * The attributes that are mass assignable.
      */
     protected $fillable = [
-        'id_station',
         'num_serie',
     ];
 
-    /**
-     * Get the station that owns the onduleur.
-     */
-    public function station()
+    protected $appends = ['station', 'id_station'];
+
+    public function getStationAttribute()
     {
-        return $this->belongsTo(Station::class, 'id_station', 'numero');
+        return $this->stations->first();
+    }
+
+    public function getIdStationAttribute()
+    {
+        return $this->stations->first()?->numero;
+    }
+
+    /**
+     * Get the stations that have this onduleur.
+     */
+    public function stations()
+    {
+        return $this->belongsToMany(Station::class, 'station_onduleur', 'id_onduleur', 'id_station')
+                     ->withPivot('date_installation');
     }
 }

@@ -16,7 +16,7 @@ class TransferController extends Controller
 {
     public function create()
     {
-        $stations = Station::all();
+        $stations = Station::where('FLAG', true)->get();
         return Inertia::render('Transferts/Create', [
             'stations' => $stations,
         ]);
@@ -27,36 +27,36 @@ class TransferController extends Controller
         $technology = $request->query('technology');
         
         if ($technology === 'TPE') {
-            $items = Tpe::with('station')->get()->map(function($tpe) {
+            $items = Tpe::with('stations')->get()->map(function($tpe) {
                 return [
                     'id' => $tpe->ID,
                     'serial' => $tpe->num_serie,
-                    'station' => $tpe->station,
-                    'station_id' => $tpe->id_station,
+                    'station' => $tpe->stations->first(),
+                    'station_id' => $tpe->stations->first()?->numero,
                 ];
             });
             return response()->json($items);
         }
 
         if ($technology === 'Fusion') {
-            $items = Fusion::with('station')->get()->map(function($fusion) {
+            $items = Fusion::with('stations')->get()->map(function($fusion) {
                 return [
                     'id' => $fusion->ID_fusion,
                     'serial' => $fusion->num_serie_fusion,
-                    'station' => $fusion->station,
-                    'station_id' => $fusion->id_station,
+                    'station' => $fusion->stations->first(),
+                    'station_id' => $fusion->stations->first()?->numero,
                 ];
             });
             return response()->json($items);
         }
 
         if ($technology === 'SIM') {
-            $items = Sim::with('station')->get()->map(function($sim) {
+            $items = Sim::with('stations')->get()->map(function($sim) {
                 return [
                     'id' => $sim->num_appel,
                     'serial' => $sim->sim_serie,
-                    'station' => $sim->station,
-                    'station_id' => $sim->id_station,
+                    'station' => $sim->stations->first(),
+                    'station_id' => $sim->stations->first()?->numero,
                 ];
             });
             return response()->json($items);
@@ -70,12 +70,12 @@ class TransferController extends Controller
         $validated = $request->validate([
             'technology' => 'required|string|in:TPE,Fusion,SIM',
             'item_id' => 'required',
-            'new_station_id' => 'required|string|exists:stations,numero',
+            'new_station_id' => 'required|exists:stations,numero',
         ]);
 
         if ($validated['technology'] === 'TPE') {
             $tpe = Tpe::findOrFail($validated['item_id']);
-            $oldStationId = $tpe->id_station;
+            $oldStationId = $tpe->stations()->first()?->numero;
             
             // Log it
             LogTpe::create([
@@ -85,12 +85,12 @@ class TransferController extends Controller
             ]);
 
             // Update item
-            $tpe->update(['id_station' => $validated['new_station_id']]);
+            $tpe->stations()->sync([$validated['new_station_id']]);
         }
 
         if ($validated['technology'] === 'Fusion') {
             $fusion = Fusion::findOrFail($validated['item_id']);
-            $oldStationId = $fusion->id_station;
+            $oldStationId = $fusion->stations()->first()?->numero;
             
             // Log it
             LogFusion::create([
@@ -100,12 +100,12 @@ class TransferController extends Controller
             ]);
 
             // Update item
-            $fusion->update(['id_station' => $validated['new_station_id']]);
+            $fusion->stations()->sync([$validated['new_station_id']]);
         }
 
         if ($validated['technology'] === 'SIM') {
             $sim = Sim::findOrFail($validated['item_id']);
-            $oldStationId = $sim->id_station;
+            $oldStationId = $sim->stations()->first()?->numero;
             
             // Log it
             LogSim::create([
@@ -115,7 +115,7 @@ class TransferController extends Controller
             ]);
 
             // Update item
-            $sim->update(['id_station' => $validated['new_station_id']]);
+            $sim->stations()->sync([$validated['new_station_id']]);
         }
 
         return redirect()->back()->with('success', 'Transfert effectué avec succès.');

@@ -25,21 +25,22 @@ class StationController extends Controller
         $veriphoneMin = $request->query('veriphone_min', '');
         $sntlFilter = $request->query('sntl_filter', 'all');
 
-        // Global stats across all stations (unfiltered)
-        $totalStations = Station::count();
-        $totalActive = Station::where('statut_de_la_station', 'Opérationnelle')->count();
-        $totalTPE = Station::sum('nombre_de_tpe_installes');
+        // Global stats across all stations (unfiltered but active only)
+        $totalStations = Station::where('FLAG', true)->count();
+        $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
+        $totalTPE = Station::where('FLAG', true)->sum('nombre_de_tpe_installes');
 
         // Get distinct station types for filter dropdown
         $stationTypes = Station::select('type_station')
             ->distinct()
+            ->where('FLAG', true)
             ->whereNotNull('type_station')
             ->where('type_station', '!=', '')
             ->orderBy('type_station')
             ->pluck('type_station');
 
         // Build the query for filtering and pagination
-        $query = Station::query();
+        $query = Station::where('FLAG', true);
 
         if ($search) {
             $query->where(function (\Illuminate\Database\Eloquent\Builder $q) use ($search) {
@@ -89,7 +90,7 @@ class StationController extends Controller
         $stations = $query->paginate(45)->withQueryString();
 
         // All stations for chart aggregation (filtered but not paginated)
-        $chartQuery = Station::query();
+        $chartQuery = Station::where('FLAG', true);
 
         if ($search) {
             $chartQuery->where(function (\Illuminate\Database\Eloquent\Builder $q) use ($search) {
@@ -178,7 +179,7 @@ class StationController extends Controller
      */
     public function edit(Station $station)
     {
-        $station->load('tpes');
+        $station->load(['tpes', 'fusions']);
         return Inertia::render('Stations/Edit', [
             'station' => $station
         ]);
@@ -214,6 +215,12 @@ class StationController extends Controller
             'tpe_android_serials.*' => 'nullable|string',
             'tpe_veriphone_serials' => 'nullable|array',
             'tpe_veriphone_serials.*' => 'nullable|string',
+            'onduleur_installe' => 'nullable|string|max:10',
+            'onduleur_num_serie' => 'required_if:onduleur_installe,Oui|nullable|string|max:100',
+            'sims' => 'nullable|array',
+            'sims.*.operator' => 'required_with:sims|string',
+            'sims.*.num_appel' => 'required_with:sims|string',
+            'sims.*.sim_serie' => 'required_with:sims|string',
         ]);
 
         $station = Station::create($request->only([
@@ -223,22 +230,21 @@ class StationController extends Controller
         ]));
 
         if ($request->fusion_installe === 'Oui') {
-            \App\Models\Fusion::create([
-                'id_station' => $station->numero,
+            $fusion = \App\Models\Fusion::create([
                 'num_serie_fusion' => $request->num_serie_fusion,
                 'version' => $request->version,
             ]);
+            $station->fusions()->attach($fusion->ID_fusion);
         }
 
-        $tpesToInsert = [];
         if ($request->has('tpe_android_serials') && is_array($request->tpe_android_serials)) {
             foreach ($request->tpe_android_serials as $serial) {
                 if (!empty($serial)) {
-                    $tpesToInsert[] = [
-                        'id_station' => $station->numero,
+                    $tpe = \App\Models\Tpe::create([
                         'num_serie' => $serial,
                         'type_TPE' => 'Android',
-                    ];
+                    ]);
+                    $station->tpes()->attach($tpe->ID);
                 }
             }
         }
@@ -246,17 +252,33 @@ class StationController extends Controller
         if ($request->has('tpe_veriphone_serials') && is_array($request->tpe_veriphone_serials)) {
             foreach ($request->tpe_veriphone_serials as $serial) {
                 if (!empty($serial)) {
-                    $tpesToInsert[] = [
-                        'id_station' => $station->numero,
+                    $tpe = \App\Models\Tpe::create([
                         'num_serie' => $serial,
                         'type_TPE' => 'Veriphone',
-                    ];
+                    ]);
+                    $station->tpes()->attach($tpe->ID);
                 }
             }
         }
-        
-        if (!empty($tpesToInsert)) {
-            \App\Models\Tpe::insert($tpesToInsert);
+
+        if ($request->onduleur_installe === 'Oui' && !empty($request->onduleur_num_serie)) {
+            $onduleur = \App\Models\Onduleur::create([
+                'num_serie' => $request->onduleur_num_serie,
+            ]);
+            $station->onduleurs()->attach($onduleur->id_onduleur);
+        }
+
+        if ($request->has('sims') && is_array($request->sims)) {
+            foreach ($request->sims as $simData) {
+                if (!empty($simData['num_appel']) && !empty($simData['sim_serie']) && !empty($simData['operator'])) {
+                    $sim = \App\Models\Sim::create([
+                        'num_appel' => $simData['num_appel'],
+                        'sim_serie' => $simData['sim_serie'],
+                        'operator' => $simData['operator'],
+                    ]);
+                    $station->sims()->attach($sim->num_appel);
+                }
+            }
         }
 
         return redirect()->route('stations.index');
@@ -273,6 +295,8 @@ class StationController extends Controller
             'type_station' => 'nullable|string|max:50',
             'statut_de_la_station' => 'nullable|string|max:50',
             'fusion_installe' => 'nullable|string|max:10',
+            'num_serie_fusion' => 'required_if:fusion_installe,Oui|nullable|string|max:100',
+            'version' => 'required_if:fusion_installe,Oui|nullable|string|max:100',
             'telejaugeage_installe' => 'nullable|string|max:10',
             'fidelite' => 'nullable|string|max:10',
             'nombre_de_tpe_android' => 'nullable|integer',
@@ -282,6 +306,12 @@ class StationController extends Controller
             'tpe_android_serials.*' => 'nullable|string',
             'tpe_veriphone_serials' => 'nullable|array',
             'tpe_veriphone_serials.*' => 'nullable|string',
+            'onduleur_installe' => 'nullable|string|max:10',
+            'onduleur_num_serie' => 'required_if:onduleur_installe,Oui|nullable|string|max:100',
+            'sims' => 'nullable|array',
+            'sims.*.operator' => 'required_with:sims|string',
+            'sims.*.num_appel' => 'required_with:sims|string',
+            'sims.*.sim_serie' => 'required_with:sims|string',
         ]);
 
         $station->update($request->only([
@@ -290,17 +320,32 @@ class StationController extends Controller
             'nombre_de_tpe_android', 'nombre_de_tpe_veriphone', 'SNTL'
         ]));
 
-        $station->tpes()->delete();
+        // Detach all current TPEs from this station
+        $station->tpes()->detach();
 
-        $tpesToInsert = [];
+        // Handle fusion
+        if ($request->fusion_installe === 'Oui') {
+            // Detach old fusions first
+            $station->fusions()->detach();
+            // Create new fusion record and attach
+            $fusion = \App\Models\Fusion::create([
+                'num_serie_fusion' => $request->num_serie_fusion,
+                'version' => $request->version,
+            ]);
+            $station->fusions()->attach($fusion->ID_fusion);
+        } else {
+            $station->fusions()->detach();
+        }
+
+        // Create new TPE records and attach to station
         if ($request->has('tpe_android_serials') && is_array($request->tpe_android_serials)) {
             foreach ($request->tpe_android_serials as $serial) {
                 if (!empty($serial)) {
-                    $tpesToInsert[] = [
-                        'id_station' => $station->numero,
+                    $tpe = \App\Models\Tpe::create([
                         'num_serie' => $serial,
                         'type_TPE' => 'Android',
-                    ];
+                    ]);
+                    $station->tpes()->attach($tpe->ID);
                 }
             }
         }
@@ -308,17 +353,39 @@ class StationController extends Controller
         if ($request->has('tpe_veriphone_serials') && is_array($request->tpe_veriphone_serials)) {
             foreach ($request->tpe_veriphone_serials as $serial) {
                 if (!empty($serial)) {
-                    $tpesToInsert[] = [
-                        'id_station' => $station->numero,
+                    $tpe = \App\Models\Tpe::create([
                         'num_serie' => $serial,
                         'type_TPE' => 'Veriphone',
-                    ];
+                    ]);
+                    $station->tpes()->attach($tpe->ID);
                 }
             }
         }
-        
-        if (!empty($tpesToInsert)) {
-            \App\Models\Tpe::insert($tpesToInsert);
+
+        // Handle Onduleur
+        if ($request->onduleur_installe === 'Oui' && !empty($request->onduleur_num_serie)) {
+            $station->onduleurs()->detach();
+            $onduleur = \App\Models\Onduleur::create([
+                'num_serie' => $request->onduleur_num_serie,
+            ]);
+            $station->onduleurs()->attach($onduleur->id_onduleur);
+        } else {
+            $station->onduleurs()->detach();
+        }
+
+        // Handle Sims
+        $station->sims()->detach();
+        if ($request->has('sims') && is_array($request->sims)) {
+            foreach ($request->sims as $simData) {
+                if (!empty($simData['num_appel']) && !empty($simData['sim_serie']) && !empty($simData['operator'])) {
+                    $sim = \App\Models\Sim::create([
+                        'num_appel' => $simData['num_appel'],
+                        'sim_serie' => $simData['sim_serie'],
+                        'operator' => $simData['operator'],
+                    ]);
+                    $station->sims()->attach($sim->num_appel);
+                }
+            }
         }
 
         return redirect()->back();
@@ -329,7 +396,7 @@ class StationController extends Controller
      */
     public function destroy(Station $station)
     {
-        $station->delete();
+        $station->update(['FLAG' => false]);
 
         return redirect()->route('stations.index');
     }

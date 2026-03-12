@@ -11,10 +11,12 @@ class FusionController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Fusion::with('station');
+        $query = Fusion::with('stations');
 
-        if ($request->has('station_id')) {
-            $query->where('id_station', $request->station_id);
+        if ($request->has('station_id') && $request->station_id) {
+            $query->whereHas('stations', function ($q) use ($request) {
+                $q->where('stations.numero', $request->station_id);
+            });
         }
 
         $fusions = $query->paginate(10);
@@ -27,6 +29,7 @@ class FusionController extends Controller
     public function create()
     {
         $stations = Station::select('numero', 'code_sap', 'nom_station')
+            ->where('FLAG', true)
             ->orderBy('code_sap')
             ->get();
 
@@ -43,13 +46,18 @@ class FusionController extends Controller
             'version' => 'nullable|string',
         ]);
 
-        Fusion::create($validated);
+        $fusion = Fusion::create([
+            'num_serie_fusion' => $validated['num_serie_fusion'],
+            'version' => $validated['version'],
+        ]);
+        $fusion->stations()->attach($validated['id_station']);
         return redirect()->route('fusions.index');
     }
 
     public function edit(Fusion $fusion)
     {
         $stations = Station::select('numero', 'code_sap', 'nom_station')
+            ->where('FLAG', true)
             ->orderBy('code_sap')
             ->get();
 
@@ -67,7 +75,11 @@ class FusionController extends Controller
             'version' => 'nullable|string',
         ]);
 
-        $fusion->update($validated);
+        $fusion->update([
+            'num_serie_fusion' => $validated['num_serie_fusion'],
+            'version' => $validated['version'],
+        ]);
+        $fusion->stations()->sync([$validated['id_station']]);
         return redirect()->route('fusions.index');
     }
 

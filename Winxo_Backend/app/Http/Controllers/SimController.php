@@ -11,10 +11,12 @@ class SimController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Sim::with('station');
+        $query = Sim::with('stations');
 
-        if ($request->has('station_id')) {
-            $query->where('id_station', $request->station_id);
+        if ($request->has('station_id') && $request->station_id) {
+            $query->whereHas('stations', function ($q) use ($request) {
+                $q->where('stations.numero', $request->station_id);
+            });
         }
 
         $sims = $query->paginate(10);
@@ -27,6 +29,7 @@ class SimController extends Controller
     public function create()
     {
         $stations = Station::select('numero', 'code_sap', 'nom_station')
+            ->where('FLAG', true)
             ->orderBy('code_sap')
             ->get();
 
@@ -44,13 +47,19 @@ class SimController extends Controller
             'operator' => 'required|in:IAM,ORANGE,INWI',
         ]);
 
-        Sim::create($validated);
+        $sim = Sim::create([
+            'num_appel' => $validated['num_appel'],
+            'sim_serie' => $validated['sim_serie'],
+            'operator' => $validated['operator'],
+        ]);
+        $sim->stations()->attach($validated['id_station']);
         return redirect()->route('sims.index');
     }
 
     public function edit(Sim $sim)
     {
         $stations = Station::select('numero', 'code_sap', 'nom_station')
+            ->where('FLAG', true)
             ->orderBy('code_sap')
             ->get();
 
@@ -70,11 +79,24 @@ class SimController extends Controller
         ]);
 
         if ($validated['num_appel'] !== $sim->num_appel) {
+            // Need to handle id change carefully
+            $oldStations = $sim->stations()->pluck('stations.numero')->toArray();
             $sim->delete();
-            Sim::create($validated);
+            $newSim = Sim::create([
+                'num_appel' => $validated['num_appel'],
+                'sim_serie' => $validated['sim_serie'],
+                'operator' => $validated['operator'],
+            ]);
+            $newSim->stations()->sync($oldStations);
+            // Additionally sync the new station id if not already in oldStations
+            $newSim->stations()->syncWithoutDetaching([$validated['id_station']]);
         }
         else {
-            $sim->update($validated);
+            $sim->update([
+                'sim_serie' => $validated['sim_serie'],
+                'operator' => $validated['operator'],
+            ]);
+            $sim->stations()->sync([$validated['id_station']]);
         }
 
         return redirect()->route('sims.index');

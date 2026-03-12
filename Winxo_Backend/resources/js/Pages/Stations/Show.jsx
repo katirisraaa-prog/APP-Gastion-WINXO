@@ -134,12 +134,12 @@ export default function Show({ station }) {
                     <div className="detail-card">
                         <span className="detail-card-label">Onduleur</span>
                         <span className={`detail-card-value ${station.onduleurs && station.onduleurs.length > 0 ? 'detail-card-value-green' : ''}`}>
-                            {station.onduleurs && station.onduleurs.length > 0 ? 'Installé ✓' : 'Non installé ✗'}
+                            {station.onduleurs && station.onduleurs.length > 0 ? 'Oui ✓' : 'Non ✗'}
                         </span>
                     </div>
                 </div>
 
-                {station.onduleurs && station.onduleurs.length > 0 && (
+                {station.onduleurs && station.onduleurs.length > 0 ? (
                     <div className="collection-section">
                         <h3 className="section-title">Onduleurs</h3>
                         <div className="collection-grid">
@@ -151,9 +151,9 @@ export default function Show({ station }) {
                             ))}
                         </div>
                     </div>
-                )}
+                ) : null}
 
-                {station.sims && station.sims.length > 0 && (
+                {station.sims && station.sims.length > 0 ? (
                     <div className="collection-section">
                         <h3 className="section-title">Cartes SIM</h3>
                         <div className="collection-grid">
@@ -171,9 +171,9 @@ export default function Show({ station }) {
                             ))}
                         </div>
                     </div>
-                )}
+                ) : null}
 
-                {station.tpes && station.tpes.length > 0 && (
+                {station.tpes && station.tpes.length > 0 ? (
                     <div className="collection-section">
                         <h3 className="section-title">TPE</h3>
                         <div className="collection-grid">
@@ -191,9 +191,9 @@ export default function Show({ station }) {
                             ))}
                         </div>
                     </div>
-                )}
+                ) : null}
 
-                {station.fusions && station.fusions.length > 0 && (
+                {station.fusions && station.fusions.length > 0 ? (
                     <div className="collection-section">
                         <h3 className="section-title">Fusions</h3>
                         <div className="collection-grid">
@@ -211,7 +211,7 @@ export default function Show({ station }) {
                             ))}
                         </div>
                     </div>
-                )}
+                ) : null}
 
                 {/* Action Row */}
                 <div className="save-row">

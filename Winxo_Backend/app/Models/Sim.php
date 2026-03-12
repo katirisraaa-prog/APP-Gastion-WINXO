@@ -14,13 +14,25 @@ class Sim extends Model
 
     protected $fillable = [
         'num_appel',
-        'id_station',
         'sim_serie',
         'operator',
     ];
 
-    public function station()
+    protected $appends = ['station', 'id_station'];
+
+    public function getStationAttribute()
     {
-        return $this->belongsTo(Station::class , 'id_station', 'numero');
+        return $this->stations->first();
+    }
+
+    public function getIdStationAttribute()
+    {
+        return $this->stations->first()?->numero;
+    }
+
+    public function stations()
+    {
+        return $this->belongsToMany(Station::class, 'station_sims', 'id_sim', 'id_station')
+                     ->withPivot('date_installation');
     }
 }

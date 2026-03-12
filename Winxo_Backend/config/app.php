@@ -136,4 +136,12 @@ return [
     'delivery_cc_email_1' => env('DELIVERY_CC_EMAIL_1'),
     'delivery_cc_email_2' => env('DELIVERY_CC_EMAIL_2'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Delivery Notification CC Recipients (Comma-separated)
+    |--------------------------------------------------------------------------
+    */
+
+    'report_recipients' => env('REPORT_RECIPIENTS', ''),
+
 ];

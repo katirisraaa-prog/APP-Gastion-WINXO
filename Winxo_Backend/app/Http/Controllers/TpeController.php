@@ -11,10 +11,12 @@ class TpeController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Tpe::with('station');
+        $query = Tpe::with('stations');
 
-        if ($request->has('station_id')) {
-            $query->where('id_station', $request->station_id);
+        if ($request->has('station_id') && $request->station_id) {
+            $query->whereHas('stations', function ($q) use ($request) {
+                $q->where('stations.numero', $request->station_id);
+            });
         }
 
         $tpes = $query->paginate(10);
@@ -27,6 +29,7 @@ class TpeController extends Controller
     public function create()
     {
         $stations = Station::select('numero', 'code_sap', 'nom_station')
+            ->where('FLAG', true)
             ->orderBy('code_sap')
             ->get();
 
@@ -43,13 +46,18 @@ class TpeController extends Controller
             'type_TPE' => 'required|string',
         ]);
 
-        Tpe::create($validated);
+        $tpe = Tpe::create([
+            'num_serie' => $validated['num_serie'],
+            'type_TPE' => $validated['type_TPE'],
+        ]);
+        $tpe->stations()->attach($validated['id_station']);
         return redirect()->route('tpes.index');
     }
 
     public function edit(Tpe $tpe)
     {
         $stations = Station::select('numero', 'code_sap', 'nom_station')
+            ->where('FLAG', true)
             ->orderBy('code_sap')
             ->get();
 
@@ -67,7 +75,11 @@ class TpeController extends Controller
             'type_TPE' => 'required|string',
         ]);
 
-        $tpe->update($validated);
+        $tpe->update([
+            'num_serie' => $validated['num_serie'],
+            'type_TPE' => $validated['type_TPE'],
+        ]);
+        $tpe->stations()->sync([$validated['id_station']]);
         return redirect()->route('tpes.index');
     }
 

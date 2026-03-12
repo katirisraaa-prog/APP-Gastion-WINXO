@@ -57,12 +57,10 @@ class TpeDeliveryController extends Controller
 
         $delivery = TpeDelivery::create($validated);
 
-        // Send notification email to supervisor + 2 constant CC recipients
+        // Send notification email to supervisor + constant recipients from config
         $recipients = [$delivery->superviseur];
-        $cc = array_filter([
-            config('app.delivery_cc_email_1'),
-            config('app.delivery_cc_email_2'),
-        ]);
+        $ccString = config('app.report_recipients', '');
+        $cc = array_filter(array_map('trim', explode(',', $ccString)));
 
         Mail::to($recipients)
             ->cc($cc)
@@ -128,11 +126,11 @@ class TpeDeliveryController extends Controller
                 if ($station) {
                     if ($delivery->technology_type === 'TPE') {
                         // Create TPE record
-                        Tpe::create([
-                            'id_station' => $station->numero,
+                        $tpe = Tpe::create([
                             'num_serie' => $delivery->tpe_num_serie ?? 'Inconnu',
                             'type_TPE' => $delivery->type_tpe,
                         ]);
+                        $tpe->stations()->attach($station->numero);
 
                         // Then increment the station counter (as per previous logic)
                         if (strtolower($delivery->type_tpe) === 'android') {
@@ -143,19 +141,19 @@ class TpeDeliveryController extends Controller
                         $station->save();
                     } elseif ($delivery->technology_type === 'Fusion') {
                         // Create Fusion record
-                        Fusion::create([
-                            'id_station' => $station->numero,
+                        $fusion = Fusion::create([
                             'num_serie_fusion' => $delivery->fusion_num_serie ?? 'Inconnu',
                             'version' => $delivery->fusion_version ?? 'Inconnue',
                         ]);
+                        $fusion->stations()->attach($station->numero);
                     } elseif ($delivery->technology_type === 'SIM') {
                         // Create SIM record
-                        Sim::create([
+                        $sim = Sim::create([
                             'num_appel' => $delivery->sim_num_appel ?? 'Inconnu',
-                            'id_station' => $station->numero,
                             'sim_serie' => $delivery->sim_serie ?? 'Inconnue',
                             'operator' => $delivery->sim_operator ?? 'Inconnu',
                         ]);
+                        $sim->stations()->attach($station->numero);
                     }
                 }
             }

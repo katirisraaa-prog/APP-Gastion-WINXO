@@ -180,7 +180,7 @@ export default function Create({ stations }) {
                                     }
                                     : null
                             }
-                            onChange={(option) => setData('new_station_id', option ? option.value : '')}
+                            onChange={(option) => setData('new_station_id', option ? String(option.value) : '')}
                             isDisabled={!selectedItem}
                             isClearable
                             isSearchable

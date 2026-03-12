@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
+import Select from 'react-select';
 
 export default function Edit({ sim, stations }) {
     const { data, setData, put, processing, errors } = useForm({
@@ -60,18 +61,26 @@ export default function Edit({ sim, stations }) {
                         <div className="dash-card-header">
                             <h3>Station</h3>
                         </div>
-                        <select
-                            className="dash-select"
-                            value={data.id_station}
-                            onChange={(e) => setData('id_station', e.target.value)}
-                        >
-                            <option value="">-- Sélectionner une station --</option>
-                            {stations.map((station) => (
-                                <option key={station.numero} value={station.numero}>
-                                    {station.code_sap} - {station.nom_station}
-                                </option>
-                            ))}
-                        </select>
+                        <Select
+                            placeholder="-- Sélectionner une station --"
+                            options={stations.map((station) => ({
+                                value: station.numero,
+                                label: `${station.code_sap} - ${station.nom_station}`
+                            }))}
+                            value={
+                                data.id_station
+                                    ? {
+                                        value: data.id_station,
+                                        label: (() => { const s = stations.find(s => String(s.numero) === String(data.id_station)); return s ? `${s.code_sap} - ${s.nom_station}` : ''; })()
+                                    }
+                                    : null
+                            }
+                            onChange={(option) => setData('id_station', option ? String(option.value) : '')}
+                            isClearable
+                            isSearchable
+                            className="react-select-container"
+                            classNamePrefix="react-select"
+                        />
                         {errors.id_station && <span className="field-error">{errors.id_station}</span>}
                     </div>
 

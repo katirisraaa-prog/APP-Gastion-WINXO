@@ -43,6 +43,7 @@ class Station extends Model
         'nombre_de_tpe_android',
         'nombre_de_tpe_veriphone',
         'SNTL',
+        'FLAG',
     ];
 
     /**
@@ -50,25 +51,30 @@ class Station extends Model
      */
     protected $casts = [
         'SNTL' => 'boolean',
+        'FLAG' => 'boolean',
     ];
 
     public function tpes()
     {
-        return $this->hasMany(Tpe::class , 'id_station', 'numero');
+        return $this->belongsToMany(Tpe::class, 'station_tpe', 'id_station', 'id_tpe')
+                     ->withPivot('date_installation');
     }
 
     public function fusions()
     {
-        return $this->hasMany(Fusion::class , 'id_station', 'numero');
+        return $this->belongsToMany(Fusion::class, 'station_fusion', 'id_station', 'id_fusion')
+                     ->withPivot('date_installation');
     }
 
     public function sims()
     {
-        return $this->hasMany(Sim::class , 'id_station', 'numero');
+        return $this->belongsToMany(Sim::class, 'station_sims', 'id_station', 'id_sim')
+                     ->withPivot('date_installation');
     }
 
     public function onduleurs()
     {
-        return $this->hasMany(Onduleur::class , 'id_station', 'numero');
+        return $this->belongsToMany(Onduleur::class, 'station_onduleur', 'id_station', 'id_onduleur')
+                     ->withPivot('date_installation');
     }
 }
