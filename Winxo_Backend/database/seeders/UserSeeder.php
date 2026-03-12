@@ -29,5 +29,3 @@ class UserSeeder extends Seeder
         );
     }
 }
-
-
