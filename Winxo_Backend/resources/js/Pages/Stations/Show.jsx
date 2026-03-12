@@ -1,3 +1,4 @@
+import React from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 
 export default function Show({ station }) {
@@ -142,11 +143,11 @@ export default function Show({ station }) {
                 {station.onduleurs && station.onduleurs.length > 0 ? (
                     <div className="collection-section">
                         <h3 className="section-title">Onduleurs</h3>
-                        <div className="collection-grid">
-                            {station.onduleurs.map(onduleur => (
-                                <div key={onduleur.id_onduleur} className="collection-card">
-                                    <span className="collection-label">N° Série</span>
-                                    <span className="collection-value">{onduleur.num_serie}</span>
+                        <div className="detail-grid">
+                            {station.onduleurs.map((onduleur, index) => (
+                                <div key={onduleur.id_onduleur} className="detail-card">
+                                    <span className="detail-card-label">Onduleur N° Série {station.onduleurs.length > 1 ? `(${index + 1})` : ''}</span>
+                                    <span className="detail-card-value detail-card-value-blue">{onduleur.num_serie}</span>
                                 </div>
                             ))}
                         </div>
@@ -156,18 +157,22 @@ export default function Show({ station }) {
                 {station.sims && station.sims.length > 0 ? (
                     <div className="collection-section">
                         <h3 className="section-title">Cartes SIM</h3>
-                        <div className="collection-grid">
-                            {station.sims.map(sim => (
-                                <div key={sim.num_appel} className="collection-card">
-                                    <div className="collection-row">
-                                        <span className="collection-label">Opérateur</span>
-                                        <span className="collection-value">{sim.operator}</span>
+                        <div className="detail-grid">
+                            {station.sims.map((sim, index) => (
+                                <React.Fragment key={sim.num_appel}>
+                                    <div className="detail-card">
+                                        <span className="detail-card-label">SIM N° Appel {station.sims.length > 1 ? `(${index + 1})` : ''}</span>
+                                        <span className="detail-card-value">{sim.num_appel}</span>
                                     </div>
-                                    <div className="collection-row">
-                                        <span className="collection-label">N° Série</span>
-                                        <span className="collection-value">{sim.sim_serie}</span>
+                                    <div className="detail-card">
+                                        <span className="detail-card-label">SIM Opérateur {station.sims.length > 1 ? `(${index + 1})` : ''}</span>
+                                        <span className="detail-card-value detail-card-value-blue">{sim.operator}</span>
                                     </div>
-                                </div>
+                                    <div className="detail-card">
+                                        <span className="detail-card-label">SIM N° Série {station.sims.length > 1 ? `(${index + 1})` : ''}</span>
+                                        <span className="detail-card-value detail-card-value-green">{sim.sim_serie}</span>
+                                    </div>
+                                </React.Fragment>
                             ))}
                         </div>
                     </div>
@@ -176,18 +181,18 @@ export default function Show({ station }) {
                 {station.tpes && station.tpes.length > 0 ? (
                     <div className="collection-section">
                         <h3 className="section-title">TPE</h3>
-                        <div className="collection-grid">
-                            {station.tpes.map(tpe => (
-                                <div key={tpe.ID} className="collection-card">
-                                    <div className="collection-row">
-                                        <span className="collection-label">Type</span>
-                                        <span className="collection-value">{tpe.type_TPE}</span>
+                        <div className="detail-grid">
+                            {station.tpes.map((tpe, index) => (
+                                <React.Fragment key={tpe.ID}>
+                                    <div className="detail-card">
+                                        <span className="detail-card-label">TPE Type {station.tpes.length > 1 ? `(${index + 1})` : ''}</span>
+                                        <span className="detail-card-value detail-card-value-blue">{tpe.type_TPE}</span>
                                     </div>
-                                    <div className="collection-row">
-                                        <span className="collection-label">N° Série</span>
-                                        <span className="collection-value">{tpe.num_serie}</span>
+                                    <div className="detail-card">
+                                        <span className="detail-card-label">TPE N° Série {station.tpes.length > 1 ? `(${index + 1})` : ''}</span>
+                                        <span className="detail-card-value detail-card-value-green">{tpe.num_serie}</span>
                                     </div>
-                                </div>
+                                </React.Fragment>
                             ))}
                         </div>
                     </div>
@@ -196,18 +201,18 @@ export default function Show({ station }) {
                 {station.fusions && station.fusions.length > 0 ? (
                     <div className="collection-section">
                         <h3 className="section-title">Fusions</h3>
-                        <div className="collection-grid">
-                            {station.fusions.map(fusion => (
-                                <div key={fusion.ID_fusion} className="collection-card">
-                                    <div className="collection-row">
-                                        <span className="collection-label">Version</span>
-                                        <span className="collection-value">{fusion.version}</span>
+                        <div className="detail-grid">
+                            {station.fusions.map((fusion, index) => (
+                                <React.Fragment key={fusion.ID_fusion}>
+                                    <div className="detail-card">
+                                        <span className="detail-card-label">Fusion Version {station.fusions.length > 1 ? `(${index + 1})` : ''}</span>
+                                        <span className="detail-card-value detail-card-value-blue">{fusion.version}</span>
                                     </div>
-                                    <div className="collection-row">
-                                        <span className="collection-label">N° Série</span>
-                                        <span className="collection-value">{fusion.num_serie_fusion}</span>
+                                    <div className="detail-card">
+                                        <span className="detail-card-label">Fusion N° Série {station.fusions.length > 1 ? `(${index + 1})` : ''}</span>
+                                        <span className="detail-card-value detail-card-value-green">{fusion.num_serie_fusion}</span>
                                     </div>
-                                </div>
+                                </React.Fragment>
                             ))}
                         </div>
                     </div>
