@@ -9,8 +9,9 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call([
-            UserSeeder::class,      // This seeds your actual Admin and chab users
+            UserSeeder::class,
             StationSeeder::class,
+            OnduleurSeeder::class,
             FusionSeeder::class,
             TpeSeeder::class,
             SimSeeder::class,
