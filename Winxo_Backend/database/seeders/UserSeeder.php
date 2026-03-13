@@ -13,9 +13,9 @@ class UserSeeder extends Seeder
         DB::table('users')->updateOrInsert(
             ['id' => 1],
             [
-                'name' => 'Admin',
-                'username' => 'Admin',
-                'password' => Hash::make('password'), // password: password
+                'name' => 'admin',
+                'username' => 'admin',
+                'password' => Hash::make('0011'), // password: 0011
             ]
         );
 

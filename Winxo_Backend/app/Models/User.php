@@ -31,10 +31,6 @@ class User extends Authenticatable
         'password',
     ];
 
-    public function getAuthIdentifierName()
-    {
-        return 'username';
-    }
 
     /**
      * The attributes that should be hidden for serialization.
