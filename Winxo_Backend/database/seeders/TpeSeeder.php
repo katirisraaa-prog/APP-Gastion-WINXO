@@ -9,24 +9,54 @@ class TpeSeeder extends Seeder
 {
     public function run(): void
     {
-        // Insert TPE inventory (no id_station — now via pivot table)
-        DB::table('tpe')->insert([
-            ['ID' => 1, 'num_serie' => 'SN-99001', 'type_TPE' => 'Android'],
-            ['ID' => 2, 'num_serie' => 'SN-99002', 'type_TPE' => 'Veriphone'],
-            ['ID' => 3, 'num_serie' => 'SN-99003', 'type_TPE' => 'Android'],
-            ['ID' => 4, 'num_serie' => 'd110011',  'type_TPE' => 'Veriphone'],
-            ['ID' => 5, 'num_serie' => 'SN-99005', 'type_TPE' => 'Android'],
-            ['ID' => 6, 'num_serie' => 'SN-99006', 'type_TPE' => 'Veriphone'],
-        ]);
+        // First, temporarily read the predefined counts from the stations
+        // so we know how many TPEs to spawn for each station to satisfy the trigger
+        $stations = \App\Models\Station::all();
+        $tpeId = 1;
 
-        // Seed station_tpe pivot (links TPEs to stations)
-        DB::table('station_tpe')->insert([
-            ['id_station' => 1,  'id_tpe' => 1],
-            ['id_station' => 2,  'id_tpe' => 2],
-            ['id_station' => 3,  'id_tpe' => 3],
-            ['id_station' => 69, 'id_tpe' => 4],
-            ['id_station' => 1,  'id_tpe' => 5],
-            ['id_station' => 68, 'id_tpe' => 6],
-        ]);
+        foreach ($stations as $station) {
+            $androidCount = $station->nombre_de_tpe_android ?? 0;
+            $veriphoneCount = $station->nombre_de_tpe_veriphone ?? 0;
+
+            // Optional: reset the stations' hardcoded counts to 0 so the trigger can recalculate them
+            DB::table('stations')->where('numero', $station->numero)->update([
+                'nombre_de_tpe_android' => 0,
+                'nombre_de_tpe_veriphone' => 0
+            ]);
+
+            if ($androidCount > 0 || $veriphoneCount > 0) {
+                echo "Seeding Station $station->numero with $androidCount Android and $veriphoneCount Veriphone TPEs...\n";
+            }
+
+            // Spawn Android TPEs
+            for ($i = 0; $i < $androidCount; $i++) {
+                $numSerie = 'SN-AND-' . str_pad($station->numero, 3, '0', STR_PAD_LEFT) . '-' . ($i + 1);
+                DB::table('tpe')->insert([
+                    'ID' => $tpeId,
+                    'num_serie' => $numSerie,
+                    'type_TPE' => 'Android'
+                ]);
+                DB::table('station_tpe')->insert([
+                    'id_station' => $station->numero,
+                    'id_tpe' => $tpeId
+                ]);
+                $tpeId++;
+            }
+
+            // Spawn Veriphone TPEs
+            for ($i = 0; $i < $veriphoneCount; $i++) {
+                $numSerie = 'SN-VER-' . str_pad($station->numero, 3, '0', STR_PAD_LEFT) . '-' . ($i + 1);
+                DB::table('tpe')->insert([
+                    'ID' => $tpeId,
+                    'num_serie' => $numSerie,
+                    'type_TPE' => 'Veriphone'
+                ]);
+                DB::table('station_tpe')->insert([
+                    'id_station' => $station->numero,
+                    'id_tpe' => $tpeId
+                ]);
+                $tpeId++;
+            }
+        }
     }
 }
