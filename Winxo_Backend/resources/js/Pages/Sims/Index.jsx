@@ -61,11 +61,11 @@ export default function Index({ sims }) {
 
             <section className="grid-section">
                 <div className="stations-table-wrap" style={{ position: 'relative', overflow: 'hidden' }}>
-                    <div style={{ position: 'absolute', bottom: '10px', right: '20px', width: '120px', height: '120px', backgroundImage: 'url(/images/winxo-logo.png)', backgroundSize: 'contain', backgroundRepeat: 'no-repeat', backgroundPosition: 'center', opacity: 0.08, pointerEvents: 'none', zIndex: 2 }} />
                     <table className="stations-table">
                         <thead>
                             <tr>
-                                <th>Station</th>
+                                <th>Code SAP</th>
+                                <th>Nom Station</th>
                                 <th>N° Appel</th>
                                 <th>N° Serie SIM</th>
                                 <th>Opérateur</th>
@@ -77,12 +77,15 @@ export default function Index({ sims }) {
                                 sims.data.map((sim) => (
                                     <tr key={sim.num_appel}>
                                         <td className="table-station-name">
-                                            {sim.station ? `${sim.station.code_sap} - ${sim.station.nom_station}` : 'Inconnue'}
+                                            {sim.station?.code_sap || '—'}
+                                        </td>
+                                        <td className="table-station-name">
+                                            {sim.station?.nom_station || 'Inconnue'}
                                         </td>
                                         <td style={{ whiteSpace: 'nowrap' }}>+212 {sim.num_appel}</td>
                                         <td>{sim.sim_serie}</td>
                                         <td>
-                                            <span className={`table-badge ${sim.operator === 'IAM' ? 'table-badge-blue' : sim.operator === 'ORANGE' ? 'table-badge-yellow' : 'table-badge-green'}`}>
+                                            <span className={`table-badge ${sim.operator === 'IAM' ? 'table-badge-blue' : sim.operator === 'ORANGE' ? 'table-badge-yellow ' : 'table-badge-green'}`}>
                                                 {sim.operator}
                                             </span>
                                         </td>
@@ -94,7 +97,7 @@ export default function Index({ sims }) {
                                 ))
                             ) : (
                                 <tr>
-                                    <td colSpan="5" className="text-center py-8 text-gray-500">Aucune carte SIM trouvée.</td>
+                                    <td colSpan="6" className="text-center py-8 text-gray-500">Aucune carte SIM trouvée.</td>
                                 </tr>
                             )}
                         </tbody>

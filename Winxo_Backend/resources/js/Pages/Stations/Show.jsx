@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 
 export default function Show({ station }) {
@@ -8,6 +8,29 @@ export default function Show({ station }) {
         if (window.confirm(`Êtes-vous sûr de vouloir supprimer la station "${station.nom_station}" ?\n\nCette action est irréversible.`)) {
             router.delete(`/stations/${station.numero}`);
         }
+    };
+
+    // TPE Download Modal State
+    const [showSocleModal, setShowSocleModal] = useState(false);
+    const [selectedTpe, setSelectedTpe] = useState(null);
+    const [selectedSocleId, setSelectedSocleId] = useState('');
+
+    const openDownloadModal = (tpe) => {
+        setSelectedTpe(tpe);
+        setSelectedSocleId('');
+        setShowSocleModal(true);
+    };
+
+    const confirmDownload = () => {
+        if (!selectedTpe) return;
+        
+        let url = `/stations/${station.numero}/accuse-reception?tpe_id=${selectedTpe.ID}`;
+        if (selectedSocleId) {
+            url += `&socle_id=${selectedSocleId}`;
+        }
+        
+        window.location.href = url;
+        setShowSocleModal(false);
     };
 
     return (
@@ -185,8 +208,24 @@ export default function Show({ station }) {
                             {station.tpes.map((tpe, index) => (
                                 <React.Fragment key={tpe.ID}>
                                     <div className="detail-card">
-                                        <span className="detail-card-label">TPE Type {station.tpes.length > 1 ? `(${index + 1})` : ''}</span>
-                                        <span className="detail-card-value detail-card-value-blue">{tpe.type_TPE}</span>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', width: '100%' }}>
+                                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                                                <span className="detail-card-label">TPE Type {station.tpes.length > 1 ? `(${index + 1})` : ''}</span>
+                                                <span className="detail-card-value detail-card-value-blue">{tpe.type_TPE}</span>
+                                            </div>
+                                            <button 
+                                                className="tpe-btn-add" 
+                                                style={{ padding: '0.35rem', borderRadius: '8px', minWidth: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                                                onClick={() => openDownloadModal(tpe)}
+                                                title="Télécharger l'accusé de réception"
+                                            >
+                                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
+                                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v4a2 2 0 1 1-2-2z" />
+                                                    <polyline points="7 10 12 15 17 10" />
+                                                    <line x1="12" y1="15" x2="12" y2="3" />
+                                                </svg>
+                                            </button>
+                                        </div>
                                     </div>
                                     <div className="detail-card">
                                         <span className="detail-card-label">TPE N° Série {station.tpes.length > 1 ? `(${index + 1})` : ''}</span>
@@ -247,6 +286,60 @@ export default function Show({ station }) {
                         Export (.docx)
                     </a>
                 </div>
+
+                {/* Socle Selection Modal */}
+                {showSocleModal && (
+                    <div className="modal-overlay" style={{ zIndex: 1000 }} onClick={() => setShowSocleModal(false)}>
+                        <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+                            <div className="modal-icon-wrap" style={{ background: 'var(--blue-bg)' }}>
+                                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="var(--blue)" strokeWidth="2">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                    <polyline points="14 2 14 8 20 8" />
+                                    <line x1="16" y1="13" x2="8" y2="13" />
+                                    <line x1="16" y1="17" x2="8" y2="17" />
+                                    <polyline points="10 9 9 9 8 9" />
+                                </svg>
+                            </div>
+                            <h3 className="modal-title">Générer l'accusé de réception</h3>
+                            <p className="modal-subtitle">Sélectionnez le socle affecté à ce TPE ({selectedTpe?.num_serie})</p>
+                            
+                            <select
+                                className="modal-select"
+                                style={{ width: '100%', padding: '0.8rem', borderRadius: '12px', border: '1.5px solid var(--border)', marginBottom: '1.5rem', outline: 'none' }}
+                                value={selectedSocleId}
+                                onChange={(e) => setSelectedSocleId(e.target.value)}
+                            >
+                                <option value="">— Aucun socle (—) —</option>
+                                {station.socles && station.socles.map(socle => (
+                                    <option key={socle.id} value={socle.id}>Socle: {socle.socle_serie}</option>
+                                ))}
+                            </select>
+                            
+                            <div className="modal-actions">
+                                <button
+                                    type="button"
+                                    className="modal-btn-cancel"
+                                    onClick={() => setShowSocleModal(false)}
+                                >
+                                    Annuler
+                                </button>
+                                <button
+                                    type="button"
+                                    className="save-btn"
+                                    style={{ borderRadius: '50px', padding: '0.6rem 1.4rem', fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+                                    onClick={confirmDownload}
+                                >
+                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v4" />
+                                        <polyline points="7 10 12 15 17 10" />
+                                        <line x1="12" y1="15" x2="12" y2="3" />
+                                    </svg>
+                                    Générer le document
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
             </section>
 
             {/* Footer */}

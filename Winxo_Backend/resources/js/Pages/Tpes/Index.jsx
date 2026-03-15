@@ -62,11 +62,11 @@ export default function Index({ tpes }) {
 
             <section className="grid-section">
                 <div className="stations-table-wrap" style={{ position: 'relative', overflow: 'hidden' }}>
-                    <div style={{ position: 'absolute', bottom: '10px', right: '20px', width: '120px', height: '120px', backgroundImage: 'url(/images/winxo-logo.png)', backgroundSize: 'contain', backgroundRepeat: 'no-repeat', backgroundPosition: 'center', opacity: 0.08, pointerEvents: 'none', zIndex: 2 }} />
                     <table className="stations-table">
                         <thead>
                             <tr>
-                                <th>Station</th>
+                                <th>Code SAP</th>
+                                <th>Nom Station</th>
                                 <th>N° Serie</th>
                                 <th>Type</th>
                                 <th>Actions</th>
@@ -77,7 +77,10 @@ export default function Index({ tpes }) {
                                 tpes.data.map((tpe) => (
                                     <tr key={tpe.ID}>
                                         <td className="table-station-name">
-                                            {tpe.station ? `${tpe.station.code_sap} - ${tpe.station.nom_station}` : 'Inconnue'}
+                                            {tpe.station?.code_sap || '—'}
+                                        </td>
+                                        <td className="table-station-name">
+                                            {tpe.station?.nom_station || 'Inconnue'}
                                         </td>
                                         <td>{tpe.num_serie}</td>
                                         <td>
@@ -91,7 +94,7 @@ export default function Index({ tpes }) {
                                 ))
                             ) : (
                                 <tr>
-                                    <td colSpan="4" className="text-center py-8 text-gray-500">Aucun TPE trouvé.</td>
+                                    <td colSpan="5" className="text-center py-8 text-gray-500">Aucun TPE trouvé.</td>
                                 </tr>
                             )}
                         </tbody>

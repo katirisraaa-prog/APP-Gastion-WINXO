@@ -32,6 +32,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/stations/{station}', [StationController::class , 'show'])->name('stations.show');
     Route::get('/stations/{station}/edit', [StationController::class , 'edit'])->name('stations.edit');
     Route::get('/stations/{station}/export-word', [StationController::class , 'exportWord'])->name('stations.export-word');
+    Route::get('/stations/{station}/accuse-reception', [StationController::class , 'generateAccuseReception'])->name('stations.accuse-reception');
     Route::post('/stations', [StationController::class , 'store'])->name('stations.store');
     Route::put('/stations/{station}', [StationController::class , 'update'])->name('stations.update');
     Route::delete('/stations/{station}', [StationController::class , 'destroy'])->name('stations.destroy');

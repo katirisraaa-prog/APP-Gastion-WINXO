@@ -34,6 +34,10 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'flash' => [
+                'success' => fn () => $request->session()->get('success'),
+                'new_station_id' => fn () => $request->session()->get('new_station_id'),
+            ],
         ];
     }
 }

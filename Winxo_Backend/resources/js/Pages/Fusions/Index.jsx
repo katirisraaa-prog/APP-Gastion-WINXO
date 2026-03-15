@@ -61,11 +61,11 @@ export default function Index({ fusions }) {
 
             <section className="grid-section">
                 <div className="stations-table-wrap" style={{ position: 'relative', overflow: 'hidden' }}>
-                    <div style={{ position: 'absolute', bottom: '10px', right: '20px', width: '120px', height: '120px', backgroundImage: 'url(/images/winxo-logo.png)', backgroundSize: 'contain', backgroundRepeat: 'no-repeat', backgroundPosition: 'center', opacity: 0.08, pointerEvents: 'none', zIndex: 2 }} />
                     <table className="stations-table">
                         <thead>
                             <tr>
-                                <th>Station</th>
+                                <th>Code SAP</th>
+                                <th>Nom Station</th>
                                 <th>N° Serie</th>
                                 <th>Version</th>
                                 <th>Actions</th>
@@ -76,7 +76,10 @@ export default function Index({ fusions }) {
                                 fusions.data.map((fusion) => (
                                     <tr key={fusion.ID_fusion}>
                                         <td className="table-station-name">
-                                            {fusion.station ? `${fusion.station.code_sap} - ${fusion.station.nom_station}` : 'Inconnue'}
+                                            {fusion.station?.code_sap || '—'}
+                                        </td>
+                                        <td className="table-station-name">
+                                            {fusion.station?.nom_station || 'Inconnue'}
                                         </td>
                                         <td>{fusion.num_serie_fusion}</td>
                                         <td>
@@ -90,7 +93,7 @@ export default function Index({ fusions }) {
                                 ))
                             ) : (
                                 <tr>
-                                    <td colSpan="4" className="text-center py-8 text-gray-500">Aucun Fusion trouvé.</td>
+                                    <td colSpan="5" className="text-center py-8 text-gray-500">Aucun Fusion trouvé.</td>
                                 </tr>
                             )}
                         </tbody>

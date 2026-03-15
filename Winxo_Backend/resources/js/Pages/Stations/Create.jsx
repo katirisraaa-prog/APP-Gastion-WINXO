@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { Head, Link, useForm, router } from '@inertiajs/react';
 
-export default function Create() {
+export default function Create({ all_socles = [] }) {
     const [saved, setSaved] = useState(false);
+    const [showDownloadModal, setShowDownloadModal] = useState(false);
+    const [selectedTpeSerial, setSelectedTpeSerial] = useState(null);
+    const [createdStationId, setCreatedStationId] = useState(null);
 
     const { data, setData, post, processing, errors, setError, clearErrors } = useForm({
         code_sap: '',
@@ -22,6 +25,7 @@ export default function Create() {
         onduleur_installe: '',
         onduleur_num_serie: '',
         sims: [],
+        socle_serials: [],
     });
 
     const handleToggle = (field, onVal, offVal) => {
@@ -36,10 +40,17 @@ export default function Create() {
         } else if (delta < 0 && newSerials.length > 0) {
             newSerials.pop();
         }
+        // Sync socle_serials array: total = android + veriphone count
+        const totalTpes = (field === 'nombre_de_tpe_android' ? newVal : parseInt(data.nombre_de_tpe_android))
+                        + (field === 'nombre_de_tpe_veriphone' ? newVal : parseInt(data.nombre_de_tpe_veriphone));
+        const newSocles = [...data.socle_serials];
+        while (newSocles.length < totalTpes) newSocles.push('');
+        while (newSocles.length > totalTpes) newSocles.pop();
         setData((prevData) => ({
             ...prevData,
             [field]: newVal,
-            [serialField]: newSerials
+            [serialField]: newSerials,
+            socle_serials: newSocles,
         }));
     };
 
@@ -116,16 +127,65 @@ export default function Create() {
 
         post('/stations', {
             preserveScroll: true,
-            onSuccess: () => {
+            onSuccess: (page) => {
                 setSaved(true);
+                // Capture new station id from flash
+                const newId = page.props?.flash?.new_station_id;
+                if (newId) setCreatedStationId(newId);
                 setTimeout(() => setSaved(false), 2500);
             },
         });
     };
 
+    const handleDownloadClick = (serial) => {
+        setSelectedTpeSerial(serial);
+        setShowDownloadModal(true);
+    };
+
+    const confirmDownload = (socleId, stationId) => {
+        const sid = stationId || createdStationId;
+        if (!sid) return;
+        window.open(`/stations/${sid}/accuse-reception?tpe_serie=${encodeURIComponent(selectedTpeSerial)}&socle_id=${socleId}`, '_blank');
+        setShowDownloadModal(false);
+    };
+
     return (
         <div className="station-list-page">
             <Head title="Nouvelle Station - Winxo" />
+
+            {/* Download Modal (Task 3) */}
+            {showDownloadModal && (
+                <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',zIndex:1000,display:'flex',alignItems:'center',justifyContent:'center'}}>
+                    <div style={{background:'white',padding:'2rem',borderRadius:'12px',width:'420px',boxShadow:'0 20px 60px rgba(0,0,0,0.3)'}}>
+                        <h3 style={{margin:'0 0 0.5rem',color:'#0A1E3D',fontSize:'1.1rem'}}>📄 Télécharger l'Accusé de Réception</h3>
+                        <p style={{color:'#64748b',fontSize:'0.9rem',margin:'0 0 1rem'}}>TPE : <strong>{selectedTpeSerial}</strong></p>
+                        {!createdStationId ? (
+                            <p style={{color:'#ef4444',fontSize:'0.85rem',margin:'0 0 1rem'}}>⚠️ Veuillez d'abord créer la station pour télécharger le document.</p>
+                        ) : (
+                            <>
+                                <label style={{display:'block',marginBottom:'0.5rem',fontWeight:'600',fontSize:'0.9rem',color:'#374151'}}>Choisir un Socle :</label>
+                                <select
+                                    className="dash-select"
+                                    style={{width:'100%',marginBottom:'1rem'}}
+                                    onChange={(e) => e.target.value && confirmDownload(e.target.value)}
+                                    defaultValue=""
+                                >
+                                    <option value="">— Sélectionner un socle —</option>
+                                    {all_socles.map(socle => (
+                                        <option key={socle.id} value={socle.id}>{socle.socle_serie}</option>
+                                    ))}
+                                </select>
+                            </>
+                        )}
+                        <button
+                            onClick={() => setShowDownloadModal(false)}
+                            style={{background:'#f1f5f9',border:'none',padding:'0.5rem 1.2rem',borderRadius:'6px',cursor:'pointer',color:'#374151',fontWeight:'500'}}
+                        >
+                            Annuler
+                        </button>
+                    </div>
+                </div>
+            )}
 
             {/* Navbar */}
             <nav className="navbar">
@@ -392,17 +452,30 @@ export default function Create() {
                                 <input className="num-input" type="number" value={data.nombre_de_tpe_android} readOnly />
                                 <button type="button" className="num-btn" onClick={() => handleNumber('nombre_de_tpe_android', 1, 'tpe_android_serials')}>+</button>
                             </div>
-                            <div style={{ flex: 1, display: 'grid', gap: '0.8rem', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
+                            <div style={{ flex: 1, display: 'grid', gap: '0.8rem', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))' }}>
                                 {data.tpe_android_serials.map((serial, index) => (
                                     <div key={`android-${index}`} style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                                        <input
-                                            className="create-input"
-                                            style={{ width: '100%', padding: '0.6rem 1rem', borderRadius: '6px', border: errors[`tpe_android_serials.${index}`] ? '1px solid #ef4444' : '1px solid var(--border)' }}
-                                            type="text"
-                                            placeholder={`N° Série TPE Android ${index + 1}`}
-                                            value={serial}
-                                            onChange={(e) => handleSerialChange('tpe_android_serials', index, e.target.value)}
-                                        />
+                                        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                                            <input
+                                                className="create-input"
+                                                style={{ flex: 1, padding: '0.6rem 1rem', borderRadius: '6px', border: errors[`tpe_android_serials.${index}`] ? '1px solid #ef4444' : '1px solid var(--border)' }}
+                                                type="text"
+                                                placeholder={`N° Série TPE Android ${index + 1}`}
+                                                value={serial}
+                                                onChange={(e) => handleSerialChange('tpe_android_serials', index, e.target.value)}
+                                            />
+                                            {serial && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleDownloadClick(serial)}
+                                                    title="Télécharger l'Accusé de Réception"
+                                                    style={{ padding: '0.5rem 0.8rem', background: '#0A1E3D', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '0.78rem', fontWeight: '600', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: '4px' }}
+                                                >
+                                                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="12" y1="13" x2="12" y2="17" /><polyline points="9 16 12 19 15 16"/></svg>
+                                                    DOC
+                                                </button>
+                                            )}
+                                        </div>
                                         {errors[`tpe_android_serials.${index}`] && <span style={{ color: '#ef4444', fontSize: '0.75rem' }}>{errors[`tpe_android_serials.${index}`]}</span>}
                                     </div>
                                 ))}
@@ -421,23 +494,74 @@ export default function Create() {
                                 <input className="num-input" type="number" value={data.nombre_de_tpe_veriphone} readOnly />
                                 <button type="button" className="num-btn" onClick={() => handleNumber('nombre_de_tpe_veriphone', 1, 'tpe_veriphone_serials')}>+</button>
                             </div>
-                            <div style={{ flex: 1, display: 'grid', gap: '0.8rem', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
+                            <div style={{ flex: 1, display: 'grid', gap: '0.8rem', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))' }}>
                                 {data.tpe_veriphone_serials.map((serial, index) => (
                                     <div key={`veri-${index}`} style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                                        <input
-                                            className="create-input"
-                                            style={{ width: '100%', padding: '0.6rem 1rem', borderRadius: '6px', border: errors[`tpe_veriphone_serials.${index}`] ? '1px solid #ef4444' : '1px solid var(--border)' }}
-                                            type="text"
-                                            placeholder={`N° Série TPE Veriphone ${index + 1}`}
-                                            value={serial}
-                                            onChange={(e) => handleSerialChange('tpe_veriphone_serials', index, e.target.value)}
-                                        />
+                                        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                                            <input
+                                                className="create-input"
+                                                style={{ flex: 1, padding: '0.6rem 1rem', borderRadius: '6px', border: errors[`tpe_veriphone_serials.${index}`] ? '1px solid #ef4444' : '1px solid var(--border)' }}
+                                                type="text"
+                                                placeholder={`N° Série TPE Veriphone ${index + 1}`}
+                                                value={serial}
+                                                onChange={(e) => handleSerialChange('tpe_veriphone_serials', index, e.target.value)}
+                                            />
+                                            {serial && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleDownloadClick(serial)}
+                                                    title="Télécharger l'Accusé de Réception"
+                                                    style={{ padding: '0.5rem 0.8rem', background: '#0A1E3D', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '0.78rem', fontWeight: '600', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: '4px' }}
+                                                >
+                                                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="12" y1="13" x2="12" y2="17" /><polyline points="9 16 12 19 15 16"/></svg>
+                                                    DOC
+                                                </button>
+                                            )}
+                                        </div>
                                         {errors[`tpe_veriphone_serials.${index}`] && <span style={{ color: '#ef4444', fontSize: '0.75rem' }}>{errors[`tpe_veriphone_serials.${index}`]}</span>}
                                     </div>
                                 ))}
                             </div>
                         </div>
                     </div>
+
+                    {/* STATION SOCLE — one per TPE */}
+                    {(parseInt(data.nombre_de_tpe_android) > 0 || parseInt(data.nombre_de_tpe_veriphone) > 0) && (
+                        <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
+                            <div className="dash-card-header">
+                                <h3>STATION SOCLE — Numéros de Série ({data.socle_serials.length})</h3>
+                            </div>
+                            <p style={{ color: '#64748b', fontSize: '0.85rem', margin: '0 0 1rem' }}>
+                                Un socle par TPE — renseignez le N° de série du socle associé à chaque TPE.
+                            </p>
+                            <div style={{ display: 'grid', gap: '0.8rem', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))' }}>
+                                {data.socle_serials.map((serial, index) => {
+                                    // Determine label: first N are android, rest are veriphone
+                                    const androidCount = parseInt(data.nombre_de_tpe_android) || 0;
+                                    const isAndroid = index < androidCount;
+                                    const tpeIndex = isAndroid ? index : index - androidCount;
+                                    const tpeSerial = isAndroid
+                                        ? (data.tpe_android_serials[tpeIndex] || `TPE Android ${tpeIndex + 1}`)
+                                        : (data.tpe_veriphone_serials[tpeIndex] || `TPE Veriphone ${tpeIndex + 1}`);
+                                    return (
+                                        <div key={`socle-${index}`} style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                                            <label style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: '500' }}>
+                                                Socle pour {tpeSerial || (isAndroid ? `Android #${tpeIndex + 1}` : `Veriphone #${tpeIndex + 1}`)}
+                                            </label>
+                                            <input
+                                                className="create-input"
+                                                style={{ width: '100%', padding: '0.6rem 1rem', borderRadius: '6px' }}
+                                                type="text"
+                                                placeholder={`N° Série du Socle`}
+                                                value={serial}
+                                                onChange={(e) => handleSerialChange('socle_serials', index, e.target.value)}
+                                            />
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
 
                     {/* Sims */}
                     <div className="dash-card" style={{ gridColumn: '1 / -1' }}>

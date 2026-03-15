@@ -77,4 +77,10 @@ class Station extends Model
         return $this->belongsToMany(Onduleur::class, 'station_onduleur', 'id_station', 'id_onduleur')
                      ->withPivot('date_installation');
     }
+
+    public function socles()
+    {
+        return $this->belongsToMany(Socle::class, 'station_socle', 'id_station', 'socle_id')
+                     ->withPivot('date_installed');
+    }
 }

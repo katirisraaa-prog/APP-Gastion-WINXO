@@ -9,7 +9,6 @@ class FusionSeeder extends Seeder
 {
     public function run(): void
     {
-        // Insert Fusion inventory (no id_station — now via pivot table)
         $fusions = [
             ['ID_fusion' => 3,   'num_serie_fusion' => '46-1089850',  'version' => 'v1'],
             ['ID_fusion' => 4,   'num_serie_fusion' => '46-1089945',  'version' => 'v3'],

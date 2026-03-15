@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { PieChart } from '@mui/x-charts/PieChart';
 import { BarChart } from '@mui/x-charts/BarChart';
 
@@ -14,6 +14,14 @@ function useDebounce(value, delay) {
 }
 
 export default function Index({ stations, filters, stats, stationTypes, chartData }) {
+    const { flash } = usePage().props;
+
+    // Auto-download Accusé de Réception when a new station is created with TPEs
+    useEffect(() => {
+        if (flash?.new_station_id) {
+            window.open(`/stations/${flash.new_station_id}/accuse-reception`, '_blank');
+        }
+    }, [flash?.new_station_id]);
     const [search, setSearch] = useState(filters?.search || '');
     const [filterStatus, setFilterStatus] = useState(filters?.status || 'all');
     const [filterType, setFilterType] = useState(filters?.type || 'all');
@@ -185,7 +193,7 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                             </svg>
                             Ajouter une station
                         </Link>
-                        <Link href="/transferts/create" className="add-station-btn" style={{ marginTop: '1rem', marginLeft: '1rem', background: '#FED300', color: '#1a1a1a', border: 'none' }}>
+                        <Link href="/transferts/create" className="add-station-btn" style={{ marginTop: '1rem', marginLeft: '1rem', border: 'none' }}>
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
                                 <path d="M17 8l4 4m0 0l-4 4m4-4H3" />
                             </svg>
@@ -357,7 +365,6 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
 
                 {/* ── Data Table ── */}
                 <div className="stations-table-wrap" style={{ position: 'relative', overflow: 'hidden', minHeight: '400px' }}>
-                    <div style={{ position: 'absolute', bottom: '10px', right: '20px', width: '120px', height: '120px', backgroundImage: 'url(/images/winxo-logo.png)', backgroundSize: 'contain', backgroundRepeat: 'no-repeat', backgroundPosition: 'center', opacity: 0.08, pointerEvents: 'none', zIndex: 2 }} />
                     <table className="stations-table">
                         <thead>
                             <tr>
@@ -385,7 +392,7 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                                 {visibleColumns.sims && <th className="col-sims">SIMs</th>}
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody >
                             {stationList.map((station) => (
                                 <tr key={station.numero} onClick={() => router.get(`/stations/${station.numero}`)}>
                                     {visibleColumns.code_sap && <td className="table-code">{station.code_sap}</td>}

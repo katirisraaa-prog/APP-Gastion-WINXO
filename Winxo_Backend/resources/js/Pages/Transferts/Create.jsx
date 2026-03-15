@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import Select from 'react-select';
 
-export default function Create({ stations }) {
+export default function Create({ stations, logs = [] }) {
     const { flash } = usePage().props;
     const { data, setData, post, processing, errors, reset } = useForm({
         technology: '',
@@ -209,6 +209,54 @@ export default function Create({ stations }) {
                             Veuillez corriger les erreurs ci-dessus
                         </span>
                     )}
+                </div>
+
+                {/* Transfer History Log */}
+                <div style={{ marginTop: '2.5rem' }}>
+                    <div className="dash-card">
+                        <div className="dash-card-header">
+                            <h3>📋 Historique des Transferts</h3>
+                        </div>
+                        <div className="stations-table-wrap" style={{ position: 'relative', overflow: 'hidden' }}>
+                            {/* Removed watermark div */}
+                            <table className="stations-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Technologie</th>
+                                        <th>N° Série</th>
+                                        <th>Ancienne Station</th>
+                                        <th>Nouvelle Station</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {logs.length > 0 ? (
+                                        logs.map((log) => (
+                                            <tr key={log.id}>
+                                                <td style={{ whiteSpace: 'nowrap' }}>{log.date}</td>
+                                                <td>
+                                                    <span className={`table-badge ${
+                                                        log.technology === 'TPE' ? 'table-badge-blue' :
+                                                        log.technology === 'Fusion' ? 'table-badge-green' :
+                                                        'table-badge-yellow'
+                                                    }`}>
+                                                        {log.technology}
+                                                    </span>
+                                                </td>
+                                                <td>{log.serial}</td>
+                                                <td className="table-station-name">{log.old_station}</td>
+                                                <td className="table-station-name">{log.new_station}</td>
+                                            </tr>
+                                        ))
+                                    ) : (
+                                        <tr>
+                                            <td colSpan="5" className="text-center py-8 text-gray-500">Aucun transfert enregistré.</td>
+                                        </tr>
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
             </section>
 

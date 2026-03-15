@@ -17,8 +17,60 @@ class TransferController extends Controller
     public function create()
     {
         $stations = Station::where('FLAG', true)->get();
+
+        // Fetch transfer logs from all three log tables
+        $logTpes = LogTpe::with(['tpe', 'oldStation', 'newStation'])
+            ->orderBy('created_at', 'desc')
+            ->get()
+            ->map(function ($log) {
+                return [
+                    'id' => 'tpe_' . $log->id,
+                    'technology' => 'TPE',
+                    'serial' => $log->tpe?->num_serie ?? '—',
+                    'old_station' => $log->oldStation ? ($log->oldStation->code_sap . ' - ' . $log->oldStation->nom_station) : '—',
+                    'new_station' => $log->newStation ? ($log->newStation->code_sap . ' - ' . $log->newStation->nom_station) : '—',
+                    'date' => $log->created_at?->format('d/m/Y H:i'),
+                    'timestamp' => $log->created_at?->timestamp ?? 0,
+                ];
+            });
+
+        $logFusions = LogFusion::with(['fusion', 'oldStation', 'newStation'])
+            ->orderBy('created_at', 'desc')
+            ->get()
+            ->map(function ($log) {
+                return [
+                    'id' => 'fusion_' . $log->id,
+                    'technology' => 'Fusion',
+                    'serial' => $log->fusion?->num_serie_fusion ?? '—',
+                    'old_station' => $log->oldStation ? ($log->oldStation->code_sap . ' - ' . $log->oldStation->nom_station) : '—',
+                    'new_station' => $log->newStation ? ($log->newStation->code_sap . ' - ' . $log->newStation->nom_station) : '—',
+                    'date' => $log->created_at?->format('d/m/Y H:i'),
+                    'timestamp' => $log->created_at?->timestamp ?? 0,
+                ];
+            });
+
+        $logSims = LogSim::with(['sim', 'oldStation', 'newStation'])
+            ->orderBy('created_at', 'desc')
+            ->get()
+            ->map(function ($log) {
+                return [
+                    'id' => 'sim_' . $log->id,
+                    'technology' => 'SIM',
+                    'serial' => $log->sim?->sim_serie ?? '—',
+                    'old_station' => $log->oldStation ? ($log->oldStation->code_sap . ' - ' . $log->oldStation->nom_station) : '—',
+                    'new_station' => $log->newStation ? ($log->newStation->code_sap . ' - ' . $log->newStation->nom_station) : '—',
+                    'date' => $log->created_at?->format('d/m/Y H:i'),
+                    'timestamp' => $log->created_at?->timestamp ?? 0,
+                ];
+            });
+
+        $logs = $logTpes->concat($logFusions)->concat($logSims)
+            ->sortByDesc('timestamp')
+            ->values();
+
         return Inertia::render('Transferts/Create', [
             'stations' => $stations,
+            'logs' => $logs,
         ]);
     }
 

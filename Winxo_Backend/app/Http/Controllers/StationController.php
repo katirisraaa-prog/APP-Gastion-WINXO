@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Exports\StationsExport;
+use App\Models\Socle;
 use App\Models\Station;
 use Inertia\Inertia;
 use Illuminate\Http\Request;
 use PhpOffice\PhpWord\PhpWord;
+use PhpOffice\PhpWord\SimpleType\Jc;
 use PhpOffice\PhpWord\SimpleType\TblWidth;
 
 class StationController extends Controller
@@ -167,7 +169,7 @@ class StationController extends Controller
      */
     public function show(Station $station)
     {
-        $station->load(['tpes', 'fusions', 'sims', 'onduleurs']);
+        $station->load(['tpes', 'fusions', 'sims', 'onduleurs', 'socles']);
 
         return Inertia::render('Stations/Show', [
             'station' => $station
@@ -179,9 +181,11 @@ class StationController extends Controller
      */
     public function edit(Station $station)
     {
-        $station->load(['tpes', 'fusions']);
+        $station->load(['tpes', 'fusions', 'socles', 'onduleurs', 'sims']);
+        $all_socles = Socle::all();
         return Inertia::render('Stations/Edit', [
-            'station' => $station
+            'station' => $station,
+            'all_socles' => $all_socles,
         ]);
     }
 
@@ -190,7 +194,10 @@ class StationController extends Controller
      */
     public function create()
     {
-        return Inertia::render('Stations/Create');
+        $all_socles = Socle::all();
+        return Inertia::render('Stations/Create', [
+            'all_socles' => $all_socles,
+        ]);
     }
 
     /**
@@ -217,6 +224,7 @@ class StationController extends Controller
             'tpe_veriphone_serials.*' => 'nullable|string',
             'onduleur_installe' => 'nullable|string|max:10',
             'onduleur_num_serie' => 'required_if:onduleur_installe,Oui|nullable|string|max:100',
+            'socle_serie' => 'nullable|string|max:255',
             'sims' => 'nullable|array',
             'sims.*.operator' => 'required_with:sims|string',
             'sims.*.num_appel' => 'required_with:sims|string',
@@ -281,7 +289,15 @@ class StationController extends Controller
             }
         }
 
-        return redirect()->route('stations.index');
+        // Handle Socle
+        if (!empty($request->socle_serie)) {
+            $socle = Socle::create([
+                'socle_serie' => $request->socle_serie,
+            ]);
+            $station->socles()->attach($socle->id);
+        }
+
+        return redirect()->route('stations.index')->with('new_station_id', $station->numero);
     }
 
     /**
@@ -308,10 +324,13 @@ class StationController extends Controller
             'tpe_veriphone_serials.*' => 'nullable|string',
             'onduleur_installe' => 'nullable|string|max:10',
             'onduleur_num_serie' => 'required_if:onduleur_installe,Oui|nullable|string|max:100',
+            'socle_serie' => 'nullable|string|max:255',
             'sims' => 'nullable|array',
             'sims.*.operator' => 'required_with:sims|string',
             'sims.*.num_appel' => 'required_with:sims|string',
             'sims.*.sim_serie' => 'required_with:sims|string',
+            'tpes_to_delete' => 'nullable|array',
+            'tpes_to_delete.*' => 'nullable|integer',
         ]);
 
         $station->update($request->only([
@@ -320,14 +339,22 @@ class StationController extends Controller
             'nombre_de_tpe_android', 'nombre_de_tpe_veriphone', 'SNTL'
         ]));
 
-        // Detach all current TPEs from this station
+        // Task 2: Handle TPE deletions — only detach TPEs explicitly marked for removal
+        $tpesToDelete = ($request->has('tpes_to_delete') && is_array($request->tpes_to_delete))
+            ? array_filter(array_map('intval', $request->tpes_to_delete))
+            : [];
+
+        foreach ($tpesToDelete as $tpeId) {
+            $station->tpes()->detach($tpeId);
+        }
+
+        // Reload TPEs after deletion, detach remaining, then re-attach from serial arrays
+        $station->load('tpes');
         $station->tpes()->detach();
 
         // Handle fusion
         if ($request->fusion_installe === 'Oui') {
-            // Detach old fusions first
             $station->fusions()->detach();
-            // Create new fusion record and attach
             $fusion = \App\Models\Fusion::create([
                 'num_serie_fusion' => $request->num_serie_fusion,
                 'version' => $request->version,
@@ -337,15 +364,15 @@ class StationController extends Controller
             $station->fusions()->detach();
         }
 
-        // Create new TPE records and attach to station
+        // Re-attach android TPEs (firstOrCreate to reuse existing records by serial)
         if ($request->has('tpe_android_serials') && is_array($request->tpe_android_serials)) {
             foreach ($request->tpe_android_serials as $serial) {
                 if (!empty($serial)) {
-                    $tpe = \App\Models\Tpe::create([
-                        'num_serie' => $serial,
-                        'type_TPE' => 'Android',
-                    ]);
-                    $station->tpes()->attach($tpe->ID);
+                    $tpe = \App\Models\Tpe::firstOrCreate(
+                        ['num_serie' => $serial],
+                        ['type_TPE' => 'Android']
+                    );
+                    $station->tpes()->syncWithoutDetaching([$tpe->ID]);
                 }
             }
         }
@@ -353,11 +380,11 @@ class StationController extends Controller
         if ($request->has('tpe_veriphone_serials') && is_array($request->tpe_veriphone_serials)) {
             foreach ($request->tpe_veriphone_serials as $serial) {
                 if (!empty($serial)) {
-                    $tpe = \App\Models\Tpe::create([
-                        'num_serie' => $serial,
-                        'type_TPE' => 'Veriphone',
-                    ]);
-                    $station->tpes()->attach($tpe->ID);
+                    $tpe = \App\Models\Tpe::firstOrCreate(
+                        ['num_serie' => $serial],
+                        ['type_TPE' => 'Veriphone']
+                    );
+                    $station->tpes()->syncWithoutDetaching([$tpe->ID]);
                 }
             }
         }
@@ -386,6 +413,15 @@ class StationController extends Controller
                     $station->sims()->attach($sim->num_appel);
                 }
             }
+        }
+
+        // Handle Socle
+        $station->socles()->detach();
+        if (!empty($request->socle_serie)) {
+            $socle = Socle::create([
+                'socle_serie' => $request->socle_serie,
+            ]);
+            $station->socles()->attach($socle->id);
         }
 
         return redirect()->back();
@@ -467,6 +503,139 @@ class StationController extends Controller
         );
 
         $fileName = 'station_' . $station->code_sap . '.docx';
+        $path = storage_path('app/' . $fileName);
+
+        $objWriter = \PhpOffice\PhpWord\IOFactory::createWriter($phpWord, 'Word2007');
+        $objWriter->save($path);
+
+        return response()->download($path)->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Generate "Accusé de Réception TPE" DOCX document
+     */
+    public function generateAccuseReception(Station $station, Request $request)
+    {
+        $station->load(['tpes', 'socles']);
+
+        $tpeId = $request->query('tpe_id');
+        $tpeSerie = $request->query('tpe_serie');
+        $socleId = $request->query('socle_id');
+
+        // Find TPE by ID or by serial number
+        if ($tpeId) {
+            $tpe = \App\Models\Tpe::find($tpeId);
+        } elseif ($tpeSerie) {
+            $tpe = \App\Models\Tpe::where('num_serie', $tpeSerie)->first();
+        } else {
+            $tpe = $station->tpes->first();
+        }
+        $socle = $socleId ? Socle::find($socleId) : $station->socles->first();
+
+        $stationName = strtoupper($station->nom_station ?? '');
+        $date = now()->format('d/m/Y');
+        $tpeSerie = $tpe ? $tpe->num_serie : '—';
+        $socleSerie = $socle ? $socle->socle_serie : '—';
+
+        $phpWord = new PhpWord();
+        $phpWord->setDefaultFontName('Calibri');
+        $phpWord->setDefaultFontSize(11);
+
+        $section = $phpWord->addSection([
+            'marginTop' => 1200,
+            'marginBottom' => 1200,
+            'marginLeft' => 1200,
+            'marginRight' => 1200,
+        ]);
+
+        // Title: ACCUSÉ DE RÉCEPTION TPE
+        $section->addText(
+            'ACCUSE DE RECEPTION TPE',
+            ['bold' => true, 'size' => 16, 'name' => 'Calibri'],
+            ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
+        );
+
+        $section->addTextBreak(1);
+
+        // DESTINATAIRE line
+        $destRun = $section->addTextRun(['alignment' => Jc::CENTER, 'spaceAfter' => 0]);
+        $destRun->addText('DESTINATAIRE : ', ['underline' => 'single', 'size' => 11]);
+        $destRun->addText('STATION ' . $stationName, ['underline' => 'single', 'bold' => true, 'size' => 11]);
+
+        // DATE line
+        $dateRun = $section->addTextRun(['alignment' => Jc::CENTER, 'spaceAfter' => 400]);
+        $dateRun->addText('DATE : LE ', ['underline' => 'single', 'size' => 11]);
+        $dateRun->addText($date, ['underline' => 'single', 'bold' => true, 'size' => 11]);
+
+        $section->addTextBreak(2);
+
+        // Body paragraph 1
+        $para1 = $section->addTextRun(['spaceAfter' => 100]);
+        $para1->addText('Conformément aux termes de la convention d\'acceptation des cartes de paiement WINXO,', ['size' => 11]);
+
+        $para2 = $section->addTextRun(['spaceAfter' => 100]);
+        $para2->addText('Signée conjointement par le gérant de la ', ['size' => 11]);
+        $para2->addText('STATION ' . $stationName, ['bold' => true, 'size' => 13]);
+
+        $section->addText(
+            'le Président Directeur Général de WINXO, et dans le cadre du déploiement du nouveau système monétique PETROCARD, WINXO procède à la livraison des éléments suivants :',
+            ['size' => 11],
+            ['spaceAfter' => 200]
+        );
+
+        // Bullet points with mixed formatting (bold serial numbers)
+        $tpeBullet = $section->addTextRun(['indentation' => ['left' => 720], 'spaceAfter' => 100]);
+        $tpeBullet->addText('•  Terminal point de vente (TPE) ANDROID, numéro de série : ', ['size' => 11]);
+        $tpeBullet->addText($tpeSerie, ['bold' => true, 'size' => 11]);
+
+        $socleBullet = $section->addTextRun(['indentation' => ['left' => 720], 'spaceAfter' => 200]);
+        $socleBullet->addText('•  SOCLE ANDROID, numéro de série : ', ['size' => 11]);
+        $socleBullet->addText($socleSerie, ['bold' => true, 'size' => 11]);
+
+        $section->addTextBreak(1);
+
+        // Responsibility paragraph
+        $section->addText(
+            'Nous vous informons que tous ces équipements et ces accessoires sont sous votre responsabilité. En cas de perte, de vol ou de dégradation, WINXO se réserve le droit de vous facturer les équipements ou les accessoires perdus, volés ou dégradés.',
+            ['size' => 11],
+            ['spaceAfter' => 200]
+        );
+
+        $section->addTextBreak(1);
+
+        // Receipt paragraph
+        $section->addText(
+            'Pour la bonne forme, nous vous prions d\'accuser réception de la présente établie en deux exemplaires et de nous retourner un exemplaire dûment signé et cacheté par vos soins.',
+            ['size' => 11],
+            ['spaceAfter' => 200]
+        );
+
+        $section->addTextBreak(1);
+
+        $section->addText(
+            'Nous vous en souhaitons une bonne réception',
+            ['size' => 11],
+            ['spaceAfter' => 400]
+        );
+
+        $section->addTextBreak(3);
+
+        // Signature block: SI on left, gérant de la Station on right
+        $sigTable = $section->addTable();
+        $sigTable->addRow();
+        $sigTable->addCell(4500)->addText('SI', ['bold' => true, 'size' => 11]);
+        $sigTable->addCell(4500)->addText('gérant de la Station', ['bold' => false, 'size' => 11], ['alignment' => Jc::END]);
+
+        $section->addTextBreak(2);
+
+        // Date block
+        $dateTable = $section->addTable();
+        $dateTable->addRow();
+        $dateTable->addCell(4500)->addText('Date :', ['bold' => true, 'size' => 11]);
+        $dateTable->addCell(4500)->addText('Date :', ['bold' => true, 'size' => 11], ['alignment' => Jc::END]);
+
+        // Save and download
+        $fileName = 'accuse_reception_' . $station->code_sap . '_' . ($tpe ? $tpe->num_serie : 'tpe') . '.docx';
         $path = storage_path('app/' . $fileName);
 
         $objWriter = \PhpOffice\PhpWord\IOFactory::createWriter($phpWord, 'Word2007');
