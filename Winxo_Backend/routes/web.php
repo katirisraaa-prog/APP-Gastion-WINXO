@@ -6,6 +6,8 @@ use App\Http\Controllers\TpeDeliveryController;
 use App\Http\Controllers\TpeController;
 use App\Http\Controllers\FusionController;
 use App\Http\Controllers\SimController;
+use App\Http\Controllers\OnduleurController;
+use App\Http\Controllers\SocleController;
 use App\Http\Controllers\TransferController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
@@ -41,6 +43,8 @@ Route::middleware('auth')->group(function () {
     Route::resource('tpes', TpeController::class)->except(['show']);
     Route::resource('fusions', FusionController::class)->except(['show']);
     Route::resource('sims', SimController::class)->except(['show']);
+    Route::resource('onduleurs', OnduleurController::class)->except(['show']);
+    Route::resource('socles', SocleController::class)->except(['show']);
 
     // Formulaire routes (protected — dev team)
     Route::get('/formulaires', [TpeDeliveryController::class , 'index'])->name('formulaires.index');

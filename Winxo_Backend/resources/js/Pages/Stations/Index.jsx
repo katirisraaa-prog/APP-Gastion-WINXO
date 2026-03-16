@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { PieChart } from '@mui/x-charts/PieChart';
 import { BarChart } from '@mui/x-charts/BarChart';
@@ -41,7 +41,7 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
         fidelite: true,
         tpe_total: true,
         nombre_de_tpe_android: true,
-        nombre_de_tpe_veriphone: true,
+        nombre_de_tpe_veriphone: false,
         SNTL: true,
         sims: true
     });
@@ -125,6 +125,19 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
         active: chartData.byType.map(t => t.active),
     }), [chartData]);
 
+    const [menuOpen, setMenuOpen] = useState(false);
+    const menuRef = useRef(null);
+
+    useEffect(() => {
+        function handleClickOutside(e) {
+            if (menuRef.current && !menuRef.current.contains(e.target)) {
+                setMenuOpen(false);
+            }
+        }
+        if (menuOpen) document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, [menuOpen]);
+
     return (
         <div className="station-list-page">
             <Head title="Stations TPE - Winxo" />
@@ -152,18 +165,95 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                         </div>
                     </div>
                     <div className="navbar-actions">
-                        <Link href="/formulaires" className="back-link" style={{ background: 'rgba(150, 193, 31, 0.15)', borderColor: 'rgba(150, 193, 31, 0.3)' }}>
-                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
-                                <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                            </svg>
-                            <span>Formulaires</span>
-                        </Link>
-                        {/* <Link href="/profile" className="back-link" style={{ background: 'rgba(0, 153, 211, 0.15)', borderColor: 'rgba(0, 153, 211, 0.3)' }}>
-                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
-                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
-                            </svg>              
-                            <span>Profil</span>
-                        </Link> */}
+                        {/* ── Menu Dropdown ── */}
+                        <div className="nav-menu-wrap" ref={menuRef}>
+                            <button
+                                className={`nav-menu-trigger ${menuOpen ? 'nav-menu-trigger-open' : ''}`}
+                                onClick={() => setMenuOpen(v => !v)}
+                                aria-expanded={menuOpen}
+                            >
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
+                                    <line x1="3" y1="6" x2="21" y2="6"/>
+                                    <line x1="3" y1="12" x2="21" y2="12"/>
+                                    <line x1="3" y1="18" x2="21" y2="18"/>
+                                </svg>
+                                Menu
+                                <svg className={`nav-menu-chevron ${menuOpen ? 'nav-menu-chevron-up' : ''}`} viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                    <path d="m6 9 6 6 6-6"/>
+                                </svg>
+                            </button>
+
+                            {menuOpen && (
+                                <div className="nav-menu-dropdown" role="menu">
+                                    <div className="nav-menu-grid">
+                                        {/* Équipements group */}
+                                        <div className="nav-menu-group">
+                                            <p className="nav-menu-group-label">Équipements</p>
+                                            <Link href="/sims" className="nav-menu-item" onClick={() => setMenuOpen(false)}>
+                                                <div className="nav-menu-item-icon" style={{ background: 'rgba(0,153,211,0.1)', color: '#0099D3' }}>
+                                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+                                                </div>
+                                                <div>
+                                                    <div className="nav-menu-item-title">SIMs</div>
+                                                    <div className="nav-menu-item-desc">Cartes SIM par opérateur</div>
+                                                </div>
+                                            </Link>
+                                            <Link href="/tpes" className="nav-menu-item" onClick={() => setMenuOpen(false)}>
+                                                <div className="nav-menu-item-icon" style={{ background: 'rgba(150,193,31,0.1)', color: '#96C11F' }}>
+                                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+                                                </div>
+                                                <div>
+                                                    <div className="nav-menu-item-title">TPEs</div>
+                                                    <div className="nav-menu-item-desc">Terminaux de paiement installés</div>
+                                                </div>
+                                            </Link>
+                                            <Link href="/fusions" className="nav-menu-item" onClick={() => setMenuOpen(false)}>
+                                                <div className="nav-menu-item-icon" style={{ background: 'rgba(254,211,0,0.15)', color: '#c59d00' }}>
+                                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                                                </div>
+                                                <div>
+                                                    <div className="nav-menu-item-title">Fusions</div>
+                                                    <div className="nav-menu-item-desc">Équipements Fusion déployés</div>
+                                                </div>
+                                            </Link>
+                                        </div>
+
+                                        {/* Infrastructure group */}
+                                        <div className="nav-menu-group">
+                                            <p className="nav-menu-group-label">Infrastructure</p>
+                                            <Link href="/onduleurs" className="nav-menu-item" onClick={() => setMenuOpen(false)}>
+                                                <div className="nav-menu-item-icon" style={{ background: 'rgba(150,193,31,0.1)', color: '#96C11F' }}>
+                                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                                                </div>
+                                                <div>
+                                                    <div className="nav-menu-item-title">Onduleurs</div>
+                                                    <div className="nav-menu-item-desc">Alimentation sans interruption</div>
+                                                </div>
+                                            </Link>
+                                            <Link href="/socles" className="nav-menu-item" onClick={() => setMenuOpen(false)}>
+                                                <div className="nav-menu-item-icon" style={{ background: 'rgba(0,153,211,0.1)', color: '#0099D3' }}>
+                                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="17" width="18" height="4" rx="1"/><path d="M5 17V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12"/></svg>
+                                                </div>
+                                                <div>
+                                                    <div className="nav-menu-item-title">Socles</div>
+                                                    <div className="nav-menu-item-desc">Socles de terminaux déployés</div>
+                                                </div>
+                                            </Link>
+                                            <Link href="/formulaires" className="nav-menu-item" onClick={() => setMenuOpen(false)}>
+                                                <div className="nav-menu-item-icon" style={{ background: 'rgba(10,30,61,0.08)', color: 'var(--navy)' }}>
+                                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                                </div>
+                                                <div>
+                                                    <div className="nav-menu-item-title">Formulaires</div>
+                                                    <div className="nav-menu-item-desc">Gestion des livraisons TPE</div>
+                                                </div>
+                                            </Link>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
                         <button className="logout-btn" onClick={() => router.post('/logout')}>
                             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
                                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
@@ -409,13 +499,13 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                                     {visibleColumns.fusion_installe && <td onClick={(e) => e.stopPropagation()}>
                                         <button
                                             onClick={() => router.get(`/fusions?station_id=${station.numero}`)}
-                                            className={`btn-table-action ${station.fusion_installe === 'Oui'
+                                            className={`btn-table-action ${station.fusions?.length > 0
                                                 ? 'btn-table-action-green'
                                                 : 'btn-table-action-muted'
                                                 }`}
                                             title="Voir Fusions"
                                         >
-                                            {station.fusion_installe === 'Oui' ? '✓' : '✗'}
+                                            {station.fusions?.length > 0 ? station.fusions.map(f => f.num_serie_fusion).join(', ') : '✗'}
                                         </button>
                                     </td>}
                                     {visibleColumns.telejaugeage_installe && <td>
@@ -447,10 +537,10 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                                     {visibleColumns.sims && <td onClick={(e) => e.stopPropagation()}>
                                         <button
                                             onClick={() => router.get(`/sims?station_id=${station.numero}`)}
-                                            className="btn-table-action"
+                                            className={`btn-table-action ${station.sims?.length > 0 ? 'btn-table-action-blue' : 'btn-table-action-muted'}`}
                                             title="Voir SIMs"
                                         >
-                                            SIMs
+                                            {station.sims?.length > 0 ? station.sims.map(s => s.num_appel).join(', ') : '✗'}
                                         </button>
                                     </td>}
                                 </tr>

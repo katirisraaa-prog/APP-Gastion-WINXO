@@ -46,7 +46,7 @@ class StationController extends Controller
             ->pluck('type_station');
 
         // Build the query for filtering and pagination
-        $query = Station::where('FLAG', true);
+        $query = Station::where('FLAG', true)->with(['fusions', 'sims']);
 
         if ($search) {
             $query->where(function (\Illuminate\Database\Eloquent\Builder $q) use ($search) {

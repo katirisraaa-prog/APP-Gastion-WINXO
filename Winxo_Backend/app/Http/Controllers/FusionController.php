@@ -11,18 +11,42 @@ class FusionController extends Controller
 {
     public function index(Request $request)
     {
+        $search  = $request->query('search', '');
+        $sortBy  = $request->query('sort_by', '');
+        $sortDir = $request->query('sort_dir', 'asc');
+
+        $totalFusions = Fusion::count();
+
         $query = Fusion::with('stations');
 
-        if ($request->has('station_id') && $request->station_id) {
-            $query->whereHas('stations', function ($q) use ($request) {
-                $q->where('stations.numero', $request->station_id);
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('num_serie_fusion', 'like', "%{$search}%")
+                  ->orWhere('version', 'like', "%{$search}%")
+                  ->orWhereHas('stations', function ($sq) use ($search) {
+                      $sq->where('nom_station', 'like', "%{$search}%")
+                         ->orWhere('code_sap', 'like', "%{$search}%");
+                  });
             });
         }
 
-        $fusions = $query->paginate(10);
-        return inertia('Fusions/Index', [
+        $allowedSorts = ['num_serie_fusion', 'version'];
+        if ($sortBy && in_array($sortBy, $allowedSorts)) {
+            $query->orderBy($sortBy, $sortDir === 'desc' ? 'desc' : 'asc');
+        }
+
+        $fusions = $query->paginate(45)->withQueryString();
+
+        return Inertia::render('Fusions/Index', [
             'fusions' => $fusions,
-            'filters' => $request->only(['station_id']),
+            'filters' => [
+                'search'   => $search,
+                'sort_by'  => $sortBy,
+                'sort_dir' => $sortDir,
+            ],
+            'stats' => [
+                'totalFusions' => $totalFusions,
+            ],
         ]);
     }
 
@@ -41,14 +65,14 @@ class FusionController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'id_station' => 'required|exists:stations,numero',
+            'id_station'      => 'required|exists:stations,numero',
             'num_serie_fusion' => 'required|string|unique:fusion,num_serie_fusion',
-            'version' => 'nullable|string',
+            'version'         => 'nullable|string',
         ]);
 
         $fusion = Fusion::create([
             'num_serie_fusion' => $validated['num_serie_fusion'],
-            'version' => $validated['version'],
+            'version'          => $validated['version'],
         ]);
         $fusion->stations()->attach($validated['id_station']);
         return redirect()->route('fusions.index');
@@ -62,7 +86,7 @@ class FusionController extends Controller
             ->get();
 
         return Inertia::render('Fusions/Edit', [
-            'fusion' => $fusion,
+            'fusion'   => $fusion,
             'stations' => $stations
         ]);
     }
@@ -70,14 +94,14 @@ class FusionController extends Controller
     public function update(Request $request, Fusion $fusion)
     {
         $validated = $request->validate([
-            'id_station' => 'required|exists:stations,numero',
+            'id_station'      => 'required|exists:stations,numero',
             'num_serie_fusion' => 'required|string|unique:fusion,num_serie_fusion,' . $fusion->ID_fusion . ',ID_fusion',
-            'version' => 'nullable|string',
+            'version'         => 'nullable|string',
         ]);
 
         $fusion->update([
             'num_serie_fusion' => $validated['num_serie_fusion'],
-            'version' => $validated['version'],
+            'version'          => $validated['version'],
         ]);
         $fusion->stations()->sync([$validated['id_station']]);
         return redirect()->route('fusions.index');
