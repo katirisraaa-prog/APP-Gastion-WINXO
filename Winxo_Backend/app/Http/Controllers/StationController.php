@@ -3,8 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Exports\StationsExport;
+use App\Models\Fusion;
+use App\Models\Onduleur;
+use App\Models\Sim;
 use App\Models\Socle;
 use App\Models\Station;
+use App\Models\Tpe;
 use Inertia\Inertia;
 use Illuminate\Http\Request;
 use PhpOffice\PhpWord\PhpWord;
@@ -182,10 +186,19 @@ class StationController extends Controller
     public function edit(Station $station)
     {
         $station->load(['tpes', 'fusions', 'socles', 'onduleurs', 'sims']);
-        $all_socles = Socle::all();
+        $linkedSocleIds = $station->socles->pluck('id')->toArray();
+        $unlinked_socles = Socle::whereNotIn('id', $linkedSocleIds)->get();
+        $unlinked_tpes = Tpe::doesntHave('stations')->get();
+        $unlinked_fusions = Fusion::doesntHave('stations')->get();
+        $unlinked_onduleurs = Onduleur::doesntHave('stations')->get();
+        $unlinked_sims = Sim::doesntHave('stations')->get();
         return Inertia::render('Stations/Edit', [
             'station' => $station,
-            'all_socles' => $all_socles,
+            'unlinked_socles' => $unlinked_socles,
+            'unlinked_tpes' => $unlinked_tpes,
+            'unlinked_fusions' => $unlinked_fusions,
+            'unlinked_onduleurs' => $unlinked_onduleurs,
+            'unlinked_sims' => $unlinked_sims,
         ]);
     }
 
@@ -224,7 +237,8 @@ class StationController extends Controller
             'tpe_veriphone_serials.*' => 'nullable|string',
             'onduleur_installe' => 'nullable|string|max:10',
             'onduleur_num_serie' => 'required_if:onduleur_installe,Oui|nullable|string|max:100',
-            'socle_serie' => 'nullable|string|max:255',
+            'socles_series' => 'nullable|array',
+            'socles_series.*' => 'nullable|string',
             'sims' => 'nullable|array',
             'sims.*.operator' => 'required_with:sims|string',
             'sims.*.num_appel' => 'required_with:sims|string',
@@ -290,11 +304,13 @@ class StationController extends Controller
         }
 
         // Handle Socle
-        if (!empty($request->socle_serie)) {
-            $socle = Socle::create([
-                'socle_serie' => $request->socle_serie,
-            ]);
-            $station->socles()->attach($socle->id);
+        if ($request->has('socles_series') && is_array($request->socles_series)) {
+            foreach ($request->socles_series as $serie) {
+                if (!empty($serie)) {
+                    $socle = Socle::firstOrCreate(['socle_serie' => $serie]);
+                    $station->socles()->attach($socle->id);
+                }
+            }
         }
 
         return redirect()->route('stations.index')->with('new_station_id', $station->numero);
@@ -324,7 +340,18 @@ class StationController extends Controller
             'tpe_veriphone_serials.*' => 'nullable|string',
             'onduleur_installe' => 'nullable|string|max:10',
             'onduleur_num_serie' => 'required_if:onduleur_installe,Oui|nullable|string|max:100',
-            'socle_serie' => 'nullable|string|max:255',
+            'socles_series' => 'nullable|array',
+            'socles_series.*' => 'nullable|string',
+            'socles_existing_ids' => 'nullable|array',
+            'socles_existing_ids.*' => 'nullable|integer',
+            'tpes_existing_ids' => 'nullable|array',
+            'tpes_existing_ids.*' => 'nullable|integer',
+            'fusions_existing_ids' => 'nullable|array',
+            'fusions_existing_ids.*' => 'nullable|integer',
+            'onduleurs_existing_ids' => 'nullable|array',
+            'onduleurs_existing_ids.*' => 'nullable|integer',
+            'sims_existing_ids' => 'nullable|array',
+            'sims_existing_ids.*' => 'nullable|string',
             'sims' => 'nullable|array',
             'sims.*.operator' => 'required_with:sims|string',
             'sims.*.num_appel' => 'required_with:sims|string',
@@ -355,7 +382,7 @@ class StationController extends Controller
         // Handle fusion
         if ($request->fusion_installe === 'Oui') {
             $station->fusions()->detach();
-            $fusion = \App\Models\Fusion::create([
+            $fusion = Fusion::create([
                 'num_serie_fusion' => $request->num_serie_fusion,
                 'version' => $request->version,
             ]);
@@ -364,11 +391,20 @@ class StationController extends Controller
             $station->fusions()->detach();
         }
 
+        // Link existing TPEs by ID
+        if ($request->has('tpes_existing_ids') && is_array($request->tpes_existing_ids)) {
+            foreach ($request->tpes_existing_ids as $tpeId) {
+                if (!empty($tpeId)) {
+                    $station->tpes()->syncWithoutDetaching([(int)$tpeId]);
+                }
+            }
+        }
+
         // Re-attach android TPEs (firstOrCreate to reuse existing records by serial)
         if ($request->has('tpe_android_serials') && is_array($request->tpe_android_serials)) {
             foreach ($request->tpe_android_serials as $serial) {
                 if (!empty($serial)) {
-                    $tpe = \App\Models\Tpe::firstOrCreate(
+                    $tpe = Tpe::firstOrCreate(
                         ['num_serie' => $serial],
                         ['type_TPE' => 'Android']
                     );
@@ -380,7 +416,7 @@ class StationController extends Controller
         if ($request->has('tpe_veriphone_serials') && is_array($request->tpe_veriphone_serials)) {
             foreach ($request->tpe_veriphone_serials as $serial) {
                 if (!empty($serial)) {
-                    $tpe = \App\Models\Tpe::firstOrCreate(
+                    $tpe = Tpe::firstOrCreate(
                         ['num_serie' => $serial],
                         ['type_TPE' => 'Veriphone']
                     );
@@ -392,7 +428,7 @@ class StationController extends Controller
         // Handle Onduleur
         if ($request->onduleur_installe === 'Oui' && !empty($request->onduleur_num_serie)) {
             $station->onduleurs()->detach();
-            $onduleur = \App\Models\Onduleur::create([
+            $onduleur = Onduleur::create([
                 'num_serie' => $request->onduleur_num_serie,
             ]);
             $station->onduleurs()->attach($onduleur->id_onduleur);
@@ -400,12 +436,30 @@ class StationController extends Controller
             $station->onduleurs()->detach();
         }
 
+        // Link existing Fusions by ID
+        if ($request->has('fusions_existing_ids') && is_array($request->fusions_existing_ids)) {
+            foreach ($request->fusions_existing_ids as $fusionId) {
+                if (!empty($fusionId)) {
+                    $station->fusions()->syncWithoutDetaching([(int)$fusionId]);
+                }
+            }
+        }
+
+        // Link existing Onduleurs by ID
+        if ($request->has('onduleurs_existing_ids') && is_array($request->onduleurs_existing_ids)) {
+            foreach ($request->onduleurs_existing_ids as $onduleurId) {
+                if (!empty($onduleurId)) {
+                    $station->onduleurs()->syncWithoutDetaching([(int)$onduleurId]);
+                }
+            }
+        }
+
         // Handle Sims
         $station->sims()->detach();
         if ($request->has('sims') && is_array($request->sims)) {
             foreach ($request->sims as $simData) {
                 if (!empty($simData['num_appel']) && !empty($simData['sim_serie']) && !empty($simData['operator'])) {
-                    $sim = \App\Models\Sim::create([
+                    $sim = Sim::create([
                         'num_appel' => $simData['num_appel'],
                         'sim_serie' => $simData['sim_serie'],
                         'operator' => $simData['operator'],
@@ -415,13 +469,50 @@ class StationController extends Controller
             }
         }
 
-        // Handle Socle
+        // Link existing SIMs by ID
+        if ($request->has('sims_existing_ids') && is_array($request->sims_existing_ids)) {
+            foreach ($request->sims_existing_ids as $simId) {
+                if (!empty($simId)) {
+                    $station->sims()->syncWithoutDetaching([$simId]);
+                }
+            }
+        }
+
+        // Handle Socle (Deletion + Addition)
+        $soclesToDelete = ($request->has('socles_to_delete') && is_array($request->socles_to_delete))
+            ? array_filter(array_map('intval', $request->socles_to_delete))
+            : [];
+            
+        foreach ($soclesToDelete as $socleId) {
+            $station->socles()->detach($socleId);
+        }
+
+        // Re-attach remaining existing socles
+        $station->load('socles');
         $station->socles()->detach();
-        if (!empty($request->socle_serie)) {
-            $socle = Socle::create([
-                'socle_serie' => $request->socle_serie,
-            ]);
-            $station->socles()->attach($socle->id);
+        foreach ($station->socles as $existingSocle) {
+            if (!in_array($existingSocle->id, $soclesToDelete)) {
+                $station->socles()->attach($existingSocle->id);
+            }
+        }
+
+        // Link existing socles by ID
+        if ($request->has('socles_existing_ids') && is_array($request->socles_existing_ids)) {
+            foreach ($request->socles_existing_ids as $socleId) {
+                if (!empty($socleId)) {
+                    $station->socles()->syncWithoutDetaching([(int)$socleId]);
+                }
+            }
+        }
+
+        // Add new socles by serial
+        if ($request->has('socles_series') && is_array($request->socles_series)) {
+            foreach ($request->socles_series as $serie) {
+                if (!empty($serie)) {
+                    $socle = Socle::firstOrCreate(['socle_serie' => $serie]);
+                    $station->socles()->syncWithoutDetaching([$socle->id]);
+                }
+            }
         }
 
         return redirect()->back();

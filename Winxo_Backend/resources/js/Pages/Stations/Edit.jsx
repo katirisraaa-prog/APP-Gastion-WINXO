@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Head, Link, useForm, router } from '@inertiajs/react';
 
-export default function Edit({ station, all_socles = [] }) {
+export default function Edit({ station, unlinked_socles = [], unlinked_tpes = [], unlinked_fusions = [], unlinked_onduleurs = [], unlinked_sims = [] }) {
     const [saved, setSaved] = useState(false);
 
     // Delete TPE modal state
@@ -9,9 +9,45 @@ export default function Edit({ station, all_socles = [] }) {
     const [deleteTpeType, setDeleteTpeType] = useState(null); // 'Android' or 'Veriphone'
     const [selectedDeleteTpeId, setSelectedDeleteTpeId] = useState('');
 
-    const existingStationSocle = station.socles && station.socles.length > 0 ? station.socles[0] : null;
+    // Delete Socle modal state
+    const [showDeleteSocleModal, setShowDeleteSocleModal] = useState(false);
+    const [selectedDeleteSocleId, setSelectedDeleteSocleId] = useState('');
 
-    const { data, setData, put, processing, errors, setError, clearErrors } = useForm({
+    // Add Socle modal state
+    const [showAddSocleModal, setShowAddSocleModal] = useState(false);
+    const [addSocleMode, setAddSocleMode] = useState(null);
+    const [addSocleExistingId, setAddSocleExistingId] = useState('');
+    const [addSocleNewSerial, setAddSocleNewSerial] = useState('');
+
+    // Add TPE modal state
+    const [showAddTpeModal, setShowAddTpeModal] = useState(false);
+    const [addTpeMode, setAddTpeMode] = useState(null);
+    const [addTpeType, setAddTpeType] = useState('Android');
+    const [addTpeExistingId, setAddTpeExistingId] = useState('');
+    const [addTpeNewSerial, setAddTpeNewSerial] = useState('');
+
+    // Add Fusion modal state
+    const [showAddFusionModal, setShowAddFusionModal] = useState(false);
+    const [addFusionMode, setAddFusionMode] = useState(null);
+    const [addFusionExistingId, setAddFusionExistingId] = useState('');
+    const [addFusionNewSerial, setAddFusionNewSerial] = useState('');
+    const [addFusionNewVersion, setAddFusionNewVersion] = useState('');
+
+    // Add Onduleur modal state
+    const [showAddOnduleurModal, setShowAddOnduleurModal] = useState(false);
+    const [addOnduleurMode, setAddOnduleurMode] = useState(null);
+    const [addOnduleurExistingId, setAddOnduleurExistingId] = useState('');
+    const [addOnduleurNewSerial, setAddOnduleurNewSerial] = useState('');
+
+    // Add SIM modal state
+    const [showAddSimModal, setShowAddSimModal] = useState(false);
+    const [addSimMode, setAddSimMode] = useState(null);
+    const [addSimExistingId, setAddSimExistingId] = useState('');
+    const [addSimNewAppel, setAddSimNewAppel] = useState('');
+    const [addSimNewSerie, setAddSimNewSerie] = useState('');
+    const [addSimNewOperator, setAddSimNewOperator] = useState('IAM');
+
+    const { data, setData, put, processing, errors, setError, clearErrors, reset } = useForm({
         code_sap: station.code_sap || '',
         nom_station: station.nom_station || '',
         type_station: station.type_station || '',
@@ -30,8 +66,14 @@ export default function Edit({ station, all_socles = [] }) {
         onduleur_installe: station.onduleurs && station.onduleurs.length > 0 ? 'Oui' : '',
         onduleur_num_serie: station.onduleurs && station.onduleurs.length > 0 ? station.onduleurs[0].num_serie : '',
         sims: station.sims ? station.sims.map(s => ({ operator: s.operator, num_appel: s.num_appel, sim_serie: s.sim_serie })) : [],
-        socle_serie: existingStationSocle ? existingStationSocle.socle_serie : '',
+        socles_series: [],
+        socles_existing_ids: [],
+        tpes_existing_ids: [],
+        fusions_existing_ids: [],
+        onduleurs_existing_ids: [],
+        sims_existing_ids: [],
         tpes_to_delete: [],
+        socles_to_delete: [],
     });
 
     const handleToggle = (field, onVal, offVal) => {
@@ -52,6 +94,38 @@ export default function Edit({ station, all_socles = [] }) {
         const newSerials = [...data[field]];
         newSerials.splice(index, 1);
         setData(field, newSerials);
+    };
+
+    const openAddSocleModal = () => {
+        setAddSocleMode(null);
+        setAddSocleExistingId('');
+        setAddSocleNewSerial('');
+        setShowAddSocleModal(true);
+    };
+
+    const confirmAddExistingSocle = () => {
+        if (!addSocleExistingId) return;
+        const id = parseInt(addSocleExistingId);
+        if (!data.socles_existing_ids.includes(id)) {
+            setData('socles_existing_ids', [...data.socles_existing_ids, id]);
+        }
+        setShowAddSocleModal(false);
+    };
+
+    const confirmAddNewSocle = () => {
+        if (!addSocleNewSerial.trim()) return;
+        setData('socles_series', [...data.socles_series, addSocleNewSerial.trim()]);
+        setShowAddSocleModal(false);
+    };
+
+    const handleRemovePendingExisting = (id) => {
+        setData('socles_existing_ids', data.socles_existing_ids.filter(i => i !== id));
+    };
+
+    const handleRemovePendingNew = (index) => {
+        const newSerials = [...data.socles_series];
+        newSerials.splice(index, 1);
+        setData('socles_series', newSerials);
     };
 
     const handleAddSim = () => {
@@ -89,6 +163,127 @@ export default function Edit({ station, all_socles = [] }) {
         }
     };
 
+    // Open the delete Socle modal
+    const openDeleteSocleModal = () => {
+        setSelectedDeleteSocleId('');
+        setShowDeleteSocleModal(true);
+    };
+
+    // Confirm Socle deletion from the modal
+    const confirmDeleteSocle = () => {
+        if (!selectedDeleteSocleId) return;
+        const socle = allSocles.find(s => s.id === parseInt(selectedDeleteSocleId));
+        if (!socle) return;
+        if (window.confirm(`Êtes-vous sûr de vouloir supprimer le Socle "${socle.socle_serie}" ?\n\nCette action sera effective après sauvegarde.`)) {
+            setData('socles_to_delete', [...data.socles_to_delete, socle.id]);
+            setShowDeleteSocleModal(false);
+            setSelectedDeleteSocleId('');
+        }
+    };
+
+    // ── TPE Add Modal ──
+    const openAddTpeModal = (type) => {
+        setAddTpeType(type);
+        setAddTpeMode(null);
+        setAddTpeExistingId('');
+        setAddTpeNewSerial('');
+        setShowAddTpeModal(true);
+    };
+    const confirmAddExistingTpe = () => {
+        if (!addTpeExistingId) return;
+        const id = parseInt(addTpeExistingId);
+        if (!data.tpes_existing_ids.includes(id)) {
+            setData('tpes_existing_ids', [...data.tpes_existing_ids, id]);
+        }
+        setShowAddTpeModal(false);
+    };
+    const confirmAddNewTpe = () => {
+        if (!addTpeNewSerial.trim()) return;
+        const field = addTpeType === 'Android' ? 'tpe_android_serials' : 'tpe_veriphone_serials';
+        setData(field, [...data[field], addTpeNewSerial.trim()]);
+        setShowAddTpeModal(false);
+    };
+    const handleRemovePendingTpe = (id) => {
+        setData('tpes_existing_ids', data.tpes_existing_ids.filter(i => i !== id));
+    };
+
+    // ── Fusion Add Modal ──
+    const openAddFusionModal = () => {
+        setAddFusionMode(null);
+        setAddFusionExistingId('');
+        setAddFusionNewSerial('');
+        setAddFusionNewVersion('');
+        setShowAddFusionModal(true);
+    };
+    const confirmAddExistingFusion = () => {
+        if (!addFusionExistingId) return;
+        const id = parseInt(addFusionExistingId);
+        if (!data.fusions_existing_ids.includes(id)) {
+            setData('fusions_existing_ids', [...data.fusions_existing_ids, id]);
+        }
+        setShowAddFusionModal(false);
+    };
+    const confirmAddNewFusion = () => {
+        if (!addFusionNewSerial.trim()) return;
+        setData('num_serie_fusion', addFusionNewSerial.trim());
+        setData('version', addFusionNewVersion.trim());
+        setData('fusion_installe', 'Oui');
+        setShowAddFusionModal(false);
+    };
+    const handleRemovePendingFusion = (id) => {
+        setData('fusions_existing_ids', data.fusions_existing_ids.filter(i => i !== id));
+    };
+
+    // ── Onduleur Add Modal ──
+    const openAddOnduleurModal = () => {
+        setAddOnduleurMode(null);
+        setAddOnduleurExistingId('');
+        setAddOnduleurNewSerial('');
+        setShowAddOnduleurModal(true);
+    };
+    const confirmAddExistingOnduleur = () => {
+        if (!addOnduleurExistingId) return;
+        const id = parseInt(addOnduleurExistingId);
+        if (!data.onduleurs_existing_ids.includes(id)) {
+            setData('onduleurs_existing_ids', [...data.onduleurs_existing_ids, id]);
+        }
+        setShowAddOnduleurModal(false);
+    };
+    const confirmAddNewOnduleur = () => {
+        if (!addOnduleurNewSerial.trim()) return;
+        setData('onduleur_num_serie', addOnduleurNewSerial.trim());
+        setData('onduleur_installe', 'Oui');
+        setShowAddOnduleurModal(false);
+    };
+    const handleRemovePendingOnduleur = (id) => {
+        setData('onduleurs_existing_ids', data.onduleurs_existing_ids.filter(i => i !== id));
+    };
+
+    // ── SIM Add Modal ──
+    const openAddSimModal = () => {
+        setAddSimMode(null);
+        setAddSimExistingId('');
+        setAddSimNewAppel('');
+        setAddSimNewSerie('');
+        setAddSimNewOperator('IAM');
+        setShowAddSimModal(true);
+    };
+    const confirmAddExistingSim = () => {
+        if (!addSimExistingId) return;
+        if (!data.sims_existing_ids.includes(addSimExistingId)) {
+            setData('sims_existing_ids', [...data.sims_existing_ids, addSimExistingId]);
+        }
+        setShowAddSimModal(false);
+    };
+    const confirmAddNewSim = () => {
+        if (!addSimNewAppel.trim() || !addSimNewSerie.trim()) return;
+        setData('sims', [...data.sims, { operator: addSimNewOperator, num_appel: addSimNewAppel.trim(), sim_serie: addSimNewSerie.trim() }]);
+        setShowAddSimModal(false);
+    };
+    const handleRemovePendingSim = (id) => {
+        setData('sims_existing_ids', data.sims_existing_ids.filter(i => i !== id));
+    };
+
     const handleSubmit = () => {
         clearErrors();
         put(`/stations/${station.numero}`, {
@@ -96,6 +291,7 @@ export default function Edit({ station, all_socles = [] }) {
             onSuccess: () => {
                 setSaved(true);
                 setTimeout(() => setSaved(false), 2500);
+                reset('tpe_android_serials', 'tpe_veriphone_serials', 'socles_series', 'socles_existing_ids', 'tpes_existing_ids', 'fusions_existing_ids', 'onduleurs_existing_ids', 'sims_existing_ids', 'tpes_to_delete', 'socles_to_delete');
             },
         });
     };
@@ -103,6 +299,8 @@ export default function Edit({ station, all_socles = [] }) {
     const allTpes = station.tpes || [];
     const androidTpes = allTpes.filter(t => t.type_TPE === 'Android');
     const veriphoneTpes = allTpes.filter(t => t.type_TPE === 'Veriphone');
+    
+    const allSocles = station.socles || [];
 
     return (
         <div className="station-list-page">
@@ -153,6 +351,494 @@ export default function Edit({ station, all_socles = [] }) {
                                 Confirmer la suppression
                             </button>
                         </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Delete Socle Modal */}
+            {showDeleteSocleModal && (
+                <div className="modal-overlay" onClick={() => setShowDeleteSocleModal(false)}>
+                    <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+                        <div className="modal-icon-wrap">
+                            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#ef4444" strokeWidth="2">
+                                <polyline points="3 6 5 6 21 6" />
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                <line x1="10" y1="11" x2="10" y2="17" />
+                                <line x1="14" y1="11" x2="14" y2="17" />
+                            </svg>
+                        </div>
+                        <h3 className="modal-title">Supprimer un Socle</h3>
+                        <p className="modal-subtitle">Choisissez le Socle à retirer de cette station</p>
+                        <select
+                            className="modal-select"
+                            value={selectedDeleteSocleId}
+                            onChange={(e) => setSelectedDeleteSocleId(e.target.value)}
+                        >
+                            <option value="">— Sélectionner un Socle —</option>
+                            {allSocles
+                                .filter(s => !data.socles_to_delete.includes(s.id))
+                                .map(socle => (
+                                    <option key={socle.id} value={socle.id}>{socle.socle_serie}</option>
+                                ))
+                            }
+                        </select>
+                        <div className="modal-actions">
+                            <button
+                                type="button"
+                                className="modal-btn-cancel"
+                                onClick={() => setShowDeleteSocleModal(false)}
+                            >
+                                Annuler
+                            </button>
+                            <button
+                                type="button"
+                                className="modal-btn-danger"
+                                onClick={confirmDeleteSocle}
+                                disabled={!selectedDeleteSocleId}
+                            >
+                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                                Confirmer la suppression
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Add Socle Modal */}
+            {showAddSocleModal && (
+                <div className="modal-overlay" onClick={() => setShowAddSocleModal(false)}>
+                    <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '480px' }}>
+                        <div className="modal-icon-wrap">
+                            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#4338ca" strokeWidth="2">
+                                <circle cx="12" cy="12" r="10" />
+                                <line x1="12" y1="8" x2="12" y2="16" />
+                                <line x1="8" y1="12" x2="16" y2="12" />
+                            </svg>
+                        </div>
+                        <h3 className="modal-title">Ajouter un Socle</h3>
+                        <p className="modal-subtitle">Choisissez le type d'ajout</p>
+
+                        {/* Two option buttons */}
+                        {!addSocleMode && (
+                            <div style={{ display: 'flex', gap: '0.8rem', marginTop: '1rem' }}>
+                                <button
+                                    type="button"
+                                    onClick={() => setAddSocleMode('existing')}
+                                    style={{
+                                        flex: 1, padding: '1rem', border: '2px solid #e0e7ff', borderRadius: '10px',
+                                        background: '#f8f9ff', cursor: 'pointer', display: 'flex', flexDirection: 'column',
+                                        alignItems: 'center', gap: '0.5rem', transition: 'all 0.2s'
+                                    }}
+                                    onMouseOver={(e) => { e.currentTarget.style.borderColor = '#4338ca'; e.currentTarget.style.background = '#eef2ff'; }}
+                                    onMouseOut={(e) => { e.currentTarget.style.borderColor = '#e0e7ff'; e.currentTarget.style.background = '#f8f9ff'; }}
+                                >
+                                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#4338ca" strokeWidth="2">
+                                        <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                    </svg>
+                                    <span style={{ fontWeight: 600, color: '#4338ca', fontSize: '0.9rem' }}>Socle Existant</span>
+                                    <span style={{ fontSize: '0.75rem', color: '#6b7280', textAlign: 'center' }}>Lier un socle déjà dans la base</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setAddSocleMode('new')}
+                                    style={{
+                                        flex: 1, padding: '1rem', border: '2px solid #d1fae5', borderRadius: '10px',
+                                        background: '#f0fdf4', cursor: 'pointer', display: 'flex', flexDirection: 'column',
+                                        alignItems: 'center', gap: '0.5rem', transition: 'all 0.2s'
+                                    }}
+                                    onMouseOver={(e) => { e.currentTarget.style.borderColor = '#10b981'; e.currentTarget.style.background = '#ecfdf5'; }}
+                                    onMouseOut={(e) => { e.currentTarget.style.borderColor = '#d1fae5'; e.currentTarget.style.background = '#f0fdf4'; }}
+                                >
+                                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#10b981" strokeWidth="2">
+                                        <line x1="12" y1="5" x2="12" y2="19" />
+                                        <line x1="5" y1="12" x2="19" y2="12" />
+                                    </svg>
+                                    <span style={{ fontWeight: 600, color: '#065f46', fontSize: '0.9rem' }}>Nouveau Socle</span>
+                                    <span style={{ fontSize: '0.75rem', color: '#6b7280', textAlign: 'center' }}>Créer un tout nouveau socle</span>
+                                </button>
+                            </div>
+                        )}
+
+                        {/* Existing socle form */}
+                        {addSocleMode === 'existing' && (
+                            <div style={{ marginTop: '1rem' }}>
+                                <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>
+                                    Sélectionner un socle non lié
+                                </label>
+                                <select
+                                    className="modal-select"
+                                    value={addSocleExistingId}
+                                    onChange={(e) => setAddSocleExistingId(e.target.value)}
+                                >
+                                    <option value="">— Choisir un socle —</option>
+                                    {unlinked_socles
+                                        .filter(s => !data.socles_existing_ids.includes(s.id))
+                                        .map(socle => (
+                                            <option key={socle.id} value={socle.id}>{socle.socle_serie}</option>
+                                        ))
+                                    }
+                                </select>
+                                <div className="modal-actions" style={{ marginTop: '1rem' }}>
+                                    <button type="button" className="modal-btn-cancel" onClick={() => setAddSocleMode(null)}>
+                                        ← Retour
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={confirmAddExistingSocle}
+                                        disabled={!addSocleExistingId}
+                                        style={{
+                                            padding: '0.5rem 1.2rem', borderRadius: '8px', border: 'none',
+                                            background: addSocleExistingId ? '#4338ca' : '#c7d2fe', color: 'white',
+                                            fontWeight: 600, cursor: addSocleExistingId ? 'pointer' : 'not-allowed',
+                                            display: 'flex', alignItems: 'center', gap: '0.4rem'
+                                        }}
+                                    >
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12" /></svg>
+                                        Ajouter
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* New socle form */}
+                        {addSocleMode === 'new' && (
+                            <div style={{ marginTop: '1rem' }}>
+                                <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>
+                                    N° Série du nouveau socle
+                                </label>
+                                <input
+                                    className="create-input"
+                                    style={{ width: '100%', padding: '0.6rem 1rem', borderRadius: '8px', border: '1px solid #d1d5db' }}
+                                    type="text"
+                                    placeholder="Ex: SOC-2024-001"
+                                    value={addSocleNewSerial}
+                                    onChange={(e) => setAddSocleNewSerial(e.target.value)}
+                                    autoFocus
+                                />
+                                <div className="modal-actions" style={{ marginTop: '1rem' }}>
+                                    <button type="button" className="modal-btn-cancel" onClick={() => setAddSocleMode(null)}>
+                                        ← Retour
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={confirmAddNewSocle}
+                                        disabled={!addSocleNewSerial.trim()}
+                                        style={{
+                                            padding: '0.5rem 1.2rem', borderRadius: '8px', border: 'none',
+                                            background: addSocleNewSerial.trim() ? '#10b981' : '#a7f3d0', color: 'white',
+                                            fontWeight: 600, cursor: addSocleNewSerial.trim() ? 'pointer' : 'not-allowed',
+                                            display: 'flex', alignItems: 'center', gap: '0.4rem'
+                                        }}
+                                    >
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12" /></svg>
+                                        Créer & Ajouter
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Close button for initial state */}
+                        {!addSocleMode && (
+                            <div style={{ marginTop: '1rem', textAlign: 'center' }}>
+                                <button type="button" className="modal-btn-cancel" onClick={() => setShowAddSocleModal(false)}>
+                                    Annuler
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {/* Add TPE Modal */}
+            {showAddTpeModal && (
+                <div className="modal-overlay" onClick={() => setShowAddTpeModal(false)}>
+                    <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '480px' }}>
+                        <div className="modal-icon-wrap">
+                            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#4338ca" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="16" /><line x1="8" y1="12" x2="16" y2="12" /></svg>
+                        </div>
+                        <h3 className="modal-title">Ajouter un TPE {addTpeType}</h3>
+                        <p className="modal-subtitle">Choisissez le type d'ajout</p>
+                        {!addTpeMode && (
+                            <div style={{ display: 'flex', gap: '0.8rem', marginTop: '1rem' }}>
+                                <button type="button" onClick={() => setAddTpeMode('existing')}
+                                    style={{ flex: 1, padding: '1rem', border: '2px solid #e0e7ff', borderRadius: '10px', background: '#f8f9ff', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem', transition: 'all 0.2s' }}
+                                    onMouseOver={(e) => { e.currentTarget.style.borderColor = '#4338ca'; e.currentTarget.style.background = '#eef2ff'; }}
+                                    onMouseOut={(e) => { e.currentTarget.style.borderColor = '#e0e7ff'; e.currentTarget.style.background = '#f8f9ff'; }}>
+                                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#4338ca" strokeWidth="2"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                                    <span style={{ fontWeight: 600, color: '#4338ca', fontSize: '0.9rem' }}>TPE Existant</span>
+                                    <span style={{ fontSize: '0.75rem', color: '#6b7280', textAlign: 'center' }}>Lier un TPE déjà dans la base</span>
+                                </button>
+                                <button type="button" onClick={() => setAddTpeMode('new')}
+                                    style={{ flex: 1, padding: '1rem', border: '2px solid #d1fae5', borderRadius: '10px', background: '#f0fdf4', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem', transition: 'all 0.2s' }}
+                                    onMouseOver={(e) => { e.currentTarget.style.borderColor = '#10b981'; e.currentTarget.style.background = '#ecfdf5'; }}
+                                    onMouseOut={(e) => { e.currentTarget.style.borderColor = '#d1fae5'; e.currentTarget.style.background = '#f0fdf4'; }}>
+                                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#10b981" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                                    <span style={{ fontWeight: 600, color: '#065f46', fontSize: '0.9rem' }}>Nouveau TPE</span>
+                                    <span style={{ fontSize: '0.75rem', color: '#6b7280', textAlign: 'center' }}>Créer un tout nouveau TPE</span>
+                                </button>
+                            </div>
+                        )}
+                        {addTpeMode === 'existing' && (
+                            <div style={{ marginTop: '1rem' }}>
+                                <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>Sélectionner un TPE {addTpeType} non lié</label>
+                                <select className="modal-select" value={addTpeExistingId} onChange={(e) => setAddTpeExistingId(e.target.value)}>
+                                    <option value="">— Choisir un TPE —</option>
+                                    {unlinked_tpes.filter(t => t.type_TPE === addTpeType && !data.tpes_existing_ids.includes(t.ID)).map(tpe => (
+                                        <option key={tpe.ID} value={tpe.ID}>{tpe.num_serie}</option>
+                                    ))}
+                                </select>
+                                <div className="modal-actions" style={{ marginTop: '1rem' }}>
+                                    <button type="button" className="modal-btn-cancel" onClick={() => setAddTpeMode(null)}>← Retour</button>
+                                    <button type="button" onClick={confirmAddExistingTpe} disabled={!addTpeExistingId}
+                                        style={{ padding: '0.5rem 1.2rem', borderRadius: '8px', border: 'none', background: addTpeExistingId ? '#4338ca' : '#c7d2fe', color: 'white', fontWeight: 600, cursor: addTpeExistingId ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12" /></svg>
+                                        Ajouter
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                        {addTpeMode === 'new' && (
+                            <div style={{ marginTop: '1rem' }}>
+                                <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>N° Série du nouveau TPE {addTpeType}</label>
+                                <input className="create-input" style={{ width: '100%', padding: '0.6rem 1rem', borderRadius: '8px', border: '1px solid #d1d5db' }} type="text" placeholder="Ex: TPE-2024-001" value={addTpeNewSerial} onChange={(e) => setAddTpeNewSerial(e.target.value)} autoFocus />
+                                <div className="modal-actions" style={{ marginTop: '1rem' }}>
+                                    <button type="button" className="modal-btn-cancel" onClick={() => setAddTpeMode(null)}>← Retour</button>
+                                    <button type="button" onClick={confirmAddNewTpe} disabled={!addTpeNewSerial.trim()}
+                                        style={{ padding: '0.5rem 1.2rem', borderRadius: '8px', border: 'none', background: addTpeNewSerial.trim() ? '#10b981' : '#a7f3d0', color: 'white', fontWeight: 600, cursor: addTpeNewSerial.trim() ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12" /></svg>
+                                        Créer & Ajouter
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                        {!addTpeMode && (
+                            <div style={{ marginTop: '1rem', textAlign: 'center' }}>
+                                <button type="button" className="modal-btn-cancel" onClick={() => setShowAddTpeModal(false)}>Annuler</button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {/* Add Fusion Modal */}
+            {showAddFusionModal && (
+                <div className="modal-overlay" onClick={() => setShowAddFusionModal(false)}>
+                    <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '480px' }}>
+                        <div className="modal-icon-wrap">
+                            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#4338ca" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="16" /><line x1="8" y1="12" x2="16" y2="12" /></svg>
+                        </div>
+                        <h3 className="modal-title">Ajouter une Fusion</h3>
+                        <p className="modal-subtitle">Choisissez le type d'ajout</p>
+                        {!addFusionMode && (
+                            <div style={{ display: 'flex', gap: '0.8rem', marginTop: '1rem' }}>
+                                <button type="button" onClick={() => setAddFusionMode('existing')}
+                                    style={{ flex: 1, padding: '1rem', border: '2px solid #e0e7ff', borderRadius: '10px', background: '#f8f9ff', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem', transition: 'all 0.2s' }}
+                                    onMouseOver={(e) => { e.currentTarget.style.borderColor = '#4338ca'; e.currentTarget.style.background = '#eef2ff'; }}
+                                    onMouseOut={(e) => { e.currentTarget.style.borderColor = '#e0e7ff'; e.currentTarget.style.background = '#f8f9ff'; }}>
+                                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#4338ca" strokeWidth="2"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                                    <span style={{ fontWeight: 600, color: '#4338ca', fontSize: '0.9rem' }}>Fusion Existante</span>
+                                    <span style={{ fontSize: '0.75rem', color: '#6b7280', textAlign: 'center' }}>Lier une fusion déjà dans la base</span>
+                                </button>
+                                <button type="button" onClick={() => setAddFusionMode('new')}
+                                    style={{ flex: 1, padding: '1rem', border: '2px solid #d1fae5', borderRadius: '10px', background: '#f0fdf4', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem', transition: 'all 0.2s' }}
+                                    onMouseOver={(e) => { e.currentTarget.style.borderColor = '#10b981'; e.currentTarget.style.background = '#ecfdf5'; }}
+                                    onMouseOut={(e) => { e.currentTarget.style.borderColor = '#d1fae5'; e.currentTarget.style.background = '#f0fdf4'; }}>
+                                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#10b981" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                                    <span style={{ fontWeight: 600, color: '#065f46', fontSize: '0.9rem' }}>Nouvelle Fusion</span>
+                                    <span style={{ fontSize: '0.75rem', color: '#6b7280', textAlign: 'center' }}>Créer une toute nouvelle fusion</span>
+                                </button>
+                            </div>
+                        )}
+                        {addFusionMode === 'existing' && (
+                            <div style={{ marginTop: '1rem' }}>
+                                <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>Sélectionner une fusion non liée</label>
+                                <select className="modal-select" value={addFusionExistingId} onChange={(e) => setAddFusionExistingId(e.target.value)}>
+                                    <option value="">— Choisir une fusion —</option>
+                                    {unlinked_fusions.filter(f => !data.fusions_existing_ids.includes(f.ID_fusion)).map(f => (
+                                        <option key={f.ID_fusion} value={f.ID_fusion}>{f.num_serie_fusion} (v{f.version})</option>
+                                    ))}
+                                </select>
+                                <div className="modal-actions" style={{ marginTop: '1rem' }}>
+                                    <button type="button" className="modal-btn-cancel" onClick={() => setAddFusionMode(null)}>← Retour</button>
+                                    <button type="button" onClick={confirmAddExistingFusion} disabled={!addFusionExistingId}
+                                        style={{ padding: '0.5rem 1.2rem', borderRadius: '8px', border: 'none', background: addFusionExistingId ? '#4338ca' : '#c7d2fe', color: 'white', fontWeight: 600, cursor: addFusionExistingId ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12" /></svg>
+                                        Ajouter
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                        {addFusionMode === 'new' && (
+                            <div style={{ marginTop: '1rem' }}>
+                                <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>N° Série de la nouvelle fusion</label>
+                                <input className="create-input" style={{ width: '100%', padding: '0.6rem 1rem', borderRadius: '8px', border: '1px solid #d1d5db', marginBottom: '0.6rem' }} type="text" placeholder="Ex: FUS-2024-001" value={addFusionNewSerial} onChange={(e) => setAddFusionNewSerial(e.target.value)} autoFocus />
+                                <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>Version</label>
+                                <input className="create-input" style={{ width: '100%', padding: '0.6rem 1rem', borderRadius: '8px', border: '1px solid #d1d5db' }} type="text" placeholder="Ex: v2.1" value={addFusionNewVersion} onChange={(e) => setAddFusionNewVersion(e.target.value)} />
+                                <div className="modal-actions" style={{ marginTop: '1rem' }}>
+                                    <button type="button" className="modal-btn-cancel" onClick={() => setAddFusionMode(null)}>← Retour</button>
+                                    <button type="button" onClick={confirmAddNewFusion} disabled={!addFusionNewSerial.trim()}
+                                        style={{ padding: '0.5rem 1.2rem', borderRadius: '8px', border: 'none', background: addFusionNewSerial.trim() ? '#10b981' : '#a7f3d0', color: 'white', fontWeight: 600, cursor: addFusionNewSerial.trim() ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12" /></svg>
+                                        Créer & Ajouter
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                        {!addFusionMode && (
+                            <div style={{ marginTop: '1rem', textAlign: 'center' }}>
+                                <button type="button" className="modal-btn-cancel" onClick={() => setShowAddFusionModal(false)}>Annuler</button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {/* Add Onduleur Modal */}
+            {showAddOnduleurModal && (
+                <div className="modal-overlay" onClick={() => setShowAddOnduleurModal(false)}>
+                    <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '480px' }}>
+                        <div className="modal-icon-wrap">
+                            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#4338ca" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="16" /><line x1="8" y1="12" x2="16" y2="12" /></svg>
+                        </div>
+                        <h3 className="modal-title">Ajouter un Onduleur</h3>
+                        <p className="modal-subtitle">Choisissez le type d'ajout</p>
+                        {!addOnduleurMode && (
+                            <div style={{ display: 'flex', gap: '0.8rem', marginTop: '1rem' }}>
+                                <button type="button" onClick={() => setAddOnduleurMode('existing')}
+                                    style={{ flex: 1, padding: '1rem', border: '2px solid #e0e7ff', borderRadius: '10px', background: '#f8f9ff', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem', transition: 'all 0.2s' }}
+                                    onMouseOver={(e) => { e.currentTarget.style.borderColor = '#4338ca'; e.currentTarget.style.background = '#eef2ff'; }}
+                                    onMouseOut={(e) => { e.currentTarget.style.borderColor = '#e0e7ff'; e.currentTarget.style.background = '#f8f9ff'; }}>
+                                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#4338ca" strokeWidth="2"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                                    <span style={{ fontWeight: 600, color: '#4338ca', fontSize: '0.9rem' }}>Onduleur Existant</span>
+                                    <span style={{ fontSize: '0.75rem', color: '#6b7280', textAlign: 'center' }}>Lier un onduleur déjà dans la base</span>
+                                </button>
+                                <button type="button" onClick={() => setAddOnduleurMode('new')}
+                                    style={{ flex: 1, padding: '1rem', border: '2px solid #d1fae5', borderRadius: '10px', background: '#f0fdf4', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem', transition: 'all 0.2s' }}
+                                    onMouseOver={(e) => { e.currentTarget.style.borderColor = '#10b981'; e.currentTarget.style.background = '#ecfdf5'; }}
+                                    onMouseOut={(e) => { e.currentTarget.style.borderColor = '#d1fae5'; e.currentTarget.style.background = '#f0fdf4'; }}>
+                                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#10b981" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                                    <span style={{ fontWeight: 600, color: '#065f46', fontSize: '0.9rem' }}>Nouvel Onduleur</span>
+                                    <span style={{ fontSize: '0.75rem', color: '#6b7280', textAlign: 'center' }}>Créer un tout nouvel onduleur</span>
+                                </button>
+                            </div>
+                        )}
+                        {addOnduleurMode === 'existing' && (
+                            <div style={{ marginTop: '1rem' }}>
+                                <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>Sélectionner un onduleur non lié</label>
+                                <select className="modal-select" value={addOnduleurExistingId} onChange={(e) => setAddOnduleurExistingId(e.target.value)}>
+                                    <option value="">— Choisir un onduleur —</option>
+                                    {unlinked_onduleurs.filter(o => !data.onduleurs_existing_ids.includes(o.id_onduleur)).map(o => (
+                                        <option key={o.id_onduleur} value={o.id_onduleur}>{o.num_serie}</option>
+                                    ))}
+                                </select>
+                                <div className="modal-actions" style={{ marginTop: '1rem' }}>
+                                    <button type="button" className="modal-btn-cancel" onClick={() => setAddOnduleurMode(null)}>← Retour</button>
+                                    <button type="button" onClick={confirmAddExistingOnduleur} disabled={!addOnduleurExistingId}
+                                        style={{ padding: '0.5rem 1.2rem', borderRadius: '8px', border: 'none', background: addOnduleurExistingId ? '#4338ca' : '#c7d2fe', color: 'white', fontWeight: 600, cursor: addOnduleurExistingId ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12" /></svg>
+                                        Ajouter
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                        {addOnduleurMode === 'new' && (
+                            <div style={{ marginTop: '1rem' }}>
+                                <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>N° Série du nouvel onduleur</label>
+                                <input className="create-input" style={{ width: '100%', padding: '0.6rem 1rem', borderRadius: '8px', border: '1px solid #d1d5db' }} type="text" placeholder="Ex: OND-2024-001" value={addOnduleurNewSerial} onChange={(e) => setAddOnduleurNewSerial(e.target.value)} autoFocus />
+                                <div className="modal-actions" style={{ marginTop: '1rem' }}>
+                                    <button type="button" className="modal-btn-cancel" onClick={() => setAddOnduleurMode(null)}>← Retour</button>
+                                    <button type="button" onClick={confirmAddNewOnduleur} disabled={!addOnduleurNewSerial.trim()}
+                                        style={{ padding: '0.5rem 1.2rem', borderRadius: '8px', border: 'none', background: addOnduleurNewSerial.trim() ? '#10b981' : '#a7f3d0', color: 'white', fontWeight: 600, cursor: addOnduleurNewSerial.trim() ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12" /></svg>
+                                        Créer & Ajouter
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                        {!addOnduleurMode && (
+                            <div style={{ marginTop: '1rem', textAlign: 'center' }}>
+                                <button type="button" className="modal-btn-cancel" onClick={() => setShowAddOnduleurModal(false)}>Annuler</button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {/* Add SIM Modal */}
+            {showAddSimModal && (
+                <div className="modal-overlay" onClick={() => setShowAddSimModal(false)}>
+                    <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '480px' }}>
+                        <div className="modal-icon-wrap">
+                            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#4338ca" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="16" /><line x1="8" y1="12" x2="16" y2="12" /></svg>
+                        </div>
+                        <h3 className="modal-title">Ajouter une SIM</h3>
+                        <p className="modal-subtitle">Choisissez le type d'ajout</p>
+                        {!addSimMode && (
+                            <div style={{ display: 'flex', gap: '0.8rem', marginTop: '1rem' }}>
+                                <button type="button" onClick={() => setAddSimMode('existing')}
+                                    style={{ flex: 1, padding: '1rem', border: '2px solid #e0e7ff', borderRadius: '10px', background: '#f8f9ff', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem', transition: 'all 0.2s' }}
+                                    onMouseOver={(e) => { e.currentTarget.style.borderColor = '#4338ca'; e.currentTarget.style.background = '#eef2ff'; }}
+                                    onMouseOut={(e) => { e.currentTarget.style.borderColor = '#e0e7ff'; e.currentTarget.style.background = '#f8f9ff'; }}>
+                                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#4338ca" strokeWidth="2"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                                    <span style={{ fontWeight: 600, color: '#4338ca', fontSize: '0.9rem' }}>SIM Existante</span>
+                                    <span style={{ fontSize: '0.75rem', color: '#6b7280', textAlign: 'center' }}>Lier une SIM déjà dans la base</span>
+                                </button>
+                                <button type="button" onClick={() => setAddSimMode('new')}
+                                    style={{ flex: 1, padding: '1rem', border: '2px solid #d1fae5', borderRadius: '10px', background: '#f0fdf4', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem', transition: 'all 0.2s' }}
+                                    onMouseOver={(e) => { e.currentTarget.style.borderColor = '#10b981'; e.currentTarget.style.background = '#ecfdf5'; }}
+                                    onMouseOut={(e) => { e.currentTarget.style.borderColor = '#d1fae5'; e.currentTarget.style.background = '#f0fdf4'; }}>
+                                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#10b981" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                                    <span style={{ fontWeight: 600, color: '#065f46', fontSize: '0.9rem' }}>Nouvelle SIM</span>
+                                    <span style={{ fontSize: '0.75rem', color: '#6b7280', textAlign: 'center' }}>Créer une toute nouvelle SIM</span>
+                                </button>
+                            </div>
+                        )}
+                        {addSimMode === 'existing' && (
+                            <div style={{ marginTop: '1rem' }}>
+                                <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>Sélectionner une SIM non liée</label>
+                                <select className="modal-select" value={addSimExistingId} onChange={(e) => setAddSimExistingId(e.target.value)}>
+                                    <option value="">— Choisir une SIM —</option>
+                                    {unlinked_sims.filter(s => !data.sims_existing_ids.includes(s.num_appel)).map(s => (
+                                        <option key={s.num_appel} value={s.num_appel}>{s.operator} — {s.num_appel} ({s.sim_serie})</option>
+                                    ))}
+                                </select>
+                                <div className="modal-actions" style={{ marginTop: '1rem' }}>
+                                    <button type="button" className="modal-btn-cancel" onClick={() => setAddSimMode(null)}>← Retour</button>
+                                    <button type="button" onClick={confirmAddExistingSim} disabled={!addSimExistingId}
+                                        style={{ padding: '0.5rem 1.2rem', borderRadius: '8px', border: 'none', background: addSimExistingId ? '#4338ca' : '#c7d2fe', color: 'white', fontWeight: 600, cursor: addSimExistingId ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12" /></svg>
+                                        Ajouter
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                        {addSimMode === 'new' && (
+                            <div style={{ marginTop: '1rem' }}>
+                                <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>Opérateur</label>
+                                <select className="dash-select" value={addSimNewOperator} onChange={(e) => setAddSimNewOperator(e.target.value)} style={{ marginBottom: '0.6rem' }}>
+                                    <option value="IAM">IAM</option>
+                                    <option value="ORANGE">ORANGE</option>
+                                    <option value="INWI">INWI</option>
+                                </select>
+                                <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>N° d'appel</label>
+                                <input className="create-input" style={{ width: '100%', padding: '0.6rem 1rem', borderRadius: '8px', border: '1px solid #d1d5db', marginBottom: '0.6rem' }} type="text" placeholder="N° d'appel" value={addSimNewAppel} onChange={(e) => setAddSimNewAppel(e.target.value)} autoFocus />
+                                <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>N° de série SIM</label>
+                                <input className="create-input" style={{ width: '100%', padding: '0.6rem 1rem', borderRadius: '8px', border: '1px solid #d1d5db' }} type="text" placeholder="N° de série SIM" value={addSimNewSerie} onChange={(e) => setAddSimNewSerie(e.target.value)} />
+                                <div className="modal-actions" style={{ marginTop: '1rem' }}>
+                                    <button type="button" className="modal-btn-cancel" onClick={() => setAddSimMode(null)}>← Retour</button>
+                                    <button type="button" onClick={confirmAddNewSim} disabled={!addSimNewAppel.trim() || !addSimNewSerie.trim()}
+                                        style={{ padding: '0.5rem 1.2rem', borderRadius: '8px', border: 'none', background: (addSimNewAppel.trim() && addSimNewSerie.trim()) ? '#10b981' : '#a7f3d0', color: 'white', fontWeight: 600, cursor: (addSimNewAppel.trim() && addSimNewSerie.trim()) ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12" /></svg>
+                                        Créer & Ajouter
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                        {!addSimMode && (
+                            <div style={{ marginTop: '1rem', textAlign: 'center' }}>
+                                <button type="button" className="modal-btn-cancel" onClick={() => setShowAddSimModal(false)}>Annuler</button>
+                            </div>
+                        )}
                     </div>
                 </div>
             )}
@@ -240,44 +926,88 @@ export default function Edit({ station, all_socles = [] }) {
                         </select>
                     </div>
 
-                    {/* Fusion Toggle */}
-                    <div className="dash-card">
-                        <div className="dash-card-header"><h3>Fusion installée</h3></div>
-                        <button className={`toggle-btn ${data.fusion_installe === 'Oui' ? 'toggle-on' : 'toggle-off'}`} onClick={() => handleToggle('fusion_installe', 'Oui', '')} type="button">
-                            <div className="toggle-track"><div className="toggle-thumb"></div></div>
-                            <span className="toggle-text">{data.fusion_installe === 'Oui' ? 'Installée' : 'Non installée'}</span>
-                        </button>
-                    </div>
-
-                    {data.fusion_installe === 'Oui' && (
-                        <>
-                            <div className="dash-card">
-                                <div className="dash-card-header"><h3>Numéro de Série (Fusion)</h3></div>
-                                <input className="create-input" type="text" value={data.num_serie_fusion} onChange={(e) => setData('num_serie_fusion', e.target.value)} placeholder="N° Série Fusion" />
-                                {errors.num_serie_fusion && <span className="field-error">{errors.num_serie_fusion}</span>}
-                            </div>
-                            <div className="dash-card">
-                                <div className="dash-card-header"><h3>Version (Fusion)</h3></div>
-                                <input className="create-input" type="text" value={data.version} onChange={(e) => setData('version', e.target.value)} placeholder="Version" />
-                            </div>
-                        </>
-                    )}
-
-                    {/* Onduleur Toggle */}
-                    <div className="dash-card">
-                        <div className="dash-card-header"><h3>Onduleur installé</h3></div>
-                        <button className={`toggle-btn ${data.onduleur_installe === 'Oui' ? 'toggle-on' : 'toggle-off'}`} onClick={() => handleToggle('onduleur_installe', 'Oui', '')} type="button">
-                            <div className="toggle-track"><div className="toggle-thumb"></div></div>
-                            <span className="toggle-text">{data.onduleur_installe === 'Oui' ? 'Installé' : 'Non installé'}</span>
-                        </button>
-                    </div>
-
-                    {data.onduleur_installe === 'Oui' && (
-                        <div className="dash-card">
-                            <div className="dash-card-header"><h3>Numéro de Série (Onduleur)</h3></div>
-                            <input className="create-input" type="text" value={data.onduleur_num_serie} onChange={(e) => setData('onduleur_num_serie', e.target.value)} placeholder="N° Série Onduleur" />
+                    {/* Fusion Toggle + Add */}
+                    <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
+                        <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <h3>Fusion ({(station.fusions || []).length + data.fusions_existing_ids.length})</h3>
+                            <button type="button" className="tpe-btn-add" onClick={openAddFusionModal}>
+                                + Ajouter
+                            </button>
                         </div>
-                    )}
+                        {(station.fusions || []).length > 0 && (
+                            <div className="tpe-cards-grid">
+                                {(station.fusions || []).map((f) => (
+                                    <div key={`fusion-${f.ID_fusion}`} className="tpe-card">
+                                        <span className="tpe-card-badge" style={{ background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a' }}>Fusion</span>
+                                        <span className="tpe-card-serial">{f.num_serie_fusion}</span>
+                                        <span style={{ fontSize: '0.75rem', color: '#6b7280' }}>v{f.version}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                        {data.fusions_existing_ids.length > 0 && (
+                            <div className="tpe-new-section">
+                                <h4 className="tpe-new-title">Fusions en attente d'ajout</h4>
+                                <div className="tpe-new-grid">
+                                    {data.fusions_existing_ids.map((id) => {
+                                        const f = unlinked_fusions.find(x => x.ID_fusion === id);
+                                        return (
+                                            <div key={`pending-fusion-${id}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
+                                                <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                                    <span className="tpe-card-badge" style={{ background: '#dbeafe', color: '#1d4ed8', border: '1px solid #bfdbfe', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Existant</span>
+                                                    <span style={{ fontWeight: 500 }}>{f ? `${f.num_serie_fusion} (v${f.version})` : `ID: ${id}`}</span>
+                                                </div>
+                                                <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingFusion(id)} title="Retirer">
+                                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                                </button>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Onduleur Toggle + Add */}
+                    <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
+                        <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <h3>Onduleur ({(station.onduleurs || []).length + data.onduleurs_existing_ids.length})</h3>
+                            <button type="button" className="tpe-btn-add" onClick={openAddOnduleurModal}>
+                                + Ajouter
+                            </button>
+                        </div>
+                        {(station.onduleurs || []).length > 0 && (
+                            <div className="tpe-cards-grid">
+                                {(station.onduleurs || []).map((o) => (
+                                    <div key={`onduleur-${o.id_onduleur}`} className="tpe-card">
+                                        <span className="tpe-card-badge" style={{ background: '#fce7f3', color: '#9d174d', border: '1px solid #fbcfe8' }}>Onduleur</span>
+                                        <span className="tpe-card-serial">{o.num_serie}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                        {data.onduleurs_existing_ids.length > 0 && (
+                            <div className="tpe-new-section">
+                                <h4 className="tpe-new-title">Onduleurs en attente d'ajout</h4>
+                                <div className="tpe-new-grid">
+                                    {data.onduleurs_existing_ids.map((id) => {
+                                        const o = unlinked_onduleurs.find(x => x.id_onduleur === id);
+                                        return (
+                                            <div key={`pending-onduleur-${id}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
+                                                <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                                    <span className="tpe-card-badge" style={{ background: '#dbeafe', color: '#1d4ed8', border: '1px solid #bfdbfe', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Existant</span>
+                                                    <span style={{ fontWeight: 500 }}>{o ? o.num_serie : `ID: ${id}`}</span>
+                                                </div>
+                                                <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingOnduleur(id)} title="Retirer">
+                                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                                </button>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
+                    </div>
 
                     {/* Telejaugeage Toggle */}
                     <div className="dash-card">
@@ -309,7 +1039,7 @@ export default function Edit({ station, all_socles = [] }) {
                     {/* ── TPE Android ── */}
                     <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
                         <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <h3>TPE Android ({androidTpes.filter(t => !data.tpes_to_delete.includes(t.ID)).length})</h3>
+                            <h3>TPE Android ({androidTpes.filter(t => !data.tpes_to_delete.includes(t.ID)).length + data.tpes_existing_ids.filter(id => { const t = unlinked_tpes.find(x => x.ID === id); return t && t.type_TPE === 'Android'; }).length + data.tpe_android_serials.length})</h3>
                             <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
                                 {androidTpes.filter(t => !data.tpes_to_delete.includes(t.ID)).length > 0 && (
                                     <button type="button" className="tpe-btn-delete" onClick={() => openDeleteTpeModal('Android')}>
@@ -317,8 +1047,8 @@ export default function Edit({ station, all_socles = [] }) {
                                         Supprimer un TPE
                                     </button>
                                 )}
-                                <button type="button" className="tpe-btn-add" onClick={() => handleAddTpe('tpe_android_serials')}>
-                                    + Ajouter un TPE
+                                <button type="button" className="tpe-btn-add" onClick={() => openAddTpeModal('Android')}>
+                                    + Ajouter
                                 </button>
                             </div>
                         </div>
@@ -338,24 +1068,33 @@ export default function Edit({ station, all_socles = [] }) {
                             </div>
                         )}
 
-                        {data.tpe_android_serials.length > 0 && (
+                        {/* Pending TPE additions */}
+                        {(data.tpes_existing_ids.filter(id => { const t = unlinked_tpes.find(x => x.ID === id); return t && t.type_TPE === 'Android'; }).length > 0 || data.tpe_android_serials.length > 0) && (
                             <div className="tpe-new-section">
-                                <h4 className="tpe-new-title">Nouveaux TPE Android à ajouter</h4>
+                                <h4 className="tpe-new-title">TPE Android en attente d'ajout</h4>
                                 <div className="tpe-new-grid">
+                                    {data.tpes_existing_ids.filter(id => { const t = unlinked_tpes.find(x => x.ID === id); return t && t.type_TPE === 'Android'; }).map((id) => {
+                                        const tpe = unlinked_tpes.find(x => x.ID === id);
+                                        return (
+                                            <div key={`pending-tpe-${id}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
+                                                <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                                    <span className="tpe-card-badge" style={{ background: '#dbeafe', color: '#1d4ed8', border: '1px solid #bfdbfe', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Existant</span>
+                                                    <span style={{ fontWeight: 500 }}>{tpe ? tpe.num_serie : `ID: ${id}`}</span>
+                                                </div>
+                                                <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingTpe(id)} title="Retirer">
+                                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                                </button>
+                                            </div>
+                                        );
+                                    })}
                                     {data.tpe_android_serials.map((serial, index) => (
-                                        <div key={`new-android-${index}`} className="tpe-new-row">
-                                            <input
-                                                className="create-input"
-                                                style={{ flex: 1, padding: '0.6rem 1rem', borderRadius: '6px' }}
-                                                type="text"
-                                                placeholder="N° Série Nouveau TPE"
-                                                value={serial}
-                                                onChange={(e) => handleSerialChange('tpe_android_serials', index, e.target.value)}
-                                            />
-                                            <button type="button" className="tpe-remove-btn" onClick={() => handleRemoveTpe('tpe_android_serials', index)}>
-                                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                    <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
-                                                </svg>
+                                        <div key={`pending-new-android-${index}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
+                                            <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                                <span className="tpe-card-badge" style={{ background: '#d1fae5', color: '#065f46', border: '1px solid #a7f3d0', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Nouveau</span>
+                                                <span style={{ fontWeight: 500 }}>{serial}</span>
+                                            </div>
+                                            <button type="button" className="tpe-remove-btn" onClick={() => handleRemoveTpe('tpe_android_serials', index)} title="Retirer">
+                                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                                             </button>
                                         </div>
                                     ))}
@@ -367,7 +1106,7 @@ export default function Edit({ station, all_socles = [] }) {
                     {/* ── TPE Veriphone ── */}
                     <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
                         <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <h3>TPE Veriphone ({veriphoneTpes.filter(t => !data.tpes_to_delete.includes(t.ID)).length})</h3>
+                            <h3>TPE Veriphone ({veriphoneTpes.filter(t => !data.tpes_to_delete.includes(t.ID)).length + data.tpes_existing_ids.filter(id => { const t = unlinked_tpes.find(x => x.ID === id); return t && t.type_TPE === 'Veriphone'; }).length + data.tpe_veriphone_serials.length})</h3>
                             <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
                                 {veriphoneTpes.filter(t => !data.tpes_to_delete.includes(t.ID)).length > 0 && (
                                     <button type="button" className="tpe-btn-delete" onClick={() => openDeleteTpeModal('Veriphone')}>
@@ -375,8 +1114,8 @@ export default function Edit({ station, all_socles = [] }) {
                                         Supprimer un TPE
                                     </button>
                                 )}
-                                <button type="button" className="tpe-btn-add" onClick={() => handleAddTpe('tpe_veriphone_serials')}>
-                                    + Ajouter un TPE
+                                <button type="button" className="tpe-btn-add" onClick={() => openAddTpeModal('Veriphone')}>
+                                    + Ajouter
                                 </button>
                             </div>
                         </div>
@@ -396,21 +1135,101 @@ export default function Edit({ station, all_socles = [] }) {
                             </div>
                         )}
 
-                        {data.tpe_veriphone_serials.length > 0 && (
+                        {/* Pending TPE Veriphone additions */}
+                        {(data.tpes_existing_ids.filter(id => { const t = unlinked_tpes.find(x => x.ID === id); return t && t.type_TPE === 'Veriphone'; }).length > 0 || data.tpe_veriphone_serials.length > 0) && (
                             <div className="tpe-new-section">
-                                <h4 className="tpe-new-title">Nouveaux TPE Veriphone à ajouter</h4>
+                                <h4 className="tpe-new-title">TPE Veriphone en attente d'ajout</h4>
                                 <div className="tpe-new-grid">
+                                    {data.tpes_existing_ids.filter(id => { const t = unlinked_tpes.find(x => x.ID === id); return t && t.type_TPE === 'Veriphone'; }).map((id) => {
+                                        const tpe = unlinked_tpes.find(x => x.ID === id);
+                                        return (
+                                            <div key={`pending-tpe-v-${id}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
+                                                <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                                    <span className="tpe-card-badge" style={{ background: '#dbeafe', color: '#1d4ed8', border: '1px solid #bfdbfe', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Existant</span>
+                                                    <span style={{ fontWeight: 500 }}>{tpe ? tpe.num_serie : `ID: ${id}`}</span>
+                                                </div>
+                                                <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingTpe(id)} title="Retirer">
+                                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                                </button>
+                                            </div>
+                                        );
+                                    })}
                                     {data.tpe_veriphone_serials.map((serial, index) => (
-                                        <div key={`new-veri-${index}`} className="tpe-new-row">
-                                            <input
-                                                className="create-input"
-                                                style={{ flex: 1, padding: '0.6rem 1rem', borderRadius: '6px' }}
-                                                type="text"
-                                                placeholder="N° Série Nouveau TPE"
-                                                value={serial}
-                                                onChange={(e) => handleSerialChange('tpe_veriphone_serials', index, e.target.value)}
-                                            />
-                                            <button type="button" className="tpe-remove-btn" onClick={() => handleRemoveTpe('tpe_veriphone_serials', index)}>
+                                        <div key={`pending-new-veri-${index}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
+                                            <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                                <span className="tpe-card-badge" style={{ background: '#d1fae5', color: '#065f46', border: '1px solid #a7f3d0', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Nouveau</span>
+                                                <span style={{ fontWeight: 500 }}>{serial}</span>
+                                            </div>
+                                            <button type="button" className="tpe-remove-btn" onClick={() => handleRemoveTpe('tpe_veriphone_serials', index)} title="Retirer">
+                                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* ── STATION SOCLE ── */}
+                    <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
+                        <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <h3>Socles ({allSocles.filter(s => !data.socles_to_delete.includes(s.id)).length + data.socles_existing_ids.length + data.socles_series.length})</h3>
+                            <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+                                {allSocles.filter(s => !data.socles_to_delete.includes(s.id)).length > 0 && (
+                                    <button type="button" className="tpe-btn-delete" onClick={openDeleteSocleModal}>
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                                        Supprimer un Socle
+                                    </button>
+                                )}
+                                <button type="button" className="tpe-btn-add" onClick={openAddSocleModal}>
+                                    + Ajouter
+                                </button>
+                            </div>
+                        </div>
+
+                        {allSocles.length > 0 && (
+                            <div className="tpe-cards-grid">
+                                {allSocles.map((socle) => {
+                                    const isMarked = data.socles_to_delete.includes(socle.id);
+                                    return (
+                                        <div key={`socle-${socle.id}`} className={`tpe-card ${isMarked ? 'tpe-card-deleted' : ''}`}>
+                                            <span className="tpe-card-badge" style={{ background: '#e0e7ff', color: '#4338ca', border: '1px solid #c7d2fe' }}>Socle</span>
+                                            <span className="tpe-card-serial">{socle.socle_serie}</span>
+                                            {isMarked && <span className="tpe-card-tag-deleted">Marqué pour suppression</span>}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+
+                        {/* Pending socles to add (existing + new) */}
+                        {(data.socles_existing_ids.length > 0 || data.socles_series.length > 0) && (
+                            <div className="tpe-new-section">
+                                <h4 className="tpe-new-title">Socles en attente d'ajout (sera enregistré après soumission)</h4>
+                                <div className="tpe-new-grid">
+                                    {data.socles_existing_ids.map((id) => {
+                                        const socle = unlinked_socles.find(s => s.id === id);
+                                        return (
+                                            <div key={`pending-existing-${id}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
+                                                <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                                    <span className="tpe-card-badge" style={{ background: '#dbeafe', color: '#1d4ed8', border: '1px solid #bfdbfe', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Existant</span>
+                                                    <span style={{ fontWeight: 500 }}>{socle ? socle.socle_serie : `ID: ${id}`}</span>
+                                                </div>
+                                                <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingExisting(id)} title="Retirer">
+                                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                        <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        );
+                                    })}
+                                    {data.socles_series.map((serial, index) => (
+                                        <div key={`pending-new-${index}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
+                                            <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                                <span className="tpe-card-badge" style={{ background: '#d1fae5', color: '#065f46', border: '1px solid #a7f3d0', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Nouveau</span>
+                                                <span style={{ fontWeight: 500 }}>{serial}</span>
+                                            </div>
+                                            <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingNew(index)} title="Retirer">
                                                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                                     <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
                                                 </svg>
@@ -422,31 +1241,12 @@ export default function Edit({ station, all_socles = [] }) {
                         )}
                     </div>
 
-                    {/* STATION SOCLE (Task 1 — label renamed) */}
-                    <div className="dash-card">
-                        <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <h3>STATION SOCLE — Numéro de Série</h3>
-                        </div>
-                        <input
-                            className="create-input"
-                            style={{ flex: 1, padding: '0.6rem 1rem', borderRadius: '6px' }}
-                            type="text"
-                            value={data.socle_serie}
-                            onChange={(e) => setData('socle_serie', e.target.value)}
-                            placeholder="Entrez le N° de Série du Socle pour l'ajouter/modifier"
-                        />
-                        <p style={{ marginTop: '0.5rem', fontSize: '0.8rem', color: '#64748b' }}>
-                            Laissez ce champ vide ou remplacez-le pour modifier le socle de la station.
-                        </p>
-                    </div>
-
                     {/* Sims */}
                     <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
                         <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <h3>Cartes SIM</h3>
-                            <button type="button" onClick={handleAddSim}
-                                style={{ background: '#f8f9fc', border: '1px solid #e2e8f0', padding: '0.4rem 0.8rem', borderRadius: '6px', fontSize: '0.85rem', fontWeight: '500', color: '#0A1E3D', cursor: 'pointer' }}>
-                                + Ajouter une SIM
+                            <h3>Cartes SIM ({data.sims.length + data.sims_existing_ids.length})</h3>
+                            <button type="button" className="tpe-btn-add" onClick={openAddSimModal}>
+                                + Ajouter
                             </button>
                         </div>
                         {data.sims.length === 0 ? (
@@ -479,18 +1279,45 @@ export default function Edit({ station, all_socles = [] }) {
                                 ))}
                             </div>
                         )}
+                        {/* Pending existing SIMs */}
+                        {data.sims_existing_ids.length > 0 && (
+                            <div className="tpe-new-section">
+                                <h4 className="tpe-new-title">SIMs existantes en attente d'ajout</h4>
+                                <div className="tpe-new-grid">
+                                    {data.sims_existing_ids.map((id) => {
+                                        const sim = unlinked_sims.find(s => s.num_appel === id);
+                                        return (
+                                            <div key={`pending-sim-${id}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
+                                                <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                                    <span className="tpe-card-badge" style={{ background: '#dbeafe', color: '#1d4ed8', border: '1px solid #bfdbfe', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Existant</span>
+                                                    <span style={{ fontWeight: 500 }}>{sim ? `${sim.operator} — ${sim.num_appel}` : id}</span>
+                                                </div>
+                                                <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingSim(id)} title="Retirer">
+                                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                                </button>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
                     </div>
 
                 </div>
 
                 {/* Deletion summary warning */}
-                {data.tpes_to_delete.length > 0 && (
+                {(data.tpes_to_delete.length > 0 || data.socles_to_delete.length > 0) && (
                     <div style={{ margin: '1rem 0', padding: '1rem 1.5rem', background: '#fff5f5', border: '2px solid #fca5a5', borderRadius: '10px', display: 'flex', alignItems: 'center', gap: '1rem' }}>
                         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ef4444" strokeWidth="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
                         <div>
-                            <strong style={{ color: '#ef4444' }}>{data.tpes_to_delete.length} TPE(s) seront supprimés</strong>
+                            <strong style={{ color: '#ef4444' }}>
+                                {data.tpes_to_delete.length > 0 ? `${data.tpes_to_delete.length} TPE(s)` : ''}
+                                {data.tpes_to_delete.length > 0 && data.socles_to_delete.length > 0 ? ' et ' : ''}
+                                {data.socles_to_delete.length > 0 ? `${data.socles_to_delete.length} Socle(s)` : ''}
+                                {' seront supprimés'}
+                            </strong>
                             <p style={{ margin: '0.2rem 0 0', color: '#b91c1c', fontSize: '0.85rem' }}>
-                                Ces TPEs seront retirés de la station lors de la sauvegarde.
+                                Ces éléments seront retirés de la station lors de la sauvegarde.
                             </p>
                         </div>
                     </div>
