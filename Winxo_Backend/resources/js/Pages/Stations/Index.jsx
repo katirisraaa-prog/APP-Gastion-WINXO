@@ -31,21 +31,27 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
     const [veriphoneMin, setVeriphoneMin] = useState(filters?.veriphone_min || '');
     const [sntlFilter, setSntlFilter] = useState(filters?.sntl_filter || 'all');
 
-    const [visibleColumns, setVisibleColumns] = useState({
+    const allColumns = {
         code_sap: true,
         nom_station: true,
         type_station: true,
         statut_de_la_station: true,
         fusion_installe: true,
+        peplink: true,
+        fibre_optique: true,
         telejaugeage_installe: true,
         fidelite: true,
         tpe_total: true,
         nombre_de_tpe_android: true,
         nombre_de_tpe_veriphone: false,
         SNTL: true,
-        sims: true
-    });
+        sims: true,
+        onduleur: true,
+        socle: true,
+    };
+    const [visibleColumns, setVisibleColumns] = useState(allColumns);
     const [showColumnMenu, setShowColumnMenu] = useState(false);
+    const [activePreset, setActivePreset] = useState(null);
 
     const columnLabels = {
         code_sap: 'Code SAP',
@@ -53,13 +59,42 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
         type_station: 'Type',
         statut_de_la_station: 'Statut',
         fusion_installe: 'Fusion',
+        peplink: 'Peplink',
+        fibre_optique: 'Fibre Optique',
         telejaugeage_installe: 'Téléjaugeage',
         fidelite: 'Fidélité',
         tpe_total: 'TPE Total',
         nombre_de_tpe_android: 'Android',
         nombre_de_tpe_veriphone: 'Veriphone',
         SNTL: 'SNTL',
-        sims: 'SIMs'
+        sims: 'SIMs',
+        onduleur: 'Onduleur',
+        socle: 'Socle',
+    };
+
+    const presets = {
+        reseau: {
+            label: 'Réseau',
+            hide: ['fusion_installe', 'peplink', 'fibre_optique', 'sims', 'onduleur'],
+        },
+        all: {
+            label: 'Tout afficher',
+            hide: [],
+        },
+        tpe: {
+            label: 'TPE',
+            hide: ['tpe_total', 'nombre_de_tpe_android', 'nombre_de_tpe_veriphone', 'socle'],
+        },
+    };
+
+    const applyPreset = (key) => {
+        setActivePreset(key);
+        const preset = presets[key];
+        const newCols = {};
+        Object.keys(allColumns).forEach(col => {
+            newCols[col] = !preset.hide.includes(col);
+        });
+        setVisibleColumns(newCols);
     };
     const debouncedSearch = useDebounce(search, 300);
     const debouncedTpeMin = useDebounce(tpeMin, 400);
@@ -434,7 +469,29 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                         </select>
                     </div>
                     <span className="result-count">{stations.total} résultats</span>
-                    <div className="filter-group options-group" style={{ position: 'relative', marginLeft: 'auto', display: 'flex', gap: '10px' }}>
+                    <div className="filter-group options-group" style={{ position: 'relative', marginLeft: 'auto', display: 'flex', gap: '10px', alignItems: 'center' }}>
+                        {/* Toggle Presets */}
+                        <div style={{ display: 'flex', gap: '4px', background: '#f0f2f5', borderRadius: '8px', padding: '3px' }}>
+                            {Object.entries(presets).map(([key, preset]) => (
+                                <button
+                                    key={key}
+                                    onClick={() => applyPreset(key)}
+                                    style={{
+                                        padding: '0.35rem 0.7rem',
+                                        borderRadius: '6px',
+                                        border: 'none',
+                                        cursor: 'pointer',
+                                        fontSize: '0.82rem',
+                                        fontWeight: activePreset === key ? '600' : '400',
+                                        background: activePreset === key ? 'var(--blue)' : 'transparent',
+                                        color: activePreset === key ? 'white' : 'var(--text-muted)',
+                                        transition: 'all 0.2s ease',
+                                    }}
+                                >
+                                    {preset.label}
+                                </button>
+                            ))}
+                        </div>
                         <button onClick={() => setShowColumnMenu(!showColumnMenu)} className="filter-select" style={{ cursor: 'pointer', background: 'white', display: 'flex', alignItems: 'center', gap: '5px' }}>
                             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
                             Colonnes
@@ -444,7 +501,7 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                                 <div style={{ fontWeight: 'bold', borderBottom: '1px solid #eee', paddingBottom: '8px', marginBottom: '4px' }}>Afficher/Masquer</div>
                                 {Object.keys(visibleColumns).map(col => (
                                     <label key={col} style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', margin: 0 }}>
-                                        <input type="checkbox" checked={visibleColumns[col]} onChange={() => setVisibleColumns({ ...visibleColumns, [col]: !visibleColumns[col] })} style={{ accentColor: 'var(--blue)', width: '16px', height: '16px' }} />
+                                        <input type="checkbox" checked={visibleColumns[col]} onChange={() => { setVisibleColumns({ ...visibleColumns, [col]: !visibleColumns[col] }); setActivePreset(null); }} style={{ accentColor: 'var(--blue)', width: '16px', height: '16px' }} />
                                         {columnLabels[col]}
                                     </label>
                                 ))}
@@ -454,7 +511,7 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                 </div>
 
                 {/* ── Data Table ── */}
-                <div className="stations-table-wrap" style={{ position: 'relative', overflow: 'hidden', minHeight: '400px' }}>
+                <div className="stations-table-wrap" style={{ position: 'relative', overflowX: 'auto', minHeight: '400px' }}>
                     <table className="stations-table">
                         <thead>
                             <tr>
@@ -480,11 +537,15 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                                     SNTL {sortArrow('SNTL')}
                                 </th>}
                                 {visibleColumns.sims && <th className="col-sims">SIMs</th>}
+                                {visibleColumns.onduleur && <th>Onduleur</th>}
+                                {visibleColumns.socle && <th>Socle</th>}
+                                {visibleColumns.peplink && <th>Peplink</th>}
+                                {visibleColumns.fibre_optique && <th>Fibre Optique</th>}
                             </tr>
                         </thead>
                         <tbody >
                             {stationList.map((station) => (
-                                <tr key={station.numero} onClick={() => router.get(`/stations/${station.numero}`)}>
+                                <tr key={station.numero} onClick={() => router.get(`/stations/${station.numero}`)} style={{ cursor: 'pointer' }}>
                                     {visibleColumns.code_sap && <td className="table-code">{station.code_sap}</td>}
                                     {visibleColumns.nom_station && <td className="table-station-name">{station.nom_station}</td>}
                                     {visibleColumns.type_station && <td>
@@ -541,6 +602,42 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                                             title="Voir SIMs"
                                         >
                                             {station.sims?.length > 0 ? station.sims.map(s => s.num_appel).join(', ') : '✗'}
+                                        </button>
+                                    </td>}
+                                    {visibleColumns.onduleur && <td onClick={(e) => e.stopPropagation()}>
+                                        <button
+                                            onClick={() => router.get(`/onduleurs?station_id=${station.numero}`)}
+                                            className={`btn-table-action ${station.onduleurs?.length > 0 ? 'btn-table-action-green' : 'btn-table-action-muted'}`}
+                                            title="Voir Onduleurs"
+                                        >
+                                            {station.onduleurs?.length > 0 ? station.onduleurs.map(o => o.num_serie).join(', ') : '✗'}
+                                        </button>
+                                    </td>}
+                                    {visibleColumns.socle && <td onClick={(e) => e.stopPropagation()}>
+                                        <button
+                                            onClick={() => router.get(`/socles?station_id=${station.numero}`)}
+                                            className={`btn-table-action ${station.socles?.length > 0 ? 'btn-table-action-blue' : 'btn-table-action-muted'}`}
+                                            title="Voir Socles"
+                                        >
+                                            {station.socles?.length > 0 ? station.socles.map(s => s.socle_serie).join(', ') : '✗'}
+                                        </button>
+                                    </td>}
+                                    {visibleColumns.peplink && <td onClick={(e) => e.stopPropagation()}>
+                                        <button
+                                            onClick={() => router.get(`/stations/${station.numero}`)}
+                                            className={`btn-table-action ${station.peplinks?.length > 0 ? 'btn-table-action-green' : 'btn-table-action-muted'}`}
+                                            title="Voir Peplinks"
+                                        >
+                                            {station.peplinks?.length > 0 ? station.peplinks.map(p => p.num_serie).join(', ') : '✗'}
+                                        </button>
+                                    </td>}
+                                    {visibleColumns.fibre_optique && <td onClick={(e) => e.stopPropagation()}>
+                                        <button
+                                            onClick={() => router.get(`/stations/${station.numero}`)}
+                                            className={`btn-table-action ${station.fibre_optiques?.length > 0 ? 'btn-table-action-blue' : 'btn-table-action-muted'}`}
+                                            title="Voir Fibres Optiques"
+                                        >
+                                            {station.fibre_optiques?.length > 0 ? station.fibre_optiques.map(f => f.num_serie).join(', ') : '✗'}
                                         </button>
                                     </td>}
                                 </tr>

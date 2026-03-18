@@ -83,4 +83,16 @@ class Station extends Model
         return $this->belongsToMany(Socle::class, 'station_socle', 'id_station', 'socle_id')
                      ->withPivot('date_installed');
     }
+
+    public function peplinks()
+    {
+        return $this->belongsToMany(Peplink::class, 'station_peplink', 'id_station', 'id_peplink')
+                     ->withPivot('date_installation');
+    }
+
+    public function fibreOptiques()
+    {
+        return $this->belongsToMany(FibreOptique::class, 'station_fibre_optique', 'id_station', 'id_fibre_optique')
+                     ->withPivot('date_installation');
+    }
 }

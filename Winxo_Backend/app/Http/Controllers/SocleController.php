@@ -64,12 +64,14 @@ class SocleController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'id_station'  => 'required|exists:stations,numero',
+            'id_station'  => 'nullable|exists:stations,numero',
             'socle_serie' => 'required|string|unique:socle,socle_serie',
         ]);
 
         $socle = Socle::create(['socle_serie' => $validated['socle_serie']]);
-        $socle->stations()->attach($validated['id_station']);
+        if (!empty($validated['id_station'])) {
+            $socle->stations()->attach($validated['id_station']);
+        }
         return redirect()->route('socles.index');
     }
 
@@ -89,12 +91,14 @@ class SocleController extends Controller
     public function update(Request $request, Socle $socle)
     {
         $validated = $request->validate([
-            'id_station'  => 'required|exists:stations,numero',
+            'id_station'  => 'nullable|exists:stations,numero',
             'socle_serie' => 'required|string|unique:socle,socle_serie,' . $socle->id . ',id',
         ]);
 
         $socle->update(['socle_serie' => $validated['socle_serie']]);
-        $socle->stations()->sync([$validated['id_station']]);
+        if (!empty($validated['id_station'])) {
+            $socle->stations()->sync([$validated['id_station']]);
+        }
         return redirect()->route('socles.index');
     }
 

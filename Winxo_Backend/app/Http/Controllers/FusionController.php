@@ -65,7 +65,7 @@ class FusionController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'id_station'      => 'required|exists:stations,numero',
+            'id_station'      => 'nullable|exists:stations,numero',
             'num_serie_fusion' => 'required|string|unique:fusion,num_serie_fusion',
             'version'         => 'nullable|string',
         ]);
@@ -74,7 +74,9 @@ class FusionController extends Controller
             'num_serie_fusion' => $validated['num_serie_fusion'],
             'version'          => $validated['version'],
         ]);
-        $fusion->stations()->attach($validated['id_station']);
+        if (!empty($validated['id_station'])) {
+            $fusion->stations()->attach($validated['id_station']);
+        }
         return redirect()->route('fusions.index');
     }
 
@@ -94,7 +96,7 @@ class FusionController extends Controller
     public function update(Request $request, Fusion $fusion)
     {
         $validated = $request->validate([
-            'id_station'      => 'required|exists:stations,numero',
+            'id_station'      => 'nullable|exists:stations,numero',
             'num_serie_fusion' => 'required|string|unique:fusion,num_serie_fusion,' . $fusion->ID_fusion . ',ID_fusion',
             'version'         => 'nullable|string',
         ]);
@@ -103,7 +105,9 @@ class FusionController extends Controller
             'num_serie_fusion' => $validated['num_serie_fusion'],
             'version'          => $validated['version'],
         ]);
-        $fusion->stations()->sync([$validated['id_station']]);
+        if (!empty($validated['id_station'])) {
+            $fusion->stations()->sync([$validated['id_station']]);
+        }
         return redirect()->route('fusions.index');
     }
 

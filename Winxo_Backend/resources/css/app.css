@@ -2201,7 +2201,26 @@ a {
     border: 1px solid var(--border);
     border-radius: var(--radius);
     box-shadow: var(--shadow-sm);
-    overflow: hidden;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Custom premium scrollbar for table */
+.stations-table-wrap::-webkit-scrollbar {
+    height: 8px;
+}
+.stations-table-wrap::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.02);
+    border-radius: 10px;
+}
+.stations-table-wrap::-webkit-scrollbar-thumb {
+    background: rgba(10, 30, 61, 0.15);
+    border-radius: 10px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+.stations-table-wrap::-webkit-scrollbar-thumb:hover {
+    background: var(--blue);
 }
 
 .stations-table {

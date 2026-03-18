@@ -184,6 +184,18 @@ export default function Show({ station }) {
                             {station.onduleurs && station.onduleurs.length > 0 ? 'Oui ✓' : 'Non ✗'}
                         </span>
                     </div>
+                    <div className="detail-card">
+                        <span className="detail-card-label">Peplink</span>
+                        <span className={`detail-card-value ${station.peplinks && station.peplinks.length > 0 ? 'detail-card-value-green' : ''}`}>
+                            {station.peplinks && station.peplinks.length > 0 ? 'Oui ✓' : 'Non ✗'}
+                        </span>
+                    </div>
+                    <div className="detail-card">
+                        <span className="detail-card-label">Fibre Optique</span>
+                        <span className={`detail-card-value ${station.fibre_optiques && station.fibre_optiques.length > 0 ? 'detail-card-value-green' : ''}`}>
+                            {station.fibre_optiques && station.fibre_optiques.length > 0 ? 'Oui ✓' : 'Non ✗'}
+                        </span>
+                    </div>
                 </div>
 
                 {station.socles && station.socles.length > 0 ? (
@@ -305,6 +317,34 @@ export default function Show({ station }) {
                                         <span className="detail-card-value detail-card-value-green">{fusion.num_serie_fusion}</span>
                                     </div>
                                 </React.Fragment>
+                            ))}
+                        </div>
+                    </div>
+                ) : null}
+
+                {station.peplinks && station.peplinks.length > 0 ? (
+                    <div className="collection-section">
+                        <h3 className="section-title">Peplinks</h3>
+                        <div className="detail-grid">
+                            {station.peplinks.map((peplink, index) => (
+                                <div key={peplink.id_peplink} className="detail-card">
+                                    <span className="detail-card-label">Peplink N° Série {station.peplinks.length > 1 ? `(${index + 1})` : ''}</span>
+                                    <span className="detail-card-value detail-card-value-blue">{peplink.num_serie}</span>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                ) : null}
+
+                {station.fibre_optiques && station.fibre_optiques.length > 0 ? (
+                    <div className="collection-section">
+                        <h3 className="section-title">Fibres Optiques</h3>
+                        <div className="detail-grid">
+                            {station.fibre_optiques.map((fibre, index) => (
+                                <div key={fibre.id_fibre_optique} className="detail-card">
+                                    <span className="detail-card-label">Fibre Optique N° Série {station.fibre_optiques.length > 1 ? `(${index + 1})` : ''}</span>
+                                    <span className="detail-card-value detail-card-value-blue">{fibre.num_serie}</span>
+                                </div>
                             ))}
                         </div>
                     </div>

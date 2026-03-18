@@ -79,7 +79,7 @@ class StationsExport
             $query->orderByRaw('(COALESCE(nombre_de_tpe_android, 0) + COALESCE(nombre_de_tpe_veriphone, 0)) ' . ($sortDir === 'desc' ? 'DESC' : 'ASC'));
         }
 
-        $stations = $query->get();
+        $stations = $query->with(['fusions', 'sims', 'peplinks', 'fibreOptiques', 'onduleurs', 'socles'])->get();
 
         // ── Build spreadsheet ──
         $spreadsheet = new Spreadsheet();
@@ -97,7 +97,11 @@ class StationsExport
             'statut_de_la_station' => ['Statut', function ($s) {
             return $s->statut_de_la_station === 'Opérationnelle' ? 'Opérationnelle' : 'Inactive'; }],
             'fusion_installe' => ['Fusion', function ($s) {
-            return $s->fusion_installe === 'Oui' ? 'Oui' : 'Non'; }],
+            return $s->fusions->count() > 0 ? $s->fusions->pluck('num_serie_fusion')->join(', ') : 'Non'; }],
+            'peplink' => ['Peplink', function ($s) {
+            return $s->peplinks->count() > 0 ? $s->peplinks->pluck('num_serie')->join(', ') : 'Non'; }],
+            'fibre_optique' => ['Fibre Optique', function ($s) {
+            return $s->fibreOptiques->count() > 0 ? $s->fibreOptiques->pluck('num_serie')->join(', ') : 'Non'; }],
             'telejaugeage_installe' => ['Téléjaugeage', function ($s) {
             return $s->telejaugeage_installe === 'Oui' ? 'Oui' : 'Non'; }],
             'fidelite' => ['Fidélité', function ($s) {
@@ -111,7 +115,13 @@ class StationsExport
             'SNTL' => ['SNTL', function ($s) {
             return $s->SNTL ? 'Oui' : 'Non'; }],
             'sims' => ['SIMs', function ($s) {
-            return '—'; }],
+            return $s->sims->count() > 0 ? $s->sims->pluck('num_appel')->join(', ') : '—'; }],
+            'sims_operateur' => ['Opérateur SIM', function ($s) {
+            return $s->sims->count() > 0 ? $s->sims->pluck('operator')->filter()->join(', ') : '—'; }],
+            'onduleur' => ['Onduleur', function ($s) {
+            return $s->onduleurs->count() > 0 ? $s->onduleurs->pluck('num_serie')->join(', ') : 'Non'; }],
+            'socle' => ['Socle', function ($s) {
+            return $s->socles->count() > 0 ? $s->socles->pluck('socle_serie')->join(', ') : 'Non'; }],
         ];
 
         $selectedCols = [];
@@ -121,6 +131,12 @@ class StationsExport
 
         if (empty($selectedCols)) {
             $selectedCols = ['code_sap', 'nom_station', 'type_station', 'statut_de_la_station', 'tpe_total', 'nombre_de_tpe_android', 'nombre_de_tpe_veriphone', 'SNTL'];
+        }
+
+        // Auto-inject Opérateur SIM column when sims is selected
+        if (in_array('sims', $selectedCols) && !in_array('sims_operateur', $selectedCols)) {
+            $pos = array_search('sims', $selectedCols);
+            array_splice($selectedCols, $pos + 1, 0, ['sims_operateur']);
         }
 
         $headers = [];

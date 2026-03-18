@@ -85,18 +85,20 @@ class SimController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'num_appel' => 'required|string|unique:sim,num_appel',
-            'id_station' => 'required|exists:stations,numero',
+            'num_appel' => 'nullable|string|unique:sim,num_appel',
+            'id_station' => 'nullable|exists:stations,numero',
             'sim_serie' => 'required|string|unique:sim,sim_serie',
             'operator' => 'required|in:IAM,ORANGE,INWI',
         ]);
 
         $sim = Sim::create([
-            'num_appel' => $validated['num_appel'],
+            'num_appel' => $validated['num_appel'] ?? null,
             'sim_serie' => $validated['sim_serie'],
             'operator'  => $validated['operator'],
         ]);
-        $sim->stations()->attach($validated['id_station']);
+        if (!empty($validated['id_station'])) {
+            $sim->stations()->attach($validated['id_station']);
+        }
         return redirect()->route('sims.index');
     }
 
@@ -116,27 +118,18 @@ class SimController extends Controller
     public function update(Request $request, Sim $sim)
     {
         $validated = $request->validate([
-            'num_appel'  => 'required|string|unique:sim,num_appel,' . $sim->num_appel . ',num_appel',
-            'id_station' => 'required|exists:stations,numero',
-            'sim_serie'  => 'required|string|unique:sim,sim_serie,' . $sim->num_appel . ',num_appel',
+            'num_appel'  => 'nullable|string|unique:sim,num_appel,' . $sim->id . ',id',
+            'id_station' => 'nullable|exists:stations,numero',
+            'sim_serie'  => 'required|string|unique:sim,sim_serie,' . $sim->id . ',id',
             'operator'   => 'required|in:IAM,ORANGE,INWI',
         ]);
 
-        if ($validated['num_appel'] !== $sim->num_appel) {
-            $oldStations = $sim->stations()->pluck('stations.numero')->toArray();
-            $sim->delete();
-            $newSim = Sim::create([
-                'num_appel' => $validated['num_appel'],
-                'sim_serie' => $validated['sim_serie'],
-                'operator'  => $validated['operator'],
-            ]);
-            $newSim->stations()->sync($oldStations);
-            $newSim->stations()->syncWithoutDetaching([$validated['id_station']]);
-        } else {
-            $sim->update([
-                'sim_serie' => $validated['sim_serie'],
-                'operator'  => $validated['operator'],
-            ]);
+        $sim->update([
+            'num_appel' => $validated['num_appel'] ?? null,
+            'sim_serie' => $validated['sim_serie'],
+            'operator'  => $validated['operator'],
+        ]);
+        if (!empty($validated['id_station'])) {
             $sim->stations()->sync([$validated['id_station']]);
         }
 

@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Sim;
+use App\Models\Station;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+
+class SimController extends Controller
+{
+    // ... index, create, edit stay largely the same ...
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'num_appel'  => 'nullable|string', // Updated: Nullable
+            'id_station' => 'required|exists:stations,numero',
+            'sim_serie'  => 'required|string|unique:sim,sim_serie',
+            'operator'   => 'required|in:IAM,ORANGE,INWI',
+        ]);
+
+        Sim::create($validated);
+
+        return redirect()->route('sims.index')->with('success', 'SIM created.');
+    }
+
+    public function update(Request $request, Sim $sim)
+    {
+        $validated = $request->validate([
+            'num_appel'  => 'nullable|string',
+            'id_station' => 'required|exists:stations,numero',
+            'sim_serie'  => 'required|string|unique:sim,sim_serie,' . $sim->id,
+            'operator'   => 'required|in:IAM,ORANGE,INWI',
+        ]);
+
+        $sim->update($validated);
+
+        return redirect()->route('sims.index')->with('success', 'SIM updated.');
+    }
+}

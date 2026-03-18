@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Head, Link, useForm, router } from '@inertiajs/react';
 
-export default function Edit({ station, unlinked_socles = [], unlinked_tpes = [], unlinked_fusions = [], unlinked_onduleurs = [], unlinked_sims = [] }) {
+export default function Edit({ station, unlinked_socles = [], unlinked_tpes = [], unlinked_fusions = [], unlinked_onduleurs = [], unlinked_sims = [], unlinked_peplinks = [], unlinked_fibre_optiques = [] }) {
     const [saved, setSaved] = useState(false);
 
     // Delete TPE modal state
@@ -47,6 +47,22 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
     const [addSimNewSerie, setAddSimNewSerie] = useState('');
     const [addSimNewOperator, setAddSimNewOperator] = useState('IAM');
 
+    // Peplink modal state
+    const [showAddPeplinkModal, setShowAddPeplinkModal] = useState(false);
+    const [addPeplinkMode, setAddPeplinkMode] = useState(null);
+    const [addPeplinkExistingId, setAddPeplinkExistingId] = useState('');
+    const [addPeplinkNewSerial, setAddPeplinkNewSerial] = useState('');
+    const [showDeletePeplinkModal, setShowDeletePeplinkModal] = useState(false);
+    const [selectedDeletePeplinkId, setSelectedDeletePeplinkId] = useState('');
+
+    // Fibre Optique modal state
+    const [showAddFibreModal, setShowAddFibreModal] = useState(false);
+    const [addFibreMode, setAddFibreMode] = useState(null);
+    const [addFibreExistingId, setAddFibreExistingId] = useState('');
+    const [addFibreNewSerial, setAddFibreNewSerial] = useState('');
+    const [showDeleteFibreModal, setShowDeleteFibreModal] = useState(false);
+    const [selectedDeleteFibreId, setSelectedDeleteFibreId] = useState('');
+
     const { data, setData, put, processing, errors, setError, clearErrors, reset } = useForm({
         code_sap: station.code_sap || '',
         nom_station: station.nom_station || '',
@@ -74,6 +90,12 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
         sims_existing_ids: [],
         tpes_to_delete: [],
         socles_to_delete: [],
+        peplinks_new_serials: [],
+        peplinks_existing_ids: [],
+        peplinks_to_delete: [],
+        fibre_optiques_new_serials: [],
+        fibre_optiques_existing_ids: [],
+        fibre_optiques_to_delete: [],
     });
 
     const handleToggle = (field, onVal, offVal) => {
@@ -284,6 +306,90 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
         setData('sims_existing_ids', data.sims_existing_ids.filter(i => i !== id));
     };
 
+    // ── Peplink Add Modal ──
+    const openAddPeplinkModal = () => {
+        setAddPeplinkMode(null);
+        setAddPeplinkExistingId('');
+        setAddPeplinkNewSerial('');
+        setShowAddPeplinkModal(true);
+    };
+    const confirmAddExistingPeplink = () => {
+        if (!addPeplinkExistingId) return;
+        const id = parseInt(addPeplinkExistingId);
+        if (!data.peplinks_existing_ids.includes(id)) {
+            setData('peplinks_existing_ids', [...data.peplinks_existing_ids, id]);
+        }
+        setShowAddPeplinkModal(false);
+    };
+    const confirmAddNewPeplink = () => {
+        if (!addPeplinkNewSerial.trim()) return;
+        setData('peplinks_new_serials', [...data.peplinks_new_serials, addPeplinkNewSerial.trim()]);
+        setShowAddPeplinkModal(false);
+    };
+    const handleRemovePendingPeplink = (id) => {
+        setData('peplinks_existing_ids', data.peplinks_existing_ids.filter(i => i !== id));
+    };
+    const handleRemovePendingNewPeplink = (index) => {
+        const arr = [...data.peplinks_new_serials];
+        arr.splice(index, 1);
+        setData('peplinks_new_serials', arr);
+    };
+    const openDeletePeplinkModal = () => {
+        setSelectedDeletePeplinkId('');
+        setShowDeletePeplinkModal(true);
+    };
+    const confirmDeletePeplink = () => {
+        if (!selectedDeletePeplinkId) return;
+        const peplink = allPeplinks.find(p => p.id_peplink === parseInt(selectedDeletePeplinkId));
+        if (!peplink) return;
+        if (window.confirm(`Êtes-vous sûr de vouloir supprimer le Peplink "${peplink.num_serie}" ?`)) {
+            setData('peplinks_to_delete', [...data.peplinks_to_delete, peplink.id_peplink]);
+            setShowDeletePeplinkModal(false);
+        }
+    };
+
+    // ── Fibre Optique Add Modal ──
+    const openAddFibreModal = () => {
+        setAddFibreMode(null);
+        setAddFibreExistingId('');
+        setAddFibreNewSerial('');
+        setShowAddFibreModal(true);
+    };
+    const confirmAddExistingFibre = () => {
+        if (!addFibreExistingId) return;
+        const id = parseInt(addFibreExistingId);
+        if (!data.fibre_optiques_existing_ids.includes(id)) {
+            setData('fibre_optiques_existing_ids', [...data.fibre_optiques_existing_ids, id]);
+        }
+        setShowAddFibreModal(false);
+    };
+    const confirmAddNewFibre = () => {
+        if (!addFibreNewSerial.trim()) return;
+        setData('fibre_optiques_new_serials', [...data.fibre_optiques_new_serials, addFibreNewSerial.trim()]);
+        setShowAddFibreModal(false);
+    };
+    const handleRemovePendingFibre = (id) => {
+        setData('fibre_optiques_existing_ids', data.fibre_optiques_existing_ids.filter(i => i !== id));
+    };
+    const handleRemovePendingNewFibre = (index) => {
+        const arr = [...data.fibre_optiques_new_serials];
+        arr.splice(index, 1);
+        setData('fibre_optiques_new_serials', arr);
+    };
+    const openDeleteFibreModal = () => {
+        setSelectedDeleteFibreId('');
+        setShowDeleteFibreModal(true);
+    };
+    const confirmDeleteFibre = () => {
+        if (!selectedDeleteFibreId) return;
+        const fibre = allFibres.find(f => f.id_fibre_optique === parseInt(selectedDeleteFibreId));
+        if (!fibre) return;
+        if (window.confirm(`Êtes-vous sûr de vouloir supprimer la Fibre Optique "${fibre.num_serie}" ?`)) {
+            setData('fibre_optiques_to_delete', [...data.fibre_optiques_to_delete, fibre.id_fibre_optique]);
+            setShowDeleteFibreModal(false);
+        }
+    };
+
     const handleSubmit = () => {
         clearErrors();
         put(`/stations/${station.numero}`, {
@@ -291,7 +397,7 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
             onSuccess: () => {
                 setSaved(true);
                 setTimeout(() => setSaved(false), 2500);
-                reset('tpe_android_serials', 'tpe_veriphone_serials', 'socles_series', 'socles_existing_ids', 'tpes_existing_ids', 'fusions_existing_ids', 'onduleurs_existing_ids', 'sims_existing_ids', 'tpes_to_delete', 'socles_to_delete');
+                reset('tpe_android_serials', 'tpe_veriphone_serials', 'socles_series', 'socles_existing_ids', 'tpes_existing_ids', 'fusions_existing_ids', 'onduleurs_existing_ids', 'sims_existing_ids', 'tpes_to_delete', 'socles_to_delete', 'peplinks_new_serials', 'peplinks_existing_ids', 'peplinks_to_delete', 'fibre_optiques_new_serials', 'fibre_optiques_existing_ids', 'fibre_optiques_to_delete');
             },
         });
     };
@@ -301,6 +407,8 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
     const veriphoneTpes = allTpes.filter(t => t.type_TPE === 'Veriphone');
     
     const allSocles = station.socles || [];
+    const allPeplinks = station.peplinks || [];
+    const allFibres = station.fibre_optiques || [];
 
     return (
         <div className="station-list-page">
@@ -842,6 +950,199 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                     </div>
                 </div>
             )}
+            {/* Add Peplink Modal */}
+            {showAddPeplinkModal && (
+                <div className="modal-overlay" onClick={() => setShowAddPeplinkModal(false)}>
+                    <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '480px' }}>
+                        <div className="modal-icon-wrap">
+                            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#4338ca" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="16" /><line x1="8" y1="12" x2="16" y2="12" /></svg>
+                        </div>
+                        <h3 className="modal-title">Ajouter un Peplink</h3>
+                        <p className="modal-subtitle">Choisissez le type d'ajout</p>
+                        {!addPeplinkMode && (
+                            <div style={{ display: 'flex', gap: '0.8rem', marginTop: '1rem' }}>
+                                <button type="button" onClick={() => setAddPeplinkMode('existing')}
+                                    style={{ flex: 1, padding: '1rem', border: '2px solid #e0e7ff', borderRadius: '10px', background: '#f8f9ff', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem', transition: 'all 0.2s' }}
+                                    onMouseOver={(e) => { e.currentTarget.style.borderColor = '#4338ca'; e.currentTarget.style.background = '#eef2ff'; }}
+                                    onMouseOut={(e) => { e.currentTarget.style.borderColor = '#e0e7ff'; e.currentTarget.style.background = '#f8f9ff'; }}>
+                                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#4338ca" strokeWidth="2"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                                    <span style={{ fontWeight: 600, color: '#4338ca', fontSize: '0.9rem' }}>Peplink Existant</span>
+                                    <span style={{ fontSize: '0.75rem', color: '#6b7280', textAlign: 'center' }}>Lier un peplink déjà dans la base</span>
+                                </button>
+                                <button type="button" onClick={() => setAddPeplinkMode('new')}
+                                    style={{ flex: 1, padding: '1rem', border: '2px solid #d1fae5', borderRadius: '10px', background: '#f0fdf4', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem', transition: 'all 0.2s' }}
+                                    onMouseOver={(e) => { e.currentTarget.style.borderColor = '#10b981'; e.currentTarget.style.background = '#ecfdf5'; }}
+                                    onMouseOut={(e) => { e.currentTarget.style.borderColor = '#d1fae5'; e.currentTarget.style.background = '#f0fdf4'; }}>
+                                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#10b981" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                                    <span style={{ fontWeight: 600, color: '#065f46', fontSize: '0.9rem' }}>Nouveau Peplink</span>
+                                    <span style={{ fontSize: '0.75rem', color: '#6b7280', textAlign: 'center' }}>Créer un tout nouveau peplink</span>
+                                </button>
+                            </div>
+                        )}
+                        {addPeplinkMode === 'existing' && (
+                            <div style={{ marginTop: '1rem' }}>
+                                <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>Sélectionner un peplink non lié</label>
+                                <select className="modal-select" value={addPeplinkExistingId} onChange={(e) => setAddPeplinkExistingId(e.target.value)}>
+                                    <option value="">— Choisir un peplink —</option>
+                                    {unlinked_peplinks.filter(p => !data.peplinks_existing_ids.includes(p.id_peplink)).map(p => (
+                                        <option key={p.id_peplink} value={p.id_peplink}>{p.num_serie}</option>
+                                    ))}
+                                </select>
+                                <div className="modal-actions" style={{ marginTop: '1rem' }}>
+                                    <button type="button" className="modal-btn-cancel" onClick={() => setAddPeplinkMode(null)}>← Retour</button>
+                                    <button type="button" onClick={confirmAddExistingPeplink} disabled={!addPeplinkExistingId}
+                                        style={{ padding: '0.5rem 1.2rem', borderRadius: '8px', border: 'none', background: addPeplinkExistingId ? '#4338ca' : '#c7d2fe', color: 'white', fontWeight: 600, cursor: addPeplinkExistingId ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12" /></svg>
+                                        Ajouter
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                        {addPeplinkMode === 'new' && (
+                            <div style={{ marginTop: '1rem' }}>
+                                <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>N° Série du nouveau peplink</label>
+                                <input className="create-input" style={{ width: '100%', padding: '0.6rem 1rem', borderRadius: '8px', border: '1px solid #d1d5db' }} type="text" placeholder="Ex: PEP-2024-001" value={addPeplinkNewSerial} onChange={(e) => setAddPeplinkNewSerial(e.target.value)} autoFocus />
+                                <div className="modal-actions" style={{ marginTop: '1rem' }}>
+                                    <button type="button" className="modal-btn-cancel" onClick={() => setAddPeplinkMode(null)}>← Retour</button>
+                                    <button type="button" onClick={confirmAddNewPeplink} disabled={!addPeplinkNewSerial.trim()}
+                                        style={{ padding: '0.5rem 1.2rem', borderRadius: '8px', border: 'none', background: addPeplinkNewSerial.trim() ? '#10b981' : '#a7f3d0', color: 'white', fontWeight: 600, cursor: addPeplinkNewSerial.trim() ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12" /></svg>
+                                        Créer & Ajouter
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                        {!addPeplinkMode && (
+                            <div style={{ marginTop: '1rem', textAlign: 'center' }}>
+                                <button type="button" className="modal-btn-cancel" onClick={() => setShowAddPeplinkModal(false)}>Annuler</button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {/* Delete Peplink Modal */}
+            {showDeletePeplinkModal && (
+                <div className="modal-overlay" onClick={() => setShowDeletePeplinkModal(false)}>
+                    <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+                        <div className="modal-icon-wrap">
+                            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#ef4444" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /></svg>
+                        </div>
+                        <h3 className="modal-title">Supprimer un Peplink</h3>
+                        <p className="modal-subtitle">Choisissez le Peplink à retirer de cette station</p>
+                        <select className="modal-select" value={selectedDeletePeplinkId} onChange={(e) => setSelectedDeletePeplinkId(e.target.value)}>
+                            <option value="">— Sélectionner un Peplink —</option>
+                            {allPeplinks.filter(p => !data.peplinks_to_delete.includes(p.id_peplink)).map(p => (
+                                <option key={p.id_peplink} value={p.id_peplink}>{p.num_serie}</option>
+                            ))}
+                        </select>
+                        <div className="modal-actions">
+                            <button type="button" className="modal-btn-cancel" onClick={() => setShowDeletePeplinkModal(false)}>Annuler</button>
+                            <button type="button" className="modal-btn-danger" onClick={confirmDeletePeplink} disabled={!selectedDeletePeplinkId}>
+                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                                Confirmer la suppression
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Add Fibre Optique Modal */}
+            {showAddFibreModal && (
+                <div className="modal-overlay" onClick={() => setShowAddFibreModal(false)}>
+                    <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '480px' }}>
+                        <div className="modal-icon-wrap">
+                            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#4338ca" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="16" /><line x1="8" y1="12" x2="16" y2="12" /></svg>
+                        </div>
+                        <h3 className="modal-title">Ajouter une Fibre Optique</h3>
+                        <p className="modal-subtitle">Choisissez le type d'ajout</p>
+                        {!addFibreMode && (
+                            <div style={{ display: 'flex', gap: '0.8rem', marginTop: '1rem' }}>
+                                <button type="button" onClick={() => setAddFibreMode('existing')}
+                                    style={{ flex: 1, padding: '1rem', border: '2px solid #e0e7ff', borderRadius: '10px', background: '#f8f9ff', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem', transition: 'all 0.2s' }}
+                                    onMouseOver={(e) => { e.currentTarget.style.borderColor = '#4338ca'; e.currentTarget.style.background = '#eef2ff'; }}
+                                    onMouseOut={(e) => { e.currentTarget.style.borderColor = '#e0e7ff'; e.currentTarget.style.background = '#f8f9ff'; }}>
+                                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#4338ca" strokeWidth="2"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                                    <span style={{ fontWeight: 600, color: '#4338ca', fontSize: '0.9rem' }}>Fibre Existante</span>
+                                    <span style={{ fontSize: '0.75rem', color: '#6b7280', textAlign: 'center' }}>Lier une fibre déjà dans la base</span>
+                                </button>
+                                <button type="button" onClick={() => setAddFibreMode('new')}
+                                    style={{ flex: 1, padding: '1rem', border: '2px solid #d1fae5', borderRadius: '10px', background: '#f0fdf4', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem', transition: 'all 0.2s' }}
+                                    onMouseOver={(e) => { e.currentTarget.style.borderColor = '#10b981'; e.currentTarget.style.background = '#ecfdf5'; }}
+                                    onMouseOut={(e) => { e.currentTarget.style.borderColor = '#d1fae5'; e.currentTarget.style.background = '#f0fdf4'; }}>
+                                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#10b981" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                                    <span style={{ fontWeight: 600, color: '#065f46', fontSize: '0.9rem' }}>Nouvelle Fibre</span>
+                                    <span style={{ fontSize: '0.75rem', color: '#6b7280', textAlign: 'center' }}>Créer une toute nouvelle fibre</span>
+                                </button>
+                            </div>
+                        )}
+                        {addFibreMode === 'existing' && (
+                            <div style={{ marginTop: '1rem' }}>
+                                <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>Sélectionner une fibre non liée</label>
+                                <select className="modal-select" value={addFibreExistingId} onChange={(e) => setAddFibreExistingId(e.target.value)}>
+                                    <option value="">— Choisir une fibre —</option>
+                                    {unlinked_fibre_optiques.filter(f => !data.fibre_optiques_existing_ids.includes(f.id_fibre_optique)).map(f => (
+                                        <option key={f.id_fibre_optique} value={f.id_fibre_optique}>{f.num_serie}</option>
+                                    ))}
+                                </select>
+                                <div className="modal-actions" style={{ marginTop: '1rem' }}>
+                                    <button type="button" className="modal-btn-cancel" onClick={() => setAddFibreMode(null)}>← Retour</button>
+                                    <button type="button" onClick={confirmAddExistingFibre} disabled={!addFibreExistingId}
+                                        style={{ padding: '0.5rem 1.2rem', borderRadius: '8px', border: 'none', background: addFibreExistingId ? '#4338ca' : '#c7d2fe', color: 'white', fontWeight: 600, cursor: addFibreExistingId ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12" /></svg>
+                                        Ajouter
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                        {addFibreMode === 'new' && (
+                            <div style={{ marginTop: '1rem' }}>
+                                <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>N° Série de la nouvelle fibre</label>
+                                <input className="create-input" style={{ width: '100%', padding: '0.6rem 1rem', borderRadius: '8px', border: '1px solid #d1d5db' }} type="text" placeholder="Ex: FIB-2024-001" value={addFibreNewSerial} onChange={(e) => setAddFibreNewSerial(e.target.value)} autoFocus />
+                                <div className="modal-actions" style={{ marginTop: '1rem' }}>
+                                    <button type="button" className="modal-btn-cancel" onClick={() => setAddFibreMode(null)}>← Retour</button>
+                                    <button type="button" onClick={confirmAddNewFibre} disabled={!addFibreNewSerial.trim()}
+                                        style={{ padding: '0.5rem 1.2rem', borderRadius: '8px', border: 'none', background: addFibreNewSerial.trim() ? '#10b981' : '#a7f3d0', color: 'white', fontWeight: 600, cursor: addFibreNewSerial.trim() ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12" /></svg>
+                                        Créer & Ajouter
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                        {!addFibreMode && (
+                            <div style={{ marginTop: '1rem', textAlign: 'center' }}>
+                                <button type="button" className="modal-btn-cancel" onClick={() => setShowAddFibreModal(false)}>Annuler</button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {/* Delete Fibre Optique Modal */}
+            {showDeleteFibreModal && (
+                <div className="modal-overlay" onClick={() => setShowDeleteFibreModal(false)}>
+                    <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+                        <div className="modal-icon-wrap">
+                            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#ef4444" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /></svg>
+                        </div>
+                        <h3 className="modal-title">Supprimer une Fibre Optique</h3>
+                        <p className="modal-subtitle">Choisissez la fibre à retirer de cette station</p>
+                        <select className="modal-select" value={selectedDeleteFibreId} onChange={(e) => setSelectedDeleteFibreId(e.target.value)}>
+                            <option value="">— Sélectionner une Fibre —</option>
+                            {allFibres.filter(f => !data.fibre_optiques_to_delete.includes(f.id_fibre_optique)).map(f => (
+                                <option key={f.id_fibre_optique} value={f.id_fibre_optique}>{f.num_serie}</option>
+                            ))}
+                        </select>
+                        <div className="modal-actions">
+                            <button type="button" className="modal-btn-cancel" onClick={() => setShowDeleteFibreModal(false)}>Annuler</button>
+                            <button type="button" className="modal-btn-danger" onClick={confirmDeleteFibre} disabled={!selectedDeleteFibreId}>
+                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                                Confirmer la suppression
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Navbar */}
             <nav className="navbar">
@@ -1303,17 +1604,148 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                         )}
                     </div>
 
+                    {/* ── PEPLINK ── */}
+                    <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
+                        <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <h3>Peplinks ({allPeplinks.filter(p => !data.peplinks_to_delete.includes(p.id_peplink)).length + data.peplinks_existing_ids.length + data.peplinks_new_serials.length})</h3>
+                            <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+                                {allPeplinks.filter(p => !data.peplinks_to_delete.includes(p.id_peplink)).length > 0 && (
+                                    <button type="button" className="tpe-btn-delete" onClick={openDeletePeplinkModal}>
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                                        Supprimer
+                                    </button>
+                                )}
+                                <button type="button" className="tpe-btn-add" onClick={openAddPeplinkModal}>
+                                    + Ajouter
+                                </button>
+                            </div>
+                        </div>
+                        {allPeplinks.length > 0 && (
+                            <div className="tpe-cards-grid">
+                                {allPeplinks.map((peplink) => {
+                                    const isMarked = data.peplinks_to_delete.includes(peplink.id_peplink);
+                                    return (
+                                        <div key={`peplink-${peplink.id_peplink}`} className={`tpe-card ${isMarked ? 'tpe-card-deleted' : ''}`}>
+                                            <span className="tpe-card-badge" style={{ background: '#fef3c7', color: '#92400e', border: '1px solid #fcd34d' }}>Peplink</span>
+                                            <span className="tpe-card-serial">{peplink.num_serie}</span>
+                                            {isMarked && <span className="tpe-card-tag-deleted">Marqué pour suppression</span>}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+                        {(data.peplinks_existing_ids.length > 0 || data.peplinks_new_serials.length > 0) && (
+                            <div className="tpe-new-section">
+                                <h4 className="tpe-new-title">Peplinks en attente d'ajout</h4>
+                                <div className="tpe-new-grid">
+                                    {data.peplinks_existing_ids.map((id) => {
+                                        const peplink = unlinked_peplinks.find(p => p.id_peplink === id);
+                                        return (
+                                            <div key={`pending-peplink-${id}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
+                                                <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                                    <span className="tpe-card-badge" style={{ background: '#dbeafe', color: '#1d4ed8', border: '1px solid #bfdbfe', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Existant</span>
+                                                    <span style={{ fontWeight: 500 }}>{peplink ? peplink.num_serie : `ID: ${id}`}</span>
+                                                </div>
+                                                <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingPeplink(id)} title="Retirer">
+                                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                                </button>
+                                            </div>
+                                        );
+                                    })}
+                                    {data.peplinks_new_serials.map((serial, index) => (
+                                        <div key={`pending-new-peplink-${index}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
+                                            <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                                <span className="tpe-card-badge" style={{ background: '#d1fae5', color: '#065f46', border: '1px solid #a7f3d0', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Nouveau</span>
+                                                <span style={{ fontWeight: 500 }}>{serial}</span>
+                                            </div>
+                                            <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingNewPeplink(index)} title="Retirer">
+                                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* ── FIBRE OPTIQUE ── */}
+                    <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
+                        <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <h3>Fibres Optiques ({allFibres.filter(f => !data.fibre_optiques_to_delete.includes(f.id_fibre_optique)).length + data.fibre_optiques_existing_ids.length + data.fibre_optiques_new_serials.length})</h3>
+                            <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+                                {allFibres.filter(f => !data.fibre_optiques_to_delete.includes(f.id_fibre_optique)).length > 0 && (
+                                    <button type="button" className="tpe-btn-delete" onClick={openDeleteFibreModal}>
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                                        Supprimer
+                                    </button>
+                                )}
+                                <button type="button" className="tpe-btn-add" onClick={openAddFibreModal}>
+                                    + Ajouter
+                                </button>
+                            </div>
+                        </div>
+                        {allFibres.length > 0 && (
+                            <div className="tpe-cards-grid">
+                                {allFibres.map((fibre) => {
+                                    const isMarked = data.fibre_optiques_to_delete.includes(fibre.id_fibre_optique);
+                                    return (
+                                        <div key={`fibre-${fibre.id_fibre_optique}`} className={`tpe-card ${isMarked ? 'tpe-card-deleted' : ''}`}>
+                                            <span className="tpe-card-badge" style={{ background: '#e0f2fe', color: '#0369a1', border: '1px solid #7dd3fc' }}>Fibre</span>
+                                            <span className="tpe-card-serial">{fibre.num_serie}</span>
+                                            {isMarked && <span className="tpe-card-tag-deleted">Marqué pour suppression</span>}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+                        {(data.fibre_optiques_existing_ids.length > 0 || data.fibre_optiques_new_serials.length > 0) && (
+                            <div className="tpe-new-section">
+                                <h4 className="tpe-new-title">Fibres en attente d'ajout</h4>
+                                <div className="tpe-new-grid">
+                                    {data.fibre_optiques_existing_ids.map((id) => {
+                                        const fibre = unlinked_fibre_optiques.find(f => f.id_fibre_optique === id);
+                                        return (
+                                            <div key={`pending-fibre-${id}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
+                                                <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                                    <span className="tpe-card-badge" style={{ background: '#dbeafe', color: '#1d4ed8', border: '1px solid #bfdbfe', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Existant</span>
+                                                    <span style={{ fontWeight: 500 }}>{fibre ? fibre.num_serie : `ID: ${id}`}</span>
+                                                </div>
+                                                <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingFibre(id)} title="Retirer">
+                                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                                </button>
+                                            </div>
+                                        );
+                                    })}
+                                    {data.fibre_optiques_new_serials.map((serial, index) => (
+                                        <div key={`pending-new-fibre-${index}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
+                                            <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                                <span className="tpe-card-badge" style={{ background: '#d1fae5', color: '#065f46', border: '1px solid #a7f3d0', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Nouveau</span>
+                                                <span style={{ fontWeight: 500 }}>{serial}</span>
+                                            </div>
+                                            <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingNewFibre(index)} title="Retirer">
+                                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
                 </div>
 
                 {/* Deletion summary warning */}
-                {(data.tpes_to_delete.length > 0 || data.socles_to_delete.length > 0) && (
+                {(data.tpes_to_delete.length > 0 || data.socles_to_delete.length > 0 || data.peplinks_to_delete.length > 0 || data.fibre_optiques_to_delete.length > 0) && (
                     <div style={{ margin: '1rem 0', padding: '1rem 1.5rem', background: '#fff5f5', border: '2px solid #fca5a5', borderRadius: '10px', display: 'flex', alignItems: 'center', gap: '1rem' }}>
                         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ef4444" strokeWidth="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
                         <div>
                             <strong style={{ color: '#ef4444' }}>
-                                {data.tpes_to_delete.length > 0 ? `${data.tpes_to_delete.length} TPE(s)` : ''}
-                                {data.tpes_to_delete.length > 0 && data.socles_to_delete.length > 0 ? ' et ' : ''}
-                                {data.socles_to_delete.length > 0 ? `${data.socles_to_delete.length} Socle(s)` : ''}
+                                {[
+                                    data.tpes_to_delete.length > 0 ? `${data.tpes_to_delete.length} TPE(s)` : '',
+                                    data.socles_to_delete.length > 0 ? `${data.socles_to_delete.length} Socle(s)` : '',
+                                    data.peplinks_to_delete.length > 0 ? `${data.peplinks_to_delete.length} Peplink(s)` : '',
+                                    data.fibre_optiques_to_delete.length > 0 ? `${data.fibre_optiques_to_delete.length} Fibre(s)` : '',
+                                ].filter(Boolean).join(' et ')}
                                 {' seront supprimés'}
                             </strong>
                             <p style={{ margin: '0.2rem 0 0', color: '#b91c1c', fontSize: '0.85rem' }}>

@@ -7,9 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Sim extends Model
 {
     protected $table = 'sim';
-    protected $primaryKey = 'num_appel';
-    public $incrementing = false;
-    protected $keyType = 'string';
+    protected $primaryKey = 'id';
     public $timestamps = false;
 
     protected $fillable = [
@@ -17,18 +15,6 @@ class Sim extends Model
         'sim_serie',
         'operator',
     ];
-
-    protected $appends = ['station', 'id_station'];
-
-    public function getStationAttribute()
-    {
-        return $this->stations->first();
-    }
-
-    public function getIdStationAttribute()
-    {
-        return $this->stations->first()?->numero;
-    }
 
     public function stations()
     {

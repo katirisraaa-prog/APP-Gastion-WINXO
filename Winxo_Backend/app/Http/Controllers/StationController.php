@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Exports\StationsExport;
+use App\Models\FibreOptique;
 use App\Models\Fusion;
 use App\Models\Onduleur;
+use App\Models\Peplink;
 use App\Models\Sim;
 use App\Models\Socle;
 use App\Models\Station;
@@ -46,7 +48,7 @@ class StationController extends Controller
             ->pluck('type_station');
 
         // Build the query for filtering and pagination
-        $query = Station::where('FLAG', true)->with(['fusions', 'sims']);
+        $query = Station::where('FLAG', true)->with(['fusions', 'sims', 'peplinks', 'fibreOptiques', 'onduleurs', 'socles']);
 
         if ($search) {
             $query->where(function (\Illuminate\Database\Eloquent\Builder $q) use ($search) {
@@ -93,7 +95,7 @@ class StationController extends Controller
             $query->orderByRaw('(COALESCE(nombre_de_tpe_android, 0) + COALESCE(nombre_de_tpe_veriphone, 0)) ' . ($sortDir === 'desc' ? 'DESC' : 'ASC'));
         }
 
-        $stations = $query->paginate(45)->withQueryString();
+        $stations = $query->paginate(20)->withQueryString();
 
         // All stations for chart aggregation (filtered but not paginated)
         $chartQuery = Station::where('FLAG', true);
@@ -173,7 +175,7 @@ class StationController extends Controller
      */
     public function show(Station $station)
     {
-        $station->load(['tpes', 'fusions', 'sims', 'onduleurs', 'socles']);
+        $station->load(['tpes', 'fusions', 'sims', 'onduleurs', 'socles', 'peplinks', 'fibreOptiques']);
 
         return Inertia::render('Stations/Show', [
             'station' => $station
@@ -185,13 +187,15 @@ class StationController extends Controller
      */
     public function edit(Station $station)
     {
-        $station->load(['tpes', 'fusions', 'socles', 'onduleurs', 'sims']);
+        $station->load(['tpes', 'fusions', 'socles', 'onduleurs', 'sims', 'peplinks', 'fibreOptiques']);
         $linkedSocleIds = $station->socles->pluck('id')->toArray();
         $unlinked_socles = Socle::whereNotIn('id', $linkedSocleIds)->get();
         $unlinked_tpes = Tpe::doesntHave('stations')->get();
         $unlinked_fusions = Fusion::doesntHave('stations')->get();
         $unlinked_onduleurs = Onduleur::doesntHave('stations')->get();
         $unlinked_sims = Sim::doesntHave('stations')->get();
+        $unlinked_peplinks = Peplink::doesntHave('stations')->get();
+        $unlinked_fibre_optiques = FibreOptique::doesntHave('stations')->get();
         return Inertia::render('Stations/Edit', [
             'station' => $station,
             'unlinked_socles' => $unlinked_socles,
@@ -199,6 +203,8 @@ class StationController extends Controller
             'unlinked_fusions' => $unlinked_fusions,
             'unlinked_onduleurs' => $unlinked_onduleurs,
             'unlinked_sims' => $unlinked_sims,
+            'unlinked_peplinks' => $unlinked_peplinks,
+            'unlinked_fibre_optiques' => $unlinked_fibre_optiques,
         ]);
     }
 
@@ -358,6 +364,18 @@ class StationController extends Controller
             'sims.*.sim_serie' => 'required_with:sims|string',
             'tpes_to_delete' => 'nullable|array',
             'tpes_to_delete.*' => 'nullable|integer',
+            'peplinks_new_serials' => 'nullable|array',
+            'peplinks_new_serials.*' => 'nullable|string',
+            'peplinks_existing_ids' => 'nullable|array',
+            'peplinks_existing_ids.*' => 'nullable|integer',
+            'peplinks_to_delete' => 'nullable|array',
+            'peplinks_to_delete.*' => 'nullable|integer',
+            'fibre_optiques_new_serials' => 'nullable|array',
+            'fibre_optiques_new_serials.*' => 'nullable|string',
+            'fibre_optiques_existing_ids' => 'nullable|array',
+            'fibre_optiques_existing_ids.*' => 'nullable|integer',
+            'fibre_optiques_to_delete' => 'nullable|array',
+            'fibre_optiques_to_delete.*' => 'nullable|integer',
         ]);
 
         $station->update($request->only([
@@ -511,6 +529,60 @@ class StationController extends Controller
                 if (!empty($serie)) {
                     $socle = Socle::firstOrCreate(['socle_serie' => $serie]);
                     $station->socles()->syncWithoutDetaching([$socle->id]);
+                }
+            }
+        }
+
+        // Handle Peplink deletions
+        $peplinksToDelete = ($request->has('peplinks_to_delete') && is_array($request->peplinks_to_delete))
+            ? array_filter(array_map('intval', $request->peplinks_to_delete))
+            : [];
+        foreach ($peplinksToDelete as $peplinkId) {
+            $station->peplinks()->detach($peplinkId);
+        }
+
+        // Link existing Peplinks by ID
+        if ($request->has('peplinks_existing_ids') && is_array($request->peplinks_existing_ids)) {
+            foreach ($request->peplinks_existing_ids as $peplinkId) {
+                if (!empty($peplinkId)) {
+                    $station->peplinks()->syncWithoutDetaching([(int)$peplinkId]);
+                }
+            }
+        }
+
+        // Add new Peplinks by serial
+        if ($request->has('peplinks_new_serials') && is_array($request->peplinks_new_serials)) {
+            foreach ($request->peplinks_new_serials as $serial) {
+                if (!empty($serial)) {
+                    $peplink = Peplink::firstOrCreate(['num_serie' => $serial]);
+                    $station->peplinks()->syncWithoutDetaching([$peplink->id_peplink]);
+                }
+            }
+        }
+
+        // Handle Fibre Optique deletions
+        $fibresToDelete = ($request->has('fibre_optiques_to_delete') && is_array($request->fibre_optiques_to_delete))
+            ? array_filter(array_map('intval', $request->fibre_optiques_to_delete))
+            : [];
+        foreach ($fibresToDelete as $fibreId) {
+            $station->fibreOptiques()->detach($fibreId);
+        }
+
+        // Link existing Fibre Optiques by ID
+        if ($request->has('fibre_optiques_existing_ids') && is_array($request->fibre_optiques_existing_ids)) {
+            foreach ($request->fibre_optiques_existing_ids as $fibreId) {
+                if (!empty($fibreId)) {
+                    $station->fibreOptiques()->syncWithoutDetaching([(int)$fibreId]);
+                }
+            }
+        }
+
+        // Add new Fibre Optiques by serial
+        if ($request->has('fibre_optiques_new_serials') && is_array($request->fibre_optiques_new_serials)) {
+            foreach ($request->fibre_optiques_new_serials as $serial) {
+                if (!empty($serial)) {
+                    $fibre = FibreOptique::firstOrCreate(['num_serie' => $serial]);
+                    $station->fibreOptiques()->syncWithoutDetaching([$fibre->id_fibre_optique]);
                 }
             }
         }

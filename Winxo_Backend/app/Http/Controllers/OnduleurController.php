@@ -64,14 +64,16 @@ class OnduleurController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'id_station' => 'required|exists:stations,numero',
+            'id_station' => 'nullable|exists:stations,numero',
             'num_serie'  => 'required|string|unique:onduleur,num_serie',
         ]);
 
         $onduleur = Onduleur::create([
             'num_serie' => $validated['num_serie'],
         ]);
-        $onduleur->stations()->attach($validated['id_station']);
+        if (!empty($validated['id_station'])) {
+            $onduleur->stations()->attach($validated['id_station']);
+        }
         return redirect()->route('onduleurs.index');
     }
 
@@ -91,12 +93,14 @@ class OnduleurController extends Controller
     public function update(Request $request, Onduleur $onduleur)
     {
         $validated = $request->validate([
-            'id_station' => 'required|exists:stations,numero',
+            'id_station' => 'nullable|exists:stations,numero',
             'num_serie'  => 'required|string|unique:onduleur,num_serie,' . $onduleur->id_onduleur . ',id_onduleur',
         ]);
 
         $onduleur->update(['num_serie' => $validated['num_serie']]);
-        $onduleur->stations()->sync([$validated['id_station']]);
+        if (!empty($validated['id_station'])) {
+            $onduleur->stations()->sync([$validated['id_station']]);
+        }
         return redirect()->route('onduleurs.index');
     }
 

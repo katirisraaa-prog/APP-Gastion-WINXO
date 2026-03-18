@@ -79,7 +79,7 @@ class TpeController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'id_station' => 'required|exists:stations,numero',
+            'id_station' => 'nullable|exists:stations,numero',
             'num_serie'  => 'required|string|unique:tpe,num_serie',
             'type_TPE'   => 'required|string',
         ]);
@@ -88,7 +88,9 @@ class TpeController extends Controller
             'num_serie' => $validated['num_serie'],
             'type_TPE'  => $validated['type_TPE'],
         ]);
-        $tpe->stations()->attach($validated['id_station']);
+        if (!empty($validated['id_station'])) {
+            $tpe->stations()->attach($validated['id_station']);
+        }
         return redirect()->route('tpes.index');
     }
 
@@ -108,7 +110,7 @@ class TpeController extends Controller
     public function update(Request $request, Tpe $tpe)
     {
         $validated = $request->validate([
-            'id_station' => 'required|exists:stations,numero',
+            'id_station' => 'nullable|exists:stations,numero',
             'num_serie'  => 'required|string|unique:tpe,num_serie,' . $tpe->ID . ',ID',
             'type_TPE'   => 'required|string',
         ]);
@@ -117,7 +119,9 @@ class TpeController extends Controller
             'num_serie' => $validated['num_serie'],
             'type_TPE'  => $validated['type_TPE'],
         ]);
-        $tpe->stations()->sync([$validated['id_station']]);
+        if (!empty($validated['id_station'])) {
+            $tpe->stations()->sync([$validated['id_station']]);
+        }
         return redirect()->route('tpes.index');
     }
 
