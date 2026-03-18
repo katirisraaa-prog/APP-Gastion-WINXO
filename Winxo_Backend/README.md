@@ -1,59 +1,119 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+<div align="center">
+  <img src="public/images/logo%20winxo.png" alt="Winxo Logo" width="180"/>
+  
+  # 🚀 Winxo Group - Services Stations Dashboard
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+  *A comprehensive, modern management platform for tracking service stations, payment terminals (TPEs), and technical equipment deployment.*
 
-## About Laravel
+  [![Laravel](https://img.shields.io/badge/Laravel-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com)
+  [![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://reactjs.org/)
+  [![Inertia.js](https://img.shields.io/badge/Inertia.js-9553E9?style=for-the-badge&logo=Inertia&logoColor=white)](https://inertiajs.com/)
+  [![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+</div>
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+<hr/>
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## ✨ Overview
 
-## Learning Laravel
+The **Services Stations Dashboard** is the central nervous system for managing technical operations across the entire Winxo station network. It streamlines equipment assignments, tracking, and operational statuses while providing interactive insights and automated document generation.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+Designed with a premium tech aesthetic, the project features a custom-built, unified UI using React and Tailwind CSS, backed by a robust Laravel 12 API.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+---
 
-## Laravel Sponsors
+## 📸 Screenshots
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+### 📊 Interactive Dashboard & Station List
+*View real-time analytic charts and manage station statuses, types, and equipment counts via a dynamic data grid.*
+![Dashboard Overview](public/screenshots/dashboard.png)
 
-### Premium Partners
+### 💳 Equipment Tracking (TPEs)
+*Granular tracking for specific hardware models like Android & Veriphone payment terminals, displaying linked station data.*
+![TPEs Table](public/screenshots/tpes.png)
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+### 🚚 Delivery & Forms (Formulaires)
+*Manage the entire lifecycle of equipment logistics smoothly.*
+![Formulaires](public/screenshots/formulaires.png)
 
-## Contributing
+### 🔄 Hardware Transfers
+*Dedicated workflows to transfer items securely from one location or status to another.*
+![Transfers](public/screenshots/transferts.png)
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+---
 
-## Code of Conduct
+## 🛠 Features
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+- **Centralized Station Database**: Add, modify, and delete service station records with robust SAP and operator linkage.
+- **Hardware Integration**: Dedicated data models and views for **TPEs**, **SIMs**, **Onduleurs**, **Fusions**, and **Socles**.
+- **Real-Time Analytics**: Built-in Pie and Bar charts (powered by `@mui/x-charts`) for visualizing active vs inactive stations and Android vs Veriphone terminals.
+- **Automated Workflow Documents**: One-click generation of Excel sheets and Word (`.docx`) equipment receipts (Accusé de Réception).
+- **Modern UI Edge**: Completely custom frontend utilizing shadcn-inspired components, buttery transitions, and custom brand palettes (`var(--navy)`, `var(--green)`, `var(--yellow)`, `var(--blue)`).
+- **Responsive Layout**: Designed to provide an excellent experience across different screen sizes.
 
-## Security Vulnerabilities
+---
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## 💻 Tech Stack
 
-## License
+- **Backend**: [Laravel 12](https://laravel.com/) (PHP 8.2+)
+- **Frontend Framework**: [React 18](https://reactjs.org/) via [Inertia.js v2](https://inertiajs.com/)
+- **Styling**: [Tailwind CSS 3/4](https://tailwindcss.com/) with custom vanilla CSS tokens.
+- **Build Tool**: [Vite](https://vitejs.dev/)
+- **Charts**: Material UI X-Charts (`@mui/x-charts`)
+- **Document Rendering**: `phpoffice/phpword` & `phpoffice/phpspreadsheet`
+- **Authentication**: Laravel Sanctum & session-based security.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+- PHP 8.2 or higher
+- Composer
+- Node.js & npm (v20+)
+- MySQL or compatible database
+
+### Installation
+
+1. **Clone the repository** (if applicable)
+   ```bash
+   git clone https://github.com/your-repo/winxo-backend.git
+   cd winxo-backend
+   ```
+
+2. **Install PHP Dependencies**
+   ```bash
+   composer install
+   ```
+
+3. **Install Node Dependencies**
+   ```bash
+   npm install
+   ```
+
+4. **Environment Setup**
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+   *Make sure to update your `.env` file with the correct database credentials.*
+
+5. **Run Migrations & Seeders**
+   ```bash
+   php artisan migrate --seed
+   ```
+
+6. **Start the Development Servers**
+   Run the Laravel server and Vite frontend compiler concurrently:
+   ```bash
+   php artisan serve
+   npm run dev
+   ```
+
+7. **Access the Application**
+   Navigate to `http://localhost:8000` in your web browser. 
+
+---
+
+## 🔒 License
+Proprietary - Winxo Group © 2026. All Rights Reserved.
