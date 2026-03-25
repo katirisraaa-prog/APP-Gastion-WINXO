@@ -67,6 +67,14 @@ class StationsExport
             });
         }
 
+        // ── Operateur filter ──
+        $operateurFilter = $this->filters['operateur_filter'] ?? 'all';
+        if ($operateurFilter !== 'all' && $operateurFilter) {
+            $query->whereHas('sims', function ($q) use ($operateurFilter) {
+                $q->where('operator', $operateurFilter);
+            });
+        }
+
         // ── Sorting ──
         $sortBy = $this->filters['sort_by'] ?? '';
         $sortDir = ($this->filters['sort_dir'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
@@ -114,10 +122,6 @@ class StationsExport
             return $s->nombre_de_tpe_veriphone ?? 0; }],
             'SNTL' => ['SNTL', function ($s) {
             return $s->SNTL ? 'Oui' : 'Non'; }],
-            'sims' => ['SIMs', function ($s) {
-            return $s->sims->count() > 0 ? $s->sims->pluck('num_appel')->join(', ') : '—'; }],
-            'sims_operateur' => ['Opérateur SIM', function ($s) {
-            return $s->sims->count() > 0 ? $s->sims->pluck('operator')->filter()->join(', ') : '—'; }],
             'onduleur' => ['Onduleur', function ($s) {
             return $s->onduleurs->count() > 0 ? $s->onduleurs->pluck('num_serie')->join(', ') : 'Non'; }],
             'socle' => ['Socle', function ($s) {
@@ -133,18 +137,32 @@ class StationsExport
             $selectedCols = ['code_sap', 'nom_station', 'type_station', 'statut_de_la_station', 'tpe_total', 'nombre_de_tpe_android', 'nombre_de_tpe_veriphone', 'SNTL'];
         }
 
-        // Auto-inject Opérateur SIM column when sims is selected
-        if (in_array('sims', $selectedCols) && !in_array('sims_operateur', $selectedCols)) {
-            $pos = array_search('sims', $selectedCols);
-            array_splice($selectedCols, $pos + 1, 0, ['sims_operateur']);
-        }
+        // Determine whether SIM columns are included
+        $simColsIncluded = in_array('sims', $selectedCols);
 
+        // Remove 'sims' from selectedCols — we'll inject dynamic SIM columns instead
+        $selectedCols = array_values(array_filter($selectedCols, fn($c) => $c !== 'sims' && $c !== 'sims_operateur'));
+
+        // Build base headers and closures from non-SIM columns
         $headers = [];
         $closures = [];
         foreach ($selectedCols as $c) {
             if (isset($colMap[$c])) {
                 $headers[] = $colMap[$c][0];
                 $closures[] = $colMap[$c][1];
+            }
+        }
+
+        // If SIMs selected: find max SIM count across all stations and add N column pairs
+        $maxSims = 0;
+        if ($simColsIncluded) {
+            foreach ($stations as $station) {
+                $maxSims = max($maxSims, $station->sims->count());
+            }
+            $maxSims = max($maxSims, 1); // at least 1 pair
+            for ($i = 1; $i <= $maxSims; $i++) {
+                $headers[] = "N° SIM {$i}";
+                $headers[] = "Opérateur {$i}";
             }
         }
 
@@ -163,22 +181,36 @@ class StationsExport
         }
 
         $lastColIndex = count($headers);
-        $lastCol = $lastColIndex > 0 ?\PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($lastColIndex) : 'A';
+        $lastCol = $lastColIndex > 0 ? \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($lastColIndex) : 'A';
 
         if ($lastColIndex > 0) {
             $sheet->getStyle("A1:{$lastCol}1")->applyFromArray($headerStyle);
             $sheet->getRowDimension(1)->setRowHeight(30);
         }
 
-        // Data rows
+        // Data rows — one row per station
         $row = 2;
         foreach ($stations as $station) {
             $colNum = 1;
+
+            // Base columns
             foreach ($closures as $closure) {
                 $colLetter = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($colNum);
-                $value = $closure($station);
-                $sheet->setCellValue("{$colLetter}{$row}", $value);
+                $sheet->setCellValue("{$colLetter}{$row}", $closure($station));
                 $colNum++;
+            }
+
+            // Dynamic SIM columns
+            if ($simColsIncluded) {
+                $simsCollection = $station->sims->values();
+                for ($i = 0; $i < $maxSims; $i++) {
+                    $sim = $simsCollection->get($i);
+                    $numAppelLetter = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($colNum);
+                    $operatorLetter = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($colNum + 1);
+                    $sheet->setCellValue("{$numAppelLetter}{$row}", $sim ? $sim->num_appel : '—');
+                    $sheet->setCellValue("{$operatorLetter}{$row}", $sim ? ($sim->operator ?? '—') : '—');
+                    $colNum += 2;
+                }
             }
 
             // Alternate row shading

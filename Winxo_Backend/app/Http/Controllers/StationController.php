@@ -32,6 +32,7 @@ class StationController extends Controller
         $tpeMin = $request->query('tpe_min', '');
         $veriphoneMin = $request->query('veriphone_min', '');
         $sntlFilter = $request->query('sntl_filter', 'all');
+        $operateurFilter = $request->query('operateur_filter', 'all');
 
         // Global stats across all stations (unfiltered but active only)
         $totalStations = Station::where('FLAG', true)->count();
@@ -46,6 +47,14 @@ class StationController extends Controller
             ->where('type_station', '!=', '')
             ->orderBy('type_station')
             ->pluck('type_station');
+
+        // Get distinct SIM operators for filter dropdown
+        $operators = Sim::select('operator')
+            ->distinct()
+            ->whereNotNull('operator')
+            ->where('operator', '!=', '')
+            ->orderBy('operator')
+            ->pluck('operator');
 
         // Build the query for filtering and pagination
         $query = Station::where('FLAG', true)->with(['fusions', 'sims', 'peplinks', 'fibreOptiques', 'onduleurs', 'socles']);
@@ -85,8 +94,14 @@ class StationController extends Controller
             });
         }
 
+        if ($operateurFilter !== 'all' && $operateurFilter) {
+            $query->whereHas('sims', function ($q) use ($operateurFilter) {
+                $q->where('operator', $operateurFilter);
+            });
+        }
+
         // Sorting
-        $allowedSorts = ['code_sap', 'nombre_de_tpe_android', 'nombre_de_tpe_veriphone', 'SNTL'];
+        $allowedSorts = ['code_sap', 'nom_station', 'type_station', 'statut_de_la_station', 'fusion_installe', 'telejaugeage_installe', 'fidelite', 'nombre_de_tpe_android', 'nombre_de_tpe_veriphone', 'SNTL'];
         if ($sortBy && in_array($sortBy, $allowedSorts)) {
             $query->orderBy($sortBy, $sortDir === 'desc' ? 'desc' : 'asc');
         }
@@ -135,6 +150,12 @@ class StationController extends Controller
             });
         }
 
+        if ($operateurFilter !== 'all' && $operateurFilter) {
+            $chartQuery->whereHas('sims', function ($q) use ($operateurFilter) {
+                $q->where('operator', $operateurFilter);
+            });
+        }
+
         $chartData = [
             'totalAndroid' => (int)$chartQuery->sum('nombre_de_tpe_android'),
             'totalVeriphone' => (int)(clone $chartQuery)->sum('nombre_de_tpe_veriphone'),
@@ -159,6 +180,7 @@ class StationController extends Controller
                 'tpe_min' => $tpeMin,
                 'veriphone_min' => $veriphoneMin,
                 'sntl_filter' => $sntlFilter,
+                'operateur_filter' => $operateurFilter,
             ],
             'stats' => [
                 'totalStations' => $totalStations,
@@ -166,6 +188,7 @@ class StationController extends Controller
                 'totalTPE' => (int)$totalTPE,
             ],
             'stationTypes' => $stationTypes,
+            'operators' => $operators,
             'chartData' => $chartData,
         ]);
     }
@@ -268,11 +291,11 @@ class StationController extends Controller
         if ($request->has('tpe_android_serials') && is_array($request->tpe_android_serials)) {
             foreach ($request->tpe_android_serials as $serial) {
                 if (!empty($serial)) {
-                    $tpe = \App\Models\Tpe::create([
-                        'num_serie' => $serial,
-                        'type_TPE' => 'Android',
-                    ]);
-                    $station->tpes()->attach($tpe->ID);
+                    $tpe = \App\Models\Tpe::firstOrCreate(
+                        ['num_serie' => $serial],
+                        ['type_TPE' => 'Android']
+                    );
+                    $station->tpes()->syncWithoutDetaching([$tpe->ID]);
                 }
             }
         }
@@ -280,31 +303,30 @@ class StationController extends Controller
         if ($request->has('tpe_veriphone_serials') && is_array($request->tpe_veriphone_serials)) {
             foreach ($request->tpe_veriphone_serials as $serial) {
                 if (!empty($serial)) {
-                    $tpe = \App\Models\Tpe::create([
-                        'num_serie' => $serial,
-                        'type_TPE' => 'Veriphone',
-                    ]);
-                    $station->tpes()->attach($tpe->ID);
+                    $tpe = \App\Models\Tpe::firstOrCreate(
+                        ['num_serie' => $serial],
+                        ['type_TPE' => 'Veriphone']
+                    );
+                    $station->tpes()->syncWithoutDetaching([$tpe->ID]);
                 }
             }
         }
 
         if ($request->onduleur_installe === 'Oui' && !empty($request->onduleur_num_serie)) {
-            $onduleur = \App\Models\Onduleur::create([
-                'num_serie' => $request->onduleur_num_serie,
-            ]);
-            $station->onduleurs()->attach($onduleur->id_onduleur);
+            $onduleur = \App\Models\Onduleur::firstOrCreate(
+                ['num_serie' => $request->onduleur_num_serie]
+            );
+            $station->onduleurs()->syncWithoutDetaching([$onduleur->id_onduleur]);
         }
 
         if ($request->has('sims') && is_array($request->sims)) {
             foreach ($request->sims as $simData) {
-                if (!empty($simData['num_appel']) && !empty($simData['sim_serie']) && !empty($simData['operator'])) {
-                    $sim = \App\Models\Sim::create([
-                        'num_appel' => $simData['num_appel'],
-                        'sim_serie' => $simData['sim_serie'],
-                        'operator' => $simData['operator'],
-                    ]);
-                    $station->sims()->attach($sim->num_appel);
+                if (!empty($simData['sim_serie']) && !empty($simData['operator'])) {
+                    $sim = \App\Models\Sim::firstOrCreate(
+                        ['sim_serie' => $simData['sim_serie']],
+                        ['num_appel' => $simData['num_appel'] ?? '', 'operator' => $simData['operator']]
+                    );
+                    $station->sims()->syncWithoutDetaching([$sim->id]);
                 }
             }
         }
@@ -376,6 +398,10 @@ class StationController extends Controller
             'fibre_optiques_existing_ids.*' => 'nullable|integer',
             'fibre_optiques_to_delete' => 'nullable|array',
             'fibre_optiques_to_delete.*' => 'nullable|integer',
+            'fusions_to_delete' => 'nullable|array',
+            'fusions_to_delete.*' => 'nullable|integer',
+            'onduleurs_to_delete' => 'nullable|array',
+            'onduleurs_to_delete.*' => 'nullable|integer',
         ]);
 
         $station->update($request->only([
@@ -397,8 +423,17 @@ class StationController extends Controller
         $station->load('tpes');
         $station->tpes()->detach();
 
+        // Handle fusion deletions
+        $fusionsToDelete = ($request->has('fusions_to_delete') && is_array($request->fusions_to_delete))
+            ? array_filter(array_map('intval', $request->fusions_to_delete))
+            : [];
+        foreach ($fusionsToDelete as $fusionId) {
+            $station->fusions()->detach($fusionId);
+        }
+
         // Handle fusion
         if ($request->fusion_installe === 'Oui') {
+            // Only detach remaining (non-deleted) fusions, then re-attach
             $station->fusions()->detach();
             $fusion = Fusion::create([
                 'num_serie_fusion' => $request->num_serie_fusion,
@@ -406,7 +441,7 @@ class StationController extends Controller
             ]);
             $station->fusions()->attach($fusion->ID_fusion);
         } else {
-            $station->fusions()->detach();
+            // If no new fusion, don't detach all — only the ones explicitly deleted above
         }
 
         // Link existing TPEs by ID
@@ -443,15 +478,23 @@ class StationController extends Controller
             }
         }
 
+        // Handle onduleur deletions
+        $onduleursToDelete = ($request->has('onduleurs_to_delete') && is_array($request->onduleurs_to_delete))
+            ? array_filter(array_map('intval', $request->onduleurs_to_delete))
+            : [];
+        foreach ($onduleursToDelete as $onduleurId) {
+            $station->onduleurs()->detach($onduleurId);
+        }
+
         // Handle Onduleur
         if ($request->onduleur_installe === 'Oui' && !empty($request->onduleur_num_serie)) {
             $station->onduleurs()->detach();
-            $onduleur = Onduleur::create([
-                'num_serie' => $request->onduleur_num_serie,
-            ]);
-            $station->onduleurs()->attach($onduleur->id_onduleur);
+            $onduleur = Onduleur::firstOrCreate(
+                ['num_serie' => $request->onduleur_num_serie]
+            );
+            $station->onduleurs()->syncWithoutDetaching([$onduleur->id_onduleur]);
         } else {
-            $station->onduleurs()->detach();
+            // If no new onduleur, don't detach all — only the ones explicitly deleted above
         }
 
         // Link existing Fusions by ID
@@ -476,13 +519,12 @@ class StationController extends Controller
         $station->sims()->detach();
         if ($request->has('sims') && is_array($request->sims)) {
             foreach ($request->sims as $simData) {
-                if (!empty($simData['num_appel']) && !empty($simData['sim_serie']) && !empty($simData['operator'])) {
-                    $sim = Sim::create([
-                        'num_appel' => $simData['num_appel'],
-                        'sim_serie' => $simData['sim_serie'],
-                        'operator' => $simData['operator'],
-                    ]);
-                    $station->sims()->attach($sim->num_appel);
+                if (!empty($simData['sim_serie']) && !empty($simData['operator'])) {
+                    $sim = Sim::firstOrCreate(
+                        ['sim_serie' => $simData['sim_serie']],
+                        ['num_appel' => $simData['num_appel'] ?? '', 'operator' => $simData['operator']]
+                    );
+                    $station->sims()->syncWithoutDetaching([$sim->id]);
                 }
             }
         }
@@ -605,33 +647,50 @@ class StationController extends Controller
      */
     public function exportWord(Station $station)
     {
+        $station->load(['tpes', 'fusions', 'sims', 'onduleurs', 'socles', 'peplinks', 'fibreOptiques']);
+
         $phpWord = new PhpWord();
         $phpWord->setDefaultFontName('Calibri');
         $phpWord->setDefaultFontSize(11);
 
-        $section = $phpWord->addSection();
+        $section = $phpWord->addSection([
+            'marginTop' => 1000,
+            'marginBottom' => 1000,
+            'marginLeft' => 1200,
+            'marginRight' => 1200,
+        ]);
 
-        // Title
+        // ── Winxo Logo ──
+        $logoPath = public_path('images/winxo-logo.png');
+        if (file_exists($logoPath)) {
+            $section->addImage($logoPath, [
+                'width' => 100,
+                'height' => 50,
+                'alignment' => Jc::CENTER,
+            ]);
+            $section->addTextBreak(1);
+        }
+
+        // ── Title ──
         $section->addText(
             'Fiche Station — ' . $station->nom_station,
-        ['bold' => true, 'size' => 16, 'color' => '0A1E3D']
+            ['bold' => true, 'size' => 16, 'color' => '0A1E3D'],
+            ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
         );
         $section->addTextBreak(1);
 
-        // Table
-        $tableStyle = [
-            'borderSize' => 4,
-            'borderColor' => 'CCCCCC',
-            'cellMargin' => 80,
-        ];
-        $phpWord->addTableStyle('StationTable', $tableStyle);
-        $table = $section->addTable('StationTable');
-
+        // ── Shared styles ──
+        $tableStyle = ['borderSize' => 4, 'borderColor' => 'CCCCCC', 'cellMargin' => 80];
         $headerFont = ['bold' => true, 'color' => 'FFFFFF', 'size' => 10];
         $headerBg = ['bgColor' => '0A1E3D'];
         $valueFont = ['size' => 10, 'color' => '1a2138'];
+        $sectionTitleFont = ['bold' => true, 'size' => 13, 'color' => '0A1E3D'];
 
         $tpeTotal = ($station->nombre_de_tpe_android ?? 0) + ($station->nombre_de_tpe_veriphone ?? 0);
+
+        // ── Main Info Table ──
+        $phpWord->addTableStyle('StationTable', $tableStyle);
+        $table = $section->addTable('StationTable');
 
         $rows = [
             ['Code SAP', $station->code_sap],
@@ -647,7 +706,6 @@ class StationController extends Controller
             ['SNTL', $station->SNTL ? 'Oui' : 'Non'],
         ];
 
-        // Header row
         $table->addRow(400);
         $table->addCell(3500, $headerBg)->addText('Attribut', $headerFont);
         $table->addCell(6000, $headerBg)->addText('Valeur', $headerFont);
@@ -659,10 +717,58 @@ class StationController extends Controller
             $table->addCell(6000, ['bgColor' => $bgColor])->addText($row[1], $valueFont);
         }
 
+        // ── All Materiels in One Table ──
+        $materielRows = [];
+
+        foreach ($station->tpes as $tpe) {
+            $materielRows[] = ['TPE', $tpe->num_serie, $tpe->type_TPE];
+        }
+        foreach ($station->fusions as $fusion) {
+            $materielRows[] = ['Fusion', $fusion->num_serie_fusion, 'Version: ' . ($fusion->version ?? '—')];
+        }
+        foreach ($station->onduleurs as $ond) {
+            $materielRows[] = ['Onduleur', $ond->num_serie, '—'];
+        }
+        foreach ($station->sims as $sim) {
+            $materielRows[] = ['SIM', $sim->sim_serie, $sim->operator . ' | ' . ($sim->num_appel ?? '—')];
+        }
+        foreach ($station->socles as $socle) {
+            $materielRows[] = ['Socle', $socle->socle_serie, '—'];
+        }
+        foreach ($station->peplinks as $peplink) {
+            $materielRows[] = ['Peplink', $peplink->num_serie, '—'];
+        }
+        foreach ($station->fibreOptiques as $fibre) {
+            $materielRows[] = ['Fibre Optique', $fibre->num_serie, '—'];
+        }
+
+        if (!empty($materielRows)) {
+            $section->addTextBreak(1);
+            $section->addText('Matériels', $sectionTitleFont);
+
+            $phpWord->addTableStyle('MaterielTable', $tableStyle);
+            $matTable = $section->addTable('MaterielTable');
+
+            $matTable->addRow(400);
+            $matTable->addCell(2500, $headerBg)->addText('Type', $headerFont);
+            $matTable->addCell(3500, $headerBg)->addText('N° Série', $headerFont);
+            $matTable->addCell(3500, $headerBg)->addText('Détails', $headerFont);
+
+            foreach ($materielRows as $i => $cols) {
+                $bgColor = $i % 2 === 0 ? 'F8F9FC' : 'FFFFFF';
+                $matTable->addRow();
+                $matTable->addCell(2500, ['bgColor' => $bgColor])->addText($cols[0], ['bold' => true, 'size' => 10, 'color' => '5a6478']);
+                $matTable->addCell(3500, ['bgColor' => $bgColor])->addText($cols[1], $valueFont);
+                $matTable->addCell(3500, ['bgColor' => $bgColor])->addText($cols[2], $valueFont);
+            }
+        }
+
+        // ── Footer ──
         $section->addTextBreak(2);
         $section->addText(
             'Généré le ' . now()->format('d/m/Y à H:i'),
-        ['italic' => true, 'size' => 8, 'color' => '9ca3b4']
+            ['italic' => true, 'size' => 8, 'color' => '9ca3b4'],
+            ['alignment' => Jc::CENTER]
         );
 
         $fileName = 'station_' . $station->code_sap . '.docx';
@@ -821,6 +927,7 @@ class StationController extends Controller
             'tpe_min' => $request->query('tpe_min', ''),
             'veriphone_min' => $request->query('veriphone_min', ''),
             'sntl_filter' => $request->query('sntl_filter', 'all'),
+            'operateur_filter' => $request->query('operateur_filter', 'all'),
             'columns' => $request->query('columns', ''),
         ];
 

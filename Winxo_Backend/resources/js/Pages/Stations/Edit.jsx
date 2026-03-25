@@ -1,5 +1,32 @@
 import { useState } from 'react';
 import { Head, Link, useForm, router } from '@inertiajs/react';
+import Select from 'react-select';
+
+const customSelectStyles = {
+    control: (base, state) => ({
+        ...base,
+        borderRadius: '8px',
+        borderColor: state.isFocused ? '#4338ca' : '#d1d5db',
+        boxShadow: state.isFocused ? '0 0 0 1px #4338ca' : 'none',
+        padding: '2px',
+        fontSize: '0.9rem',
+        '&:hover': { borderColor: state.isFocused ? '#4338ca' : '#9ca3af' }
+    }),
+    option: (base, state) => ({
+        ...base,
+        fontSize: '0.9rem',
+        backgroundColor: state.isSelected ? '#4338ca' : state.isFocused ? '#eef2ff' : 'white',
+        color: state.isSelected ? 'white' : '#374151',
+        cursor: 'pointer',
+        '&:active': { backgroundColor: '#4338ca', color: 'white' }
+    }),
+    menu: (base) => ({
+        ...base,
+        borderRadius: '8px',
+        overflow: 'hidden',
+        zIndex: 9999
+    })
+};
 
 export default function Edit({ station, unlinked_socles = [], unlinked_tpes = [], unlinked_fusions = [], unlinked_onduleurs = [], unlinked_sims = [], unlinked_peplinks = [], unlinked_fibre_optiques = [] }) {
     const [saved, setSaved] = useState(false);
@@ -33,11 +60,19 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
     const [addFusionNewSerial, setAddFusionNewSerial] = useState('');
     const [addFusionNewVersion, setAddFusionNewVersion] = useState('');
 
+    // Delete Fusion modal state
+    const [showDeleteFusionModal, setShowDeleteFusionModal] = useState(false);
+    const [selectedDeleteFusionId, setSelectedDeleteFusionId] = useState('');
+
     // Add Onduleur modal state
     const [showAddOnduleurModal, setShowAddOnduleurModal] = useState(false);
     const [addOnduleurMode, setAddOnduleurMode] = useState(null);
     const [addOnduleurExistingId, setAddOnduleurExistingId] = useState('');
     const [addOnduleurNewSerial, setAddOnduleurNewSerial] = useState('');
+
+    // Delete Onduleur modal state
+    const [showDeleteOnduleurModal, setShowDeleteOnduleurModal] = useState(false);
+    const [selectedDeleteOnduleurId, setSelectedDeleteOnduleurId] = useState('');
 
     // Add SIM modal state
     const [showAddSimModal, setShowAddSimModal] = useState(false);
@@ -90,6 +125,8 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
         sims_existing_ids: [],
         tpes_to_delete: [],
         socles_to_delete: [],
+        fusions_to_delete: [],
+        onduleurs_to_delete: [],
         peplinks_new_serials: [],
         peplinks_existing_ids: [],
         peplinks_to_delete: [],
@@ -281,6 +318,36 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
         setData('onduleurs_existing_ids', data.onduleurs_existing_ids.filter(i => i !== id));
     };
 
+    // ── Fusion Delete Modal ──
+    const openDeleteFusionModal = () => {
+        setSelectedDeleteFusionId('');
+        setShowDeleteFusionModal(true);
+    };
+    const confirmDeleteFusion = () => {
+        if (!selectedDeleteFusionId) return;
+        const fusion = allFusions.find(f => f.ID_fusion === parseInt(selectedDeleteFusionId));
+        if (!fusion) return;
+        if (window.confirm(`Êtes-vous sûr de vouloir supprimer la Fusion "${fusion.num_serie_fusion}" ?`)) {
+            setData('fusions_to_delete', [...data.fusions_to_delete, fusion.ID_fusion]);
+            setShowDeleteFusionModal(false);
+        }
+    };
+
+    // ── Onduleur Delete Modal ──
+    const openDeleteOnduleurModal = () => {
+        setSelectedDeleteOnduleurId('');
+        setShowDeleteOnduleurModal(true);
+    };
+    const confirmDeleteOnduleur = () => {
+        if (!selectedDeleteOnduleurId) return;
+        const onduleur = allOnduleurs.find(o => o.id_onduleur === parseInt(selectedDeleteOnduleurId));
+        if (!onduleur) return;
+        if (window.confirm(`Êtes-vous sûr de vouloir supprimer l'Onduleur "${onduleur.num_serie}" ?`)) {
+            setData('onduleurs_to_delete', [...data.onduleurs_to_delete, onduleur.id_onduleur]);
+            setShowDeleteOnduleurModal(false);
+        }
+    };
+
     // ── SIM Add Modal ──
     const openAddSimModal = () => {
         setAddSimMode(null);
@@ -397,7 +464,7 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
             onSuccess: () => {
                 setSaved(true);
                 setTimeout(() => setSaved(false), 2500);
-                reset('tpe_android_serials', 'tpe_veriphone_serials', 'socles_series', 'socles_existing_ids', 'tpes_existing_ids', 'fusions_existing_ids', 'onduleurs_existing_ids', 'sims_existing_ids', 'tpes_to_delete', 'socles_to_delete', 'peplinks_new_serials', 'peplinks_existing_ids', 'peplinks_to_delete', 'fibre_optiques_new_serials', 'fibre_optiques_existing_ids', 'fibre_optiques_to_delete');
+                reset('tpe_android_serials', 'tpe_veriphone_serials', 'socles_series', 'socles_existing_ids', 'tpes_existing_ids', 'fusions_existing_ids', 'onduleurs_existing_ids', 'sims_existing_ids', 'tpes_to_delete', 'socles_to_delete', 'fusions_to_delete', 'onduleurs_to_delete', 'peplinks_new_serials', 'peplinks_existing_ids', 'peplinks_to_delete', 'fibre_optiques_new_serials', 'fibre_optiques_existing_ids', 'fibre_optiques_to_delete');
             },
         });
     };
@@ -407,6 +474,8 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
     const veriphoneTpes = allTpes.filter(t => t.type_TPE === 'Veriphone');
     
     const allSocles = station.socles || [];
+    const allFusions = station.fusions || [];
+    const allOnduleurs = station.onduleurs || [];
     const allPeplinks = station.peplinks || [];
     const allFibres = station.fibre_optiques || [];
 
@@ -428,19 +497,16 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                         </div>
                         <h3 className="modal-title">Supprimer un TPE {deleteTpeType}</h3>
                         <p className="modal-subtitle">Choisissez le TPE à retirer de cette station</p>
-                        <select
-                            className="modal-select"
-                            value={selectedDeleteTpeId}
-                            onChange={(e) => setSelectedDeleteTpeId(e.target.value)}
-                        >
-                            <option value="">— Sélectionner un TPE —</option>
-                            {allTpes
-                                .filter(t => t.type_TPE === deleteTpeType && !data.tpes_to_delete.includes(t.ID))
-                                .map(tpe => (
-                                    <option key={tpe.ID} value={tpe.ID}>{tpe.num_serie}</option>
-                                ))
-                            }
-                        </select>
+                        <Select
+                            styles={customSelectStyles}
+                            placeholder="— Sélectionner un TPE —"
+                            value={allTpes.filter(t => t.type_TPE === deleteTpeType && !data.tpes_to_delete.includes(t.ID)).map(t => ({ value: t.ID, label: t.num_serie })).find(opt => opt.value === parseInt(selectedDeleteTpeId)) || null}
+                            onChange={(option) => setSelectedDeleteTpeId(option ? option.value.toString() : '')}
+                            options={allTpes.filter(t => t.type_TPE === deleteTpeType && !data.tpes_to_delete.includes(t.ID)).map(t => ({ value: t.ID, label: t.num_serie }))}
+                            isClearable
+                            isSearchable
+                            noOptionsMessage={() => "Aucun TPE trouvé"}
+                        />
                         <div className="modal-actions">
                             <button
                                 type="button"
@@ -477,19 +543,16 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                         </div>
                         <h3 className="modal-title">Supprimer un Socle</h3>
                         <p className="modal-subtitle">Choisissez le Socle à retirer de cette station</p>
-                        <select
-                            className="modal-select"
-                            value={selectedDeleteSocleId}
-                            onChange={(e) => setSelectedDeleteSocleId(e.target.value)}
-                        >
-                            <option value="">— Sélectionner un Socle —</option>
-                            {allSocles
-                                .filter(s => !data.socles_to_delete.includes(s.id))
-                                .map(socle => (
-                                    <option key={socle.id} value={socle.id}>{socle.socle_serie}</option>
-                                ))
-                            }
-                        </select>
+                        <Select
+                            styles={customSelectStyles}
+                            placeholder="— Sélectionner un Socle —"
+                            value={allSocles.filter(s => !data.socles_to_delete.includes(s.id)).map(s => ({ value: s.id, label: s.socle_serie })).find(opt => opt.value === parseInt(selectedDeleteSocleId)) || null}
+                            onChange={(option) => setSelectedDeleteSocleId(option ? option.value.toString() : '')}
+                            options={allSocles.filter(s => !data.socles_to_delete.includes(s.id)).map(s => ({ value: s.id, label: s.socle_serie }))}
+                            isClearable
+                            isSearchable
+                            noOptionsMessage={() => "Aucun Socle trouvé"}
+                        />
                         <div className="modal-actions">
                             <button
                                 type="button"
@@ -573,19 +636,16 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                                 <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>
                                     Sélectionner un socle non lié
                                 </label>
-                                <select
-                                    className="modal-select"
-                                    value={addSocleExistingId}
-                                    onChange={(e) => setAddSocleExistingId(e.target.value)}
-                                >
-                                    <option value="">— Choisir un socle —</option>
-                                    {unlinked_socles
-                                        .filter(s => !data.socles_existing_ids.includes(s.id))
-                                        .map(socle => (
-                                            <option key={socle.id} value={socle.id}>{socle.socle_serie}</option>
-                                        ))
-                                    }
-                                </select>
+                                <Select
+                                    styles={customSelectStyles}
+                                    placeholder="— Choisir un socle —"
+                                    value={unlinked_socles.filter(s => !data.socles_existing_ids.includes(s.id)).map(s => ({ value: s.id, label: s.socle_serie })).find(opt => opt.value.toString() === addSocleExistingId?.toString()) || null}
+                                    onChange={(option) => setAddSocleExistingId(option ? option.value.toString() : '')}
+                                    options={unlinked_socles.filter(s => !data.socles_existing_ids.includes(s.id)).map(s => ({ value: s.id, label: s.socle_serie }))}
+                                    isClearable
+                                    isSearchable
+                                    noOptionsMessage={() => "Aucun socle trouvé"}
+                                />
                                 <div className="modal-actions" style={{ marginTop: '1rem' }}>
                                     <button type="button" className="modal-btn-cancel" onClick={() => setAddSocleMode(null)}>
                                         ← Retour
@@ -689,12 +749,16 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                         {addTpeMode === 'existing' && (
                             <div style={{ marginTop: '1rem' }}>
                                 <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>Sélectionner un TPE {addTpeType} non lié</label>
-                                <select className="modal-select" value={addTpeExistingId} onChange={(e) => setAddTpeExistingId(e.target.value)}>
-                                    <option value="">— Choisir un TPE —</option>
-                                    {unlinked_tpes.filter(t => t.type_TPE === addTpeType && !data.tpes_existing_ids.includes(t.ID)).map(tpe => (
-                                        <option key={tpe.ID} value={tpe.ID}>{tpe.num_serie}</option>
-                                    ))}
-                                </select>
+                                <Select
+                                    styles={customSelectStyles}
+                                    placeholder="— Choisir un TPE —"
+                                    value={unlinked_tpes.filter(t => t.type_TPE === addTpeType && !data.tpes_existing_ids.includes(t.ID)).map(t => ({ value: t.ID, label: t.num_serie })).find(opt => opt.value.toString() === addTpeExistingId?.toString()) || null}
+                                    onChange={(option) => setAddTpeExistingId(option ? option.value.toString() : '')}
+                                    options={unlinked_tpes.filter(t => t.type_TPE === addTpeType && !data.tpes_existing_ids.includes(t.ID)).map(t => ({ value: t.ID, label: t.num_serie }))}
+                                    isClearable
+                                    isSearchable
+                                    noOptionsMessage={() => "Aucun TPE trouvé"}
+                                />
                                 <div className="modal-actions" style={{ marginTop: '1rem' }}>
                                     <button type="button" className="modal-btn-cancel" onClick={() => setAddTpeMode(null)}>← Retour</button>
                                     <button type="button" onClick={confirmAddExistingTpe} disabled={!addTpeExistingId}
@@ -760,12 +824,16 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                         {addFusionMode === 'existing' && (
                             <div style={{ marginTop: '1rem' }}>
                                 <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>Sélectionner une fusion non liée</label>
-                                <select className="modal-select" value={addFusionExistingId} onChange={(e) => setAddFusionExistingId(e.target.value)}>
-                                    <option value="">— Choisir une fusion —</option>
-                                    {unlinked_fusions.filter(f => !data.fusions_existing_ids.includes(f.ID_fusion)).map(f => (
-                                        <option key={f.ID_fusion} value={f.ID_fusion}>{f.num_serie_fusion} (v{f.version})</option>
-                                    ))}
-                                </select>
+                                <Select
+                                    styles={customSelectStyles}
+                                    placeholder="— Choisir une fusion —"
+                                    value={unlinked_fusions.filter(f => !data.fusions_existing_ids.includes(f.ID_fusion)).map(f => ({ value: f.ID_fusion, label: `${f.num_serie_fusion} (v${f.version})` })).find(opt => opt.value.toString() === addFusionExistingId?.toString()) || null}
+                                    onChange={(option) => setAddFusionExistingId(option ? option.value.toString() : '')}
+                                    options={unlinked_fusions.filter(f => !data.fusions_existing_ids.includes(f.ID_fusion)).map(f => ({ value: f.ID_fusion, label: `${f.num_serie_fusion} (v${f.version})` }))}
+                                    isClearable
+                                    isSearchable
+                                    noOptionsMessage={() => "Aucune fusion trouvée"}
+                                />
                                 <div className="modal-actions" style={{ marginTop: '1rem' }}>
                                     <button type="button" className="modal-btn-cancel" onClick={() => setAddFusionMode(null)}>← Retour</button>
                                     <button type="button" onClick={confirmAddExistingFusion} disabled={!addFusionExistingId}
@@ -797,6 +865,66 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                                 <button type="button" className="modal-btn-cancel" onClick={() => setShowAddFusionModal(false)}>Annuler</button>
                             </div>
                         )}
+                    </div>
+                </div>
+            )}
+
+            {/* Delete Fusion Modal */}
+            {showDeleteFusionModal && (
+                <div className="modal-overlay" onClick={() => setShowDeleteFusionModal(false)}>
+                    <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+                        <div className="modal-icon-wrap">
+                            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#ef4444" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /></svg>
+                        </div>
+                        <h3 className="modal-title">Supprimer une Fusion</h3>
+                        <p className="modal-subtitle">Choisissez la Fusion à retirer de cette station</p>
+                        <Select
+                            styles={customSelectStyles}
+                            placeholder="— Sélectionner une Fusion —"
+                            value={allFusions.filter(f => !data.fusions_to_delete.includes(f.ID_fusion)).map(f => ({ value: f.ID_fusion, label: `${f.num_serie_fusion} (v${f.version})` })).find(opt => opt.value === parseInt(selectedDeleteFusionId)) || null}
+                            onChange={(option) => setSelectedDeleteFusionId(option ? option.value.toString() : '')}
+                            options={allFusions.filter(f => !data.fusions_to_delete.includes(f.ID_fusion)).map(f => ({ value: f.ID_fusion, label: `${f.num_serie_fusion} (v${f.version})` }))}
+                            isClearable
+                            isSearchable
+                            noOptionsMessage={() => "Aucune Fusion trouvée"}
+                        />
+                        <div className="modal-actions">
+                            <button type="button" className="modal-btn-cancel" onClick={() => setShowDeleteFusionModal(false)}>Annuler</button>
+                            <button type="button" className="modal-btn-danger" onClick={confirmDeleteFusion} disabled={!selectedDeleteFusionId}>
+                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                                Confirmer la suppression
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Delete Onduleur Modal */}
+            {showDeleteOnduleurModal && (
+                <div className="modal-overlay" onClick={() => setShowDeleteOnduleurModal(false)}>
+                    <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+                        <div className="modal-icon-wrap">
+                            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#ef4444" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /></svg>
+                        </div>
+                        <h3 className="modal-title">Supprimer un Onduleur</h3>
+                        <p className="modal-subtitle">Choisissez l'Onduleur à retirer de cette station</p>
+                        <Select
+                            styles={customSelectStyles}
+                            placeholder="— Sélectionner un Onduleur —"
+                            value={allOnduleurs.filter(o => !data.onduleurs_to_delete.includes(o.id_onduleur)).map(o => ({ value: o.id_onduleur, label: o.num_serie })).find(opt => opt.value === parseInt(selectedDeleteOnduleurId)) || null}
+                            onChange={(option) => setSelectedDeleteOnduleurId(option ? option.value.toString() : '')}
+                            options={allOnduleurs.filter(o => !data.onduleurs_to_delete.includes(o.id_onduleur)).map(o => ({ value: o.id_onduleur, label: o.num_serie }))}
+                            isClearable
+                            isSearchable
+                            noOptionsMessage={() => "Aucun Onduleur trouvé"}
+                        />
+                        <div className="modal-actions">
+                            <button type="button" className="modal-btn-cancel" onClick={() => setShowDeleteOnduleurModal(false)}>Annuler</button>
+                            <button type="button" className="modal-btn-danger" onClick={confirmDeleteOnduleur} disabled={!selectedDeleteOnduleurId}>
+                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                                Confirmer la suppression
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}
@@ -833,12 +961,16 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                         {addOnduleurMode === 'existing' && (
                             <div style={{ marginTop: '1rem' }}>
                                 <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>Sélectionner un onduleur non lié</label>
-                                <select className="modal-select" value={addOnduleurExistingId} onChange={(e) => setAddOnduleurExistingId(e.target.value)}>
-                                    <option value="">— Choisir un onduleur —</option>
-                                    {unlinked_onduleurs.filter(o => !data.onduleurs_existing_ids.includes(o.id_onduleur)).map(o => (
-                                        <option key={o.id_onduleur} value={o.id_onduleur}>{o.num_serie}</option>
-                                    ))}
-                                </select>
+                                <Select
+                                    styles={customSelectStyles}
+                                    placeholder="— Choisir un onduleur —"
+                                    value={unlinked_onduleurs.filter(o => !data.onduleurs_existing_ids.includes(o.id_onduleur)).map(o => ({ value: o.id_onduleur, label: o.num_serie })).find(opt => opt.value.toString() === addOnduleurExistingId?.toString()) || null}
+                                    onChange={(option) => setAddOnduleurExistingId(option ? option.value.toString() : '')}
+                                    options={unlinked_onduleurs.filter(o => !data.onduleurs_existing_ids.includes(o.id_onduleur)).map(o => ({ value: o.id_onduleur, label: o.num_serie }))}
+                                    isClearable
+                                    isSearchable
+                                    noOptionsMessage={() => "Aucun onduleur trouvé"}
+                                />
                                 <div className="modal-actions" style={{ marginTop: '1rem' }}>
                                     <button type="button" className="modal-btn-cancel" onClick={() => setAddOnduleurMode(null)}>← Retour</button>
                                     <button type="button" onClick={confirmAddExistingOnduleur} disabled={!addOnduleurExistingId}
@@ -904,12 +1036,16 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                         {addSimMode === 'existing' && (
                             <div style={{ marginTop: '1rem' }}>
                                 <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>Sélectionner une SIM non liée</label>
-                                <select className="modal-select" value={addSimExistingId} onChange={(e) => setAddSimExistingId(e.target.value)}>
-                                    <option value="">— Choisir une SIM —</option>
-                                    {unlinked_sims.filter(s => !data.sims_existing_ids.includes(s.num_appel)).map(s => (
-                                        <option key={s.num_appel} value={s.num_appel}>{s.operator} — {s.num_appel} ({s.sim_serie})</option>
-                                    ))}
-                                </select>
+                                <Select
+                                    styles={customSelectStyles}
+                                    placeholder="— Choisir une SIM —"
+                                    value={unlinked_sims.filter(s => !data.sims_existing_ids.includes(s.num_appel)).map(s => ({ value: s.num_appel, label: `${s.operator} — ${s.num_appel} (${s.sim_serie})` })).find(opt => opt.value.toString() === addSimExistingId?.toString()) || null}
+                                    onChange={(option) => setAddSimExistingId(option ? option.value.toString() : '')}
+                                    options={unlinked_sims.filter(s => !data.sims_existing_ids.includes(s.num_appel)).map(s => ({ value: s.num_appel, label: `${s.operator} — ${s.num_appel} (${s.sim_serie})` }))}
+                                    isClearable
+                                    isSearchable
+                                    noOptionsMessage={() => "Aucune SIM trouvée"}
+                                />
                                 <div className="modal-actions" style={{ marginTop: '1rem' }}>
                                     <button type="button" className="modal-btn-cancel" onClick={() => setAddSimMode(null)}>← Retour</button>
                                     <button type="button" onClick={confirmAddExistingSim} disabled={!addSimExistingId}
@@ -982,12 +1118,16 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                         {addPeplinkMode === 'existing' && (
                             <div style={{ marginTop: '1rem' }}>
                                 <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>Sélectionner un peplink non lié</label>
-                                <select className="modal-select" value={addPeplinkExistingId} onChange={(e) => setAddPeplinkExistingId(e.target.value)}>
-                                    <option value="">— Choisir un peplink —</option>
-                                    {unlinked_peplinks.filter(p => !data.peplinks_existing_ids.includes(p.id_peplink)).map(p => (
-                                        <option key={p.id_peplink} value={p.id_peplink}>{p.num_serie}</option>
-                                    ))}
-                                </select>
+                                <Select
+                                    styles={customSelectStyles}
+                                    placeholder="— Choisir un peplink —"
+                                    value={unlinked_peplinks.filter(p => !data.peplinks_existing_ids.includes(p.id_peplink)).map(p => ({ value: p.id_peplink, label: p.num_serie })).find(opt => opt.value.toString() === addPeplinkExistingId?.toString()) || null}
+                                    onChange={(option) => setAddPeplinkExistingId(option ? option.value.toString() : '')}
+                                    options={unlinked_peplinks.filter(p => !data.peplinks_existing_ids.includes(p.id_peplink)).map(p => ({ value: p.id_peplink, label: p.num_serie }))}
+                                    isClearable
+                                    isSearchable
+                                    noOptionsMessage={() => "Aucun peplink trouvé"}
+                                />
                                 <div className="modal-actions" style={{ marginTop: '1rem' }}>
                                     <button type="button" className="modal-btn-cancel" onClick={() => setAddPeplinkMode(null)}>← Retour</button>
                                     <button type="button" onClick={confirmAddExistingPeplink} disabled={!addPeplinkExistingId}
@@ -1030,12 +1170,16 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                         </div>
                         <h3 className="modal-title">Supprimer un Peplink</h3>
                         <p className="modal-subtitle">Choisissez le Peplink à retirer de cette station</p>
-                        <select className="modal-select" value={selectedDeletePeplinkId} onChange={(e) => setSelectedDeletePeplinkId(e.target.value)}>
-                            <option value="">— Sélectionner un Peplink —</option>
-                            {allPeplinks.filter(p => !data.peplinks_to_delete.includes(p.id_peplink)).map(p => (
-                                <option key={p.id_peplink} value={p.id_peplink}>{p.num_serie}</option>
-                            ))}
-                        </select>
+                        <Select
+                            styles={customSelectStyles}
+                            placeholder="— Sélectionner un Peplink —"
+                            value={allPeplinks.filter(p => !data.peplinks_to_delete.includes(p.id_peplink)).map(p => ({ value: p.id_peplink, label: p.num_serie })).find(opt => opt.value === parseInt(selectedDeletePeplinkId)) || null}
+                            onChange={(option) => setSelectedDeletePeplinkId(option ? option.value.toString() : '')}
+                            options={allPeplinks.filter(p => !data.peplinks_to_delete.includes(p.id_peplink)).map(p => ({ value: p.id_peplink, label: p.num_serie }))}
+                            isClearable
+                            isSearchable
+                            noOptionsMessage={() => "Aucun Peplink trouvé"}
+                        />
                         <div className="modal-actions">
                             <button type="button" className="modal-btn-cancel" onClick={() => setShowDeletePeplinkModal(false)}>Annuler</button>
                             <button type="button" className="modal-btn-danger" onClick={confirmDeletePeplink} disabled={!selectedDeletePeplinkId}>
@@ -1079,12 +1223,16 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                         {addFibreMode === 'existing' && (
                             <div style={{ marginTop: '1rem' }}>
                                 <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>Sélectionner une fibre non liée</label>
-                                <select className="modal-select" value={addFibreExistingId} onChange={(e) => setAddFibreExistingId(e.target.value)}>
-                                    <option value="">— Choisir une fibre —</option>
-                                    {unlinked_fibre_optiques.filter(f => !data.fibre_optiques_existing_ids.includes(f.id_fibre_optique)).map(f => (
-                                        <option key={f.id_fibre_optique} value={f.id_fibre_optique}>{f.num_serie}</option>
-                                    ))}
-                                </select>
+                                <Select
+                                    styles={customSelectStyles}
+                                    placeholder="— Choisir une fibre —"
+                                    value={unlinked_fibre_optiques.filter(f => !data.fibre_optiques_existing_ids.includes(f.id_fibre_optique)).map(f => ({ value: f.id_fibre_optique, label: f.num_serie })).find(opt => opt.value.toString() === addFibreExistingId?.toString()) || null}
+                                    onChange={(option) => setAddFibreExistingId(option ? option.value.toString() : '')}
+                                    options={unlinked_fibre_optiques.filter(f => !data.fibre_optiques_existing_ids.includes(f.id_fibre_optique)).map(f => ({ value: f.id_fibre_optique, label: f.num_serie }))}
+                                    isClearable
+                                    isSearchable
+                                    noOptionsMessage={() => "Aucune fibre trouvée"}
+                                />
                                 <div className="modal-actions" style={{ marginTop: '1rem' }}>
                                     <button type="button" className="modal-btn-cancel" onClick={() => setAddFibreMode(null)}>← Retour</button>
                                     <button type="button" onClick={confirmAddExistingFibre} disabled={!addFibreExistingId}
@@ -1127,12 +1275,16 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                         </div>
                         <h3 className="modal-title">Supprimer une Fibre Optique</h3>
                         <p className="modal-subtitle">Choisissez la fibre à retirer de cette station</p>
-                        <select className="modal-select" value={selectedDeleteFibreId} onChange={(e) => setSelectedDeleteFibreId(e.target.value)}>
-                            <option value="">— Sélectionner une Fibre —</option>
-                            {allFibres.filter(f => !data.fibre_optiques_to_delete.includes(f.id_fibre_optique)).map(f => (
-                                <option key={f.id_fibre_optique} value={f.id_fibre_optique}>{f.num_serie}</option>
-                            ))}
-                        </select>
+                        <Select
+                            styles={customSelectStyles}
+                            placeholder="— Sélectionner une Fibre —"
+                            value={allFibres.filter(f => !data.fibre_optiques_to_delete.includes(f.id_fibre_optique)).map(f => ({ value: f.id_fibre_optique, label: f.num_serie })).find(opt => opt.value === parseInt(selectedDeleteFibreId)) || null}
+                            onChange={(option) => setSelectedDeleteFibreId(option ? option.value.toString() : '')}
+                            options={allFibres.filter(f => !data.fibre_optiques_to_delete.includes(f.id_fibre_optique)).map(f => ({ value: f.id_fibre_optique, label: f.num_serie }))}
+                            isClearable
+                            isSearchable
+                            noOptionsMessage={() => "Aucune Fibre trouvée"}
+                        />
                         <div className="modal-actions">
                             <button type="button" className="modal-btn-cancel" onClick={() => setShowDeleteFibreModal(false)}>Annuler</button>
                             <button type="button" className="modal-btn-danger" onClick={confirmDeleteFibre} disabled={!selectedDeleteFibreId}>
@@ -1227,23 +1379,35 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                         </select>
                     </div>
 
-                    {/* Fusion Toggle + Add */}
+                    {/* Fusion Toggle + Add + Delete */}
                     <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
                         <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <h3>Fusion ({(station.fusions || []).length + data.fusions_existing_ids.length})</h3>
-                            <button type="button" className="tpe-btn-add" onClick={openAddFusionModal}>
-                                + Ajouter
-                            </button>
+                            <h3>Fusion ({allFusions.filter(f => !data.fusions_to_delete.includes(f.ID_fusion)).length + data.fusions_existing_ids.length})</h3>
+                            <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+                                {allFusions.filter(f => !data.fusions_to_delete.includes(f.ID_fusion)).length > 0 && (
+                                    <button type="button" className="tpe-btn-delete" onClick={openDeleteFusionModal}>
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                                        Supprimer une Fusion
+                                    </button>
+                                )}
+                                <button type="button" className="tpe-btn-add" onClick={openAddFusionModal}>
+                                    + Ajouter
+                                </button>
+                            </div>
                         </div>
-                        {(station.fusions || []).length > 0 && (
+                        {allFusions.length > 0 && (
                             <div className="tpe-cards-grid">
-                                {(station.fusions || []).map((f) => (
-                                    <div key={`fusion-${f.ID_fusion}`} className="tpe-card">
-                                        <span className="tpe-card-badge" style={{ background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a' }}>Fusion</span>
-                                        <span className="tpe-card-serial">{f.num_serie_fusion}</span>
-                                        <span style={{ fontSize: '0.75rem', color: '#6b7280' }}>v{f.version}</span>
-                                    </div>
-                                ))}
+                                {allFusions.map((f) => {
+                                    const isMarked = data.fusions_to_delete.includes(f.ID_fusion);
+                                    return (
+                                        <div key={`fusion-${f.ID_fusion}`} className={`tpe-card ${isMarked ? 'tpe-card-deleted' : ''}`}>
+                                            <span className="tpe-card-badge" style={{ background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a' }}>Fusion</span>
+                                            <span className="tpe-card-serial">{f.num_serie_fusion}</span>
+                                            <span style={{ fontSize: '0.75rem', color: '#6b7280' }}>v{f.version}</span>
+                                            {isMarked && <span className="tpe-card-tag-deleted">Marqué pour suppression</span>}
+                                        </div>
+                                    );
+                                })}
                             </div>
                         )}
                         {data.fusions_existing_ids.length > 0 && (
@@ -1269,22 +1433,34 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                         )}
                     </div>
 
-                    {/* Onduleur Toggle + Add */}
+                    {/* Onduleur Toggle + Add + Delete */}
                     <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
                         <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <h3>Onduleur ({(station.onduleurs || []).length + data.onduleurs_existing_ids.length})</h3>
-                            <button type="button" className="tpe-btn-add" onClick={openAddOnduleurModal}>
-                                + Ajouter
-                            </button>
+                            <h3>Onduleur ({allOnduleurs.filter(o => !data.onduleurs_to_delete.includes(o.id_onduleur)).length + data.onduleurs_existing_ids.length})</h3>
+                            <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+                                {allOnduleurs.filter(o => !data.onduleurs_to_delete.includes(o.id_onduleur)).length > 0 && (
+                                    <button type="button" className="tpe-btn-delete" onClick={openDeleteOnduleurModal}>
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                                        Supprimer un Onduleur
+                                    </button>
+                                )}
+                                <button type="button" className="tpe-btn-add" onClick={openAddOnduleurModal}>
+                                    + Ajouter
+                                </button>
+                            </div>
                         </div>
-                        {(station.onduleurs || []).length > 0 && (
+                        {allOnduleurs.length > 0 && (
                             <div className="tpe-cards-grid">
-                                {(station.onduleurs || []).map((o) => (
-                                    <div key={`onduleur-${o.id_onduleur}`} className="tpe-card">
-                                        <span className="tpe-card-badge" style={{ background: '#fce7f3', color: '#9d174d', border: '1px solid #fbcfe8' }}>Onduleur</span>
-                                        <span className="tpe-card-serial">{o.num_serie}</span>
-                                    </div>
-                                ))}
+                                {allOnduleurs.map((o) => {
+                                    const isMarked = data.onduleurs_to_delete.includes(o.id_onduleur);
+                                    return (
+                                        <div key={`onduleur-${o.id_onduleur}`} className={`tpe-card ${isMarked ? 'tpe-card-deleted' : ''}`}>
+                                            <span className="tpe-card-badge" style={{ background: '#fce7f3', color: '#9d174d', border: '1px solid #fbcfe8' }}>Onduleur</span>
+                                            <span className="tpe-card-serial">{o.num_serie}</span>
+                                            {isMarked && <span className="tpe-card-tag-deleted">Marqué pour suppression</span>}
+                                        </div>
+                                    );
+                                })}
                             </div>
                         )}
                         {data.onduleurs_existing_ids.length > 0 && (

@@ -13,7 +13,7 @@ function useDebounce(value, delay) {
     return debouncedValue;
 }
 
-export default function Index({ stations, filters, stats, stationTypes, chartData }) {
+export default function Index({ stations, filters, stats, stationTypes, operators, chartData }) {
     const { flash } = usePage().props;
 
     // Auto-download Accusé de Réception when a new station is created with TPEs
@@ -30,6 +30,7 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
     const [tpeMin, setTpeMin] = useState(filters?.tpe_min || '');
     const [veriphoneMin, setVeriphoneMin] = useState(filters?.veriphone_min || '');
     const [sntlFilter, setSntlFilter] = useState(filters?.sntl_filter || 'all');
+    const [operateurFilter, setOperateurFilter] = useState(filters?.operateur_filter || 'all');
 
     const allColumns = {
         code_sap: true,
@@ -74,15 +75,15 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
 
     const presets = {
         reseau: {
-            label: 'Réseau',
+            label: 'TPE',
             hide: ['fusion_installe', 'peplink', 'fibre_optique', 'sims', 'onduleur'],
         },
         all: {
-            label: 'Tout afficher',
+            label: 'Tout',
             hide: [],
         },
         tpe: {
-            label: 'TPE',
+            label: 'Réseau',
             hide: ['tpe_total', 'nombre_de_tpe_android', 'nombre_de_tpe_veriphone', 'socle'],
         },
     };
@@ -110,7 +111,8 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
             sortDir === filters?.sort_dir &&
             debouncedTpeMin === (filters?.tpe_min || '') &&
             debouncedVeriphoneMin === (filters?.veriphone_min || '') &&
-            sntlFilter === (filters?.sntl_filter || 'all')
+            sntlFilter === (filters?.sntl_filter || 'all') &&
+            operateurFilter === (filters?.operateur_filter || 'all')
         ) return;
 
         router.get('/stations', {
@@ -122,12 +124,13 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
             tpe_min: debouncedTpeMin,
             veriphone_min: debouncedVeriphoneMin,
             sntl_filter: sntlFilter,
+            operateur_filter: operateurFilter,
         }, {
             preserveState: true,
             preserveScroll: true,
             replace: true,
         });
-    }, [debouncedSearch, filterStatus, filterType, sortBy, sortDir, debouncedTpeMin, debouncedVeriphoneMin, sntlFilter]);
+    }, [debouncedSearch, filterStatus, filterType, sortBy, sortDir, debouncedTpeMin, debouncedVeriphoneMin, sntlFilter, operateurFilter]);
 
     const { data: stationList, links } = stations;
     const { totalStations, totalActive, totalTPE } = stats;
@@ -208,13 +211,13 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                                 aria-expanded={menuOpen}
                             >
                                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
-                                    <line x1="3" y1="6" x2="21" y2="6"/>
-                                    <line x1="3" y1="12" x2="21" y2="12"/>
-                                    <line x1="3" y1="18" x2="21" y2="18"/>
+                                    <line x1="3" y1="6" x2="21" y2="6" />
+                                    <line x1="3" y1="12" x2="21" y2="12" />
+                                    <line x1="3" y1="18" x2="21" y2="18" />
                                 </svg>
                                 Menu
                                 <svg className={`nav-menu-chevron ${menuOpen ? 'nav-menu-chevron-up' : ''}`} viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5">
-                                    <path d="m6 9 6 6 6-6"/>
+                                    <path d="m6 9 6 6 6-6" />
                                 </svg>
                             </button>
 
@@ -226,7 +229,7 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                                             <p className="nav-menu-group-label">Équipements</p>
                                             <Link href="/sims" className="nav-menu-item" onClick={() => setMenuOpen(false)}>
                                                 <div className="nav-menu-item-icon" style={{ background: 'rgba(0,153,211,0.1)', color: '#0099D3' }}>
-                                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+                                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="5" y="2" width="14" height="20" rx="2" /><path d="M12 18h.01" /></svg>
                                                 </div>
                                                 <div>
                                                     <div className="nav-menu-item-title">SIMs</div>
@@ -235,7 +238,7 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                                             </Link>
                                             <Link href="/tpes" className="nav-menu-item" onClick={() => setMenuOpen(false)}>
                                                 <div className="nav-menu-item-icon" style={{ background: 'rgba(150,193,31,0.1)', color: '#96C11F' }}>
-                                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+                                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20" /></svg>
                                                 </div>
                                                 <div>
                                                     <div className="nav-menu-item-title">TPEs</div>
@@ -244,7 +247,7 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                                             </Link>
                                             <Link href="/fusions" className="nav-menu-item" onClick={() => setMenuOpen(false)}>
                                                 <div className="nav-menu-item-icon" style={{ background: 'rgba(254,211,0,0.15)', color: '#c59d00' }}>
-                                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" /></svg>
                                                 </div>
                                                 <div>
                                                     <div className="nav-menu-item-title">Fusions</div>
@@ -258,7 +261,7 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                                             <p className="nav-menu-group-label">Infrastructure</p>
                                             <Link href="/onduleurs" className="nav-menu-item" onClick={() => setMenuOpen(false)}>
                                                 <div className="nav-menu-item-icon" style={{ background: 'rgba(150,193,31,0.1)', color: '#96C11F' }}>
-                                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" /></svg>
                                                 </div>
                                                 <div>
                                                     <div className="nav-menu-item-title">Onduleurs</div>
@@ -267,7 +270,7 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                                             </Link>
                                             <Link href="/socles" className="nav-menu-item" onClick={() => setMenuOpen(false)}>
                                                 <div className="nav-menu-item-icon" style={{ background: 'rgba(0,153,211,0.1)', color: '#0099D3' }}>
-                                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="17" width="18" height="4" rx="1"/><path d="M5 17V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12"/></svg>
+                                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="17" width="18" height="4" rx="1" /><path d="M5 17V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12" /></svg>
                                                 </div>
                                                 <div>
                                                     <div className="nav-menu-item-title">Socles</div>
@@ -276,7 +279,7 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                                             </Link>
                                             <Link href="/formulaires" className="nav-menu-item" onClick={() => setMenuOpen(false)}>
                                                 <div className="nav-menu-item-icon" style={{ background: 'rgba(10,30,61,0.08)', color: 'var(--navy)' }}>
-                                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                                                 </div>
                                                 <div>
                                                     <div className="nav-menu-item-title">Formulaires</div>
@@ -326,7 +329,7 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                         </Link>
                         <button onClick={() => {
                             const visCols = Object.keys(visibleColumns).filter(c => visibleColumns[c]).join(',');
-                            window.location.href = `/stations/export?search=${encodeURIComponent(search)}&status=${filterStatus}&type=${encodeURIComponent(filterType)}&sort_by=${sortBy}&sort_dir=${sortDir}&tpe_min=${tpeMin}&veriphone_min=${veriphoneMin}&sntl_filter=${sntlFilter}&columns=${visCols}`;
+                            window.location.href = `/stations/export?search=${encodeURIComponent(search)}&status=${filterStatus}&type=${encodeURIComponent(filterType)}&sort_by=${sortBy}&sort_dir=${sortDir}&tpe_min=${tpeMin}&veriphone_min=${veriphoneMin}&sntl_filter=${sntlFilter}&operateur_filter=${operateurFilter}&columns=${visCols}`;
                         }} className="add-station-btn" style={{ marginTop: '1rem', marginLeft: '1rem', border: 'none', cursor: 'pointer' }}>
                             <svg viewBox="0 0 24 24" width="15" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
                                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
@@ -428,7 +431,7 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                         <svg className="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                             <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
                         </svg>
-                        
+
                         <input
                             type="text"
                             placeholder="Rechercher par nom ou code SAP..."
@@ -468,36 +471,45 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                             <option value="non">Inactive</option>
                         </select>
                     </div>
-                    <span className="result-count">{stations.total} résultats</span>
-                    <div className="filter-group options-group" style={{ position: 'relative', marginLeft: 'auto', display: 'flex', gap: '10px', alignItems: 'center' }}>
+                    <div className="filter-group">
+                        <span className="filter-label">Opérateur</span>
+                        <select className="filter-select" value={operateurFilter} onChange={(e) => setOperateurFilter(e.target.value)}>
+                            <option value="all">Tous</option>
+                            {(operators || []).map(op => <option key={op} value={op}>{op}</option>)}
+                        </select>
+                    </div>
+                    <div className="filter-group options-group" style={{ position: 'relative', marginLeft: 'auto', display: 'flex', flexDirection: 'row', gap: '15px', alignItems: 'center' }}>
+                        <span className="result-count" style={{ margin: 0 }}>{stations.total} résultats</span>
+
                         {/* Toggle Presets */}
-                        <div style={{ display: 'flex', gap: '4px', background: '#f0f2f5', borderRadius: '8px', padding: '3px' }}>
+                        <div style={{ display: 'flex', gap: '3px', background: '#f0f2f5', borderRadius: '6px', padding: '2px' }}>
                             {Object.entries(presets).map(([key, preset]) => (
                                 <button
                                     key={key}
                                     onClick={() => applyPreset(key)}
                                     style={{
-                                        padding: '0.35rem 0.7rem',
-                                        borderRadius: '6px',
+                                        padding: '0.2rem 0.5rem',
+                                        borderRadius: '4px',
                                         border: 'none',
                                         cursor: 'pointer',
-                                        fontSize: '0.82rem',
+                                        fontSize: '0.75rem',
                                         fontWeight: activePreset === key ? '600' : '400',
                                         background: activePreset === key ? 'var(--blue)' : 'transparent',
                                         color: activePreset === key ? 'white' : 'var(--text-muted)',
                                         transition: 'all 0.2s ease',
+                                        whiteSpace: 'nowrap',
                                     }}
                                 >
                                     {preset.label}
                                 </button>
                             ))}
                         </div>
-                        <button onClick={() => setShowColumnMenu(!showColumnMenu)} className="filter-select" style={{ cursor: 'pointer', background: 'white', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                        <button onClick={() => setShowColumnMenu(!showColumnMenu)} className="filter-select" style={{ cursor: 'pointer', background: 'white', border: '1px solid #ddd', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '5px', padding: '0.45rem 0.8rem' }}>
                             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
                             Colonnes
                         </button>
                         {showColumnMenu && (
-                            <div className="column-menu" style={{ position: 'absolute', top: '100%', right: '0', marginTop: '5px', zIndex: 10, background: 'white', border: '1px solid #ddd', borderRadius: '8px', padding: '12px', boxShadow: '0 10px 25px rgba(0,0,0,0.1)', minWidth: '220px', display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.95rem' }}>
+                            <div className="column-menu" style={{ position: 'absolute', top: '100%', right: '0', marginTop: '5px', zIndex: 10, background: 'white', border: '1px solid #ddd', borderRadius: '8px', padding: '12px', boxShadow: '0 10px 25px rgba(0,0,0,0.12)', minWidth: '220px', maxHeight: '400px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.95rem' }}>
                                 <div style={{ fontWeight: 'bold', borderBottom: '1px solid #eee', paddingBottom: '8px', marginBottom: '4px' }}>Afficher/Masquer</div>
                                 {Object.keys(visibleColumns).map(col => (
                                     <label key={col} style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', margin: 0 }}>
@@ -518,16 +530,28 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                                 {visibleColumns.code_sap && <th className={`th-sortable ${sortBy === 'code_sap' ? 'th-sort-active' : ''}`} onClick={() => handleSort('code_sap')}>
                                     Code SAP {sortArrow('code_sap')}
                                 </th>}
-                                {visibleColumns.nom_station && <th className="col-nom-station">Nom de station</th>}
-                                {visibleColumns.type_station && <th >Type</th>}
-                                {visibleColumns.statut_de_la_station && <th>Statut</th>}
-                                {visibleColumns.fusion_installe && <th>Fusion</th>}
-                                {visibleColumns.telejaugeage_installe && <th className="col-narrow">Téléjaugeage</th>}
-                                {visibleColumns.fidelite && <th>Fidélité</th>}
+                                {visibleColumns.nom_station && <th className={`th-sortable col-nom-station ${sortBy === 'nom_station' ? 'th-sort-active' : ''}`} onClick={() => handleSort('nom_station')}>
+                                    Nom de station {sortArrow('nom_station')}
+                                </th>}
+                                {visibleColumns.type_station && <th className={`th-sortable ${sortBy === 'type_station' ? 'th-sort-active' : ''}`} onClick={() => handleSort('type_station')}>
+                                    Type {sortArrow('type_station')}
+                                </th>}
+                                {visibleColumns.statut_de_la_station && <th className={`th-sortable ${sortBy === 'statut_de_la_station' ? 'th-sort-active' : ''}`} onClick={() => handleSort('statut_de_la_station')}>
+                                    Statut {sortArrow('statut_de_la_station')}
+                                </th>}
+                                {visibleColumns.fusion_installe && <th className={`th-sortable ${sortBy === 'fusion_installe' ? 'th-sort-active' : ''}`} onClick={() => handleSort('fusion_installe')}>
+                                    Fusion {sortArrow('fusion_installe')}
+                                </th>}
+                                {visibleColumns.telejaugeage_installe && <th className={`th-sortable col-narrow ${sortBy === 'telejaugeage_installe' ? 'th-sort-active' : ''}`} onClick={() => handleSort('telejaugeage_installe')}>
+                                    Téléjaugeage {sortArrow('telejaugeage_installe')}
+                                </th>}
+                                {visibleColumns.fidelite && <th className={`th-sortable ${sortBy === 'fidelite' ? 'th-sort-active' : ''}`} onClick={() => handleSort('fidelite')}>
+                                    Fidélité {sortArrow('fidelite')}
+                                </th>}
                                 {visibleColumns.tpe_total && <th className={`th-sortable ${sortBy === 'tpe_total' ? 'th-sort-active' : ''}`} onClick={() => handleSort('tpe_total')}>
                                     TPE Total {sortArrow('tpe_total')}
                                 </th>}
-                                {visibleColumns.nombre_de_tpe_android && <th className={`th-sortable col-narrow ${sortBy === 'nombre_de_tpe_android' ? 'th-sort-active' : ''}`}  onClick={() => handleSort('nombre_de_tpe_android')}>
+                                {visibleColumns.nombre_de_tpe_android && <th className={`th-sortable col-narrow ${sortBy === 'nombre_de_tpe_android' ? 'th-sort-active' : ''}`} onClick={() => handleSort('nombre_de_tpe_android')}>
                                     Android {sortArrow('nombre_de_tpe_android')}
                                 </th>}
                                 {visibleColumns.nombre_de_tpe_veriphone && <th className={`th-sortable ${sortBy === 'nombre_de_tpe_veriphone' ? 'th-sort-active' : ''}`} onClick={() => handleSort('nombre_de_tpe_veriphone')}>
@@ -536,11 +560,21 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                                 {visibleColumns.SNTL && <th className={`th-sortable ${sortBy === 'SNTL' ? 'th-sort-active' : ''}`} onClick={() => handleSort('SNTL')}>
                                     SNTL {sortArrow('SNTL')}
                                 </th>}
-                                {visibleColumns.sims && <th className="col-sims">SIMs</th>}
-                                {visibleColumns.onduleur && <th>Onduleur</th>}
-                                {visibleColumns.socle && <th>Socle</th>}
-                                {visibleColumns.peplink && <th>Peplink</th>}
-                                {visibleColumns.fibre_optique && <th>Fibre Optique</th>}
+                                {visibleColumns.sims && <th className={`th-sortable col-sims ${sortBy === 'sims' ? 'th-sort-active' : ''}`} onClick={() => handleSort('sims')}>
+                                    SIMs {sortArrow('sims')}
+                                </th>}
+                                {visibleColumns.onduleur && <th className={`th-sortable ${sortBy === 'onduleur' ? 'th-sort-active' : ''}`} onClick={() => handleSort('onduleur')}>
+                                    Onduleur {sortArrow('onduleur')}
+                                </th>}
+                                {visibleColumns.socle && <th className={`th-sortable ${sortBy === 'socle' ? 'th-sort-active' : ''}`} onClick={() => handleSort('socle')}>
+                                    Socle {sortArrow('socle')}
+                                </th>}
+                                {visibleColumns.peplink && <th className={`th-sortable ${sortBy === 'peplink' ? 'th-sort-active' : ''}`} onClick={() => handleSort('peplink')}>
+                                    Peplink {sortArrow('peplink')}
+                                </th>}
+                                {visibleColumns.fibre_optique && <th className={`th-sortable ${sortBy === 'fibre_optique' ? 'th-sort-active' : ''}`} onClick={() => handleSort('fibre_optique')}>
+                                    Fibre Optique {sortArrow('fibre_optique')}
+                                </th>}
                             </tr>
                         </thead>
                         <tbody >
@@ -671,7 +705,7 @@ export default function Index({ stations, filters, stats, stationTypes, chartDat
                         <div className="empty-state">
                             <h3>Aucune station trouvée</h3>
                             <p>Aucun résultat pour les filtres appliqués</p>
-                            <button className="empty-btn" onClick={() => { setSearch(''); setFilterStatus('all'); setFilterType('all'); setTpeMin(''); setVeriphoneMin(''); setSntlFilter('all'); }}>
+                            <button className="empty-btn" onClick={() => { setSearch(''); setFilterStatus('all'); setFilterType('all'); setTpeMin(''); setVeriphoneMin(''); setSntlFilter('all'); setOperateurFilter('all'); }}>
                                 Réinitialiser les filtres
                             </button>
                         </div>
