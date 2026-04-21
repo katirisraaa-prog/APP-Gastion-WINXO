@@ -20,6 +20,9 @@ class TpeController extends Controller
         $totalAndroid = Tpe::where('type_TPE', 'Android')->count();
         $totalVeriphone = Tpe::where('type_TPE', 'Veriphone')->count();
 
+        $totalStations = Station::where('FLAG', true)->count();
+        $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
+
         $query = Tpe::with('stations');
 
         if ($search) {
@@ -56,6 +59,8 @@ class TpeController extends Controller
                 'totalTpes'     => $totalTpes,
                 'totalAndroid'  => $totalAndroid,
                 'totalVeriphone' => $totalVeriphone,
+                'totalStations' => $totalStations,
+                'totalActive' => $totalActive,
             ],
             'chartData' => [
                 'Android'  => $totalAndroid,
@@ -70,9 +75,15 @@ class TpeController extends Controller
             ->where('FLAG', true)
             ->orderBy('code_sap')
             ->get();
+        $totalStations = Station::where('FLAG', true)->count();
+        $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
 
         return Inertia::render('Tpes/Create', [
-            'stations' => $stations
+            'stations' => $stations,
+            'stats' => [
+                'totalStations' => $totalStations,
+                'totalActive' => $totalActive,
+            ],
         ]);
     }
 
@@ -100,10 +111,16 @@ class TpeController extends Controller
             ->where('FLAG', true)
             ->orderBy('code_sap')
             ->get();
+        $totalStations = Station::where('FLAG', true)->count();
+        $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
 
         return Inertia::render('Tpes/Edit', [
             'tpe' => $tpe,
-            'stations' => $stations
+            'stations' => $stations,
+            'stats' => [
+                'totalStations' => $totalStations,
+                'totalActive' => $totalActive,
+            ],
         ]);
     }
 

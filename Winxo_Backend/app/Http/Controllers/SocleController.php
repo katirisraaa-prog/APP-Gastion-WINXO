@@ -16,6 +16,8 @@ class SocleController extends Controller
         $sortDir = $request->query('sort_dir', 'asc');
 
         $totalSocles = Socle::count();
+        $totalStations = Station::where('FLAG', true)->count();
+        $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
 
         $query = Socle::with('stations');
 
@@ -45,6 +47,8 @@ class SocleController extends Controller
             ],
             'stats' => [
                 'totalSocles' => $totalSocles,
+                'totalStations' => $totalStations,
+                'totalActive' => $totalActive,
             ],
         ]);
     }
@@ -55,9 +59,15 @@ class SocleController extends Controller
             ->where('FLAG', true)
             ->orderBy('code_sap')
             ->get();
+        $totalStations = Station::where('FLAG', true)->count();
+        $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
 
         return Inertia::render('Socles/Create', [
-            'stations' => $stations
+            'stations' => $stations,
+            'stats' => [
+                'totalStations' => $totalStations,
+                'totalActive' => $totalActive,
+            ],
         ]);
     }
 
@@ -81,10 +91,16 @@ class SocleController extends Controller
             ->where('FLAG', true)
             ->orderBy('code_sap')
             ->get();
+        $totalStations = Station::where('FLAG', true)->count();
+        $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
 
         return Inertia::render('Socles/Edit', [
             'socle'    => $socle,
-            'stations' => $stations
+            'stations' => $stations,
+            'stats' => [
+                'totalStations' => $totalStations,
+                'totalActive' => $totalActive,
+            ],
         ]);
     }
 

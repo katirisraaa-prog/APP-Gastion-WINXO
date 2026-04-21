@@ -1,7 +1,12 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Head, Link, useForm, router } from '@inertiajs/react';
+import UserDropdown from '@/Components/UserDropdown';
+import Sidebar from '@/Components/Sidebar';
+import ExportModal from '@/Components/ExportModal'; 
+import '../../../css/app.css';
 
-export default function Create({ all_socles = [] }) {
+export default function Create({ all_socles = [], stats }) {
+    const { totalStations, totalActive } = stats;
     const [saved, setSaved] = useState(false);
     const [showDownloadModal, setShowDownloadModal] = useState(false);
     const [selectedTpeSerial, setSelectedTpeSerial] = useState(null);
@@ -125,7 +130,7 @@ export default function Create({ all_socles = [] }) {
             return;
         }
 
-        post('/stations', {
+        post('/stations/detail', {
             preserveScroll: true,
             onSuccess: (page) => {
                 setSaved(true);
@@ -147,6 +152,34 @@ export default function Create({ all_socles = [] }) {
         if (!sid) return;
         window.open(`/stations/${sid}/accuse-reception?tpe_serie=${encodeURIComponent(selectedTpeSerial)}&socle_id=${socleId}`, '_blank');
         setShowDownloadModal(false);
+    };
+    const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+    const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+    //colonne a exporter 
+    // Dans Index.jsx
+    const exportColumns = useMemo(() => [
+        { id: 'code_sap', label: 'Code SAP' },
+        { id: 'nom_station', label: 'Nom Station' },
+        { id: 'fidelite', label: 'Fidélité' }, // Nouveau
+        { id: 'telejaugeage_installe', label: 'Téléjaugeage' }, // Nouveau
+        { id: 'fibre_optique', label: 'Fibre Optique' }, // Nouveau
+        { id: 'peplink', label: 'Peplink' },
+        { id: 'fusion_installe', label: 'Fusion' },
+        { id: 'sims', label: 'Cartes SIM' },
+    ], []);
+
+    // fonction d'export 
+    const handleConfirmExport = (selectedCols) => {
+    const queryParams = new URLSearchParams({
+        // Si aucune station n'est cochée, on exporte tout le filtre actuel
+        // Sinon, on envoie seulement les IDs sélectionnés
+        ids: selectedStationIds.join(','), 
+        search,
+        status: filterStatus,
+        columns: selectedCols
+    });
+    window.location.href = `/stations/export?${queryParams.toString()}`;
+    setIsExportModalOpen(false);
     };
 
     return (
@@ -192,491 +225,523 @@ export default function Create({ all_socles = [] }) {
                 <div className="navbar-inner">
                     <Link href="/stations" className="navbar-brand">
                         <img src="/images/winxo-logo.png" alt="Winxo" className="navbar-logo" />
-                        <span className="brand-divider">|</span>
-                        <span className="brand-sub">Nouvelle Station</span>
                     </Link>
+                        <span className="brand-divider">|</span>
+                        <span 
+                            className="brand-sub"
+                            onClick={() => {
+                                console.log("Toggle cliquée ! etat actuel: " , isSidebarCollapsed);
+                                setIsSidebarCollapsed(!isSidebarCollapsed);
+                            }}
+                            style = {{cursor : 'pointer' , userSelect: 'none'}}
+                        >
+                            Nouvelle Station
+                        </span>
+                                                
+                    <div className="navbar-stats">
+                        <div className="nav-stat">
+                            <span className="nav-stat-value">{totalStations}</span>
+                            <span className="nav-stat-label">Stations</span>
+                        </div>
+                        <div className="nav-stat">
+                            <span className="nav-stat-value nav-stat-green">{totalActive}</span>
+                            <span className="nav-stat-label">Actives</span>
+                        </div>
+                    </div>
+                    
                     <div className="navbar-actions">
-                        <Link href="/stations" className="back-link">
+                        <Link href="/stations/detail" className="back-link">
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
                                 <path d="M19 12H5M12 19l-7-7 7-7" />
                             </svg>
                             Toutes les stations
                         </Link>
-                        <button className="logout-btn" onClick={() => router.post('/logout')}>
-                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
-                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                                <polyline points="16 17 21 12 16 7" />
-                                <line x1="21" y1="12" x2="9" y2="12" />
-                            </svg>
-                            Déconnexion
-                        </button>
+                    </div>
+                    <div className='navbar-actions'>
+                        <UserDropdown/>
                     </div>
                 </div>
             </nav>
-
-            {/* Hero Section */}
-            <section className="dash-hero" style={{ backgroundImage: 'url(/images/Slide_01_50578a0eff.webp)', backgroundSize: 'cover', backgroundPosition: 'center', position: 'relative' }}>
-                <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, rgba(10, 30, 61, 0.85), rgba(0, 50, 80, 0.75))', zIndex: 0 }} />
-                <div className="dash-hero-inner" style={{ position: 'relative', zIndex: 1 }}>
-                    <div className="dash-hero-left">
-                        <div className="dash-hero-code">Création d'une nouvelle station</div>
-                        <h1 className="dash-hero-title">Ajouter une Station</h1>
-                        <span className="dash-status-pill pill-op">
-                            <span className="status-dot"></span>
-                            Nouveau
-                        </span>
-                    </div>
-                    <div className="dash-hero-right">
-                        {/* TPE Stats removed for new station creation */}
-                    </div>
-                </div>
-                <div className="hero-wave">
-                    <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
-                        <path d="M0,60 C360,120 720,0 1080,60 C1260,90 1380,80 1440,60 L1440,120 L0,120 Z" fill="#f8f9fc" />
-                    </svg>
-                </div>
-            </section>
-
-            {/* Form Content */}
-            <section className="dash-content">
-                <div className="dash-grid">
-                    {/* Code SAP */}
-                    <div className="dash-card">
-                        <div className="dash-card-header">
-                            <h3>Code SAP</h3>
-                        </div>
-                        <input
-                            className="create-input"
-                            type="text"
-                            placeholder="Ex: M201"
-                            value={data.code_sap}
-                            onChange={(e) => setData('code_sap', e.target.value)}
-                        />
-                        {errors.code_sap && <span className="field-error">{errors.code_sap}</span>}
-                    </div>
-
-                    {/* Nom de la station */}
-                    <div className="dash-card">
-                        <div className="dash-card-header">
-                            <h3>Nom de la station</h3>
-                        </div>
-                        <input
-                            className="create-input"
-                            type="text"
-                            placeholder="Ex: ENELP AVENIR"
-                            value={data.nom_station}
-                            onChange={(e) => setData('nom_station', e.target.value)}
-                        />
-                        {errors.nom_station && <span className="field-error">{errors.nom_station}</span>}
-                    </div>
-
-                    {/* Type de station */}
-                    <div className="dash-card">
-                        <div className="dash-card-header">
-                            <h3>Type de station</h3>
-                        </div>
-                        <select
-                            className="dash-select"
-                            value={data.type_station}
-                            onChange={(e) => setData('type_station', e.target.value)}
-                        >
-                            <option value="ENELP">ENELP</option>
-                            <option value="RESAUX">RESAUX</option>
-                        </select>
-                        {errors.type_station && <span className="field-error">{errors.type_station}</span>}
-                    </div>
-
-                    {/* Statut de la station */}
-                    <div className="dash-card">
-                        <div className="dash-card-header">
-                            <h3>Statut de la station</h3>
-                        </div>
-                        <select
-                            className="dash-select"
-                            value={data.statut_de_la_station}
-                            onChange={(e) => setData('statut_de_la_station', e.target.value)}
-                        >
-                            <option value="Opérationnelle">Opérationnelle</option>
-                            <option value="">Inactive</option>
-                        </select>
-                    </div>
-
-                    {/* Fusion Toggle */}
-                    <div className="dash-card">
-                        <div className="dash-card-header">
-                            <h3>Fusion installée</h3>
-                        </div>
-                        <button
-                            className={`toggle-btn ${data.fusion_installe === 'Oui' ? 'toggle-on' : 'toggle-off'}`}
-                            onClick={() => handleToggle('fusion_installe', 'Oui', '')}
-                            type="button"
-                        >
-                            <div className="toggle-track">
-                                <div className="toggle-thumb"></div>
+            <div className='app-layout'>
+                <Sidebar 
+                    isSidebarCollapsed={isSidebarCollapsed}
+                    setIsExportModalOpen={setIsExportModalOpen}
+                />
+                <main
+                    className="main-content" 
+                    style={{ marginLeft: isSidebarCollapsed ? '0px' : '260px' , 
+                        transition: 'margin-left 0.3s ease'
+                    }}
+                >
+                    {/* Hero Section */}
+                    <section className="dash-hero" style={{ backgroundImage: 'url(/images/Slide_01_50578a0eff.webp)', backgroundSize: 'cover', backgroundPosition: 'center', position: 'relative' }}>
+                        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, rgba(10, 30, 61, 0.85), rgba(0, 50, 80, 0.75))', zIndex: 0 }} />
+                        <div className="dash-hero-inner" style={{ position: 'relative', zIndex: 1 }}>
+                            <div className="dash-hero-left">
+                                <div className="dash-hero-code">Création d'une nouvelle station</div>
+                                <h1 className="dash-hero-title">Ajouter une Station</h1>
+                                <span className="dash-status-pill pill-op">
+                                    <span className="status-dot"></span>
+                                    Nouveau
+                                </span>
                             </div>
-                            <span className="toggle-text">
-                                {data.fusion_installe === 'Oui' ? 'Installée' : 'Non installée'}
-                            </span>
-                        </button>
-                        {errors.fusion_installe && <span className="field-error">{errors.fusion_installe}</span>}
-                    </div>
+                            <div className="dash-hero-right">
+                                {/* TPE Stats removed for new station creation */}
+                            </div>
+                        </div>
+                        <div className="hero-wave">
+                            <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
+                                <path d="M0,60 C360,120 720,0 1080,60 C1260,90 1380,80 1440,60 L1440,120 L0,120 Z" fill="#f8f9fc" />
+                            </svg>
+                        </div>
+                    </section>
 
-                    {data.fusion_installe === 'Oui' && (
-                        <>
+                    {/* Form Content */}
+                    <section className="dash-content">
+                        <div className="dash-grid">
+                            {/* Code SAP */}
                             <div className="dash-card">
                                 <div className="dash-card-header">
-                                    <h3>Numéro de Série (Fusion)</h3>
+                                    <h3>Code SAP</h3>
                                 </div>
                                 <input
                                     className="create-input"
                                     type="text"
-                                    placeholder="N° Série Fusion"
-                                    value={data.num_serie_fusion}
-                                    onChange={(e) => setData('num_serie_fusion', e.target.value)}
+                                    placeholder="Ex: M201"
+                                    value={data.code_sap}
+                                    onChange={(e) => setData('code_sap', e.target.value)}
                                 />
-                                {errors.num_serie_fusion && <span className="field-error">{errors.num_serie_fusion}</span>}
+                                {errors.code_sap && <span className="field-error">{errors.code_sap}</span>}
                             </div>
+
+                            {/* Nom de la station */}
                             <div className="dash-card">
                                 <div className="dash-card-header">
-                                    <h3>Version (Fusion)</h3>
+                                    <h3>Nom de la station</h3>
                                 </div>
                                 <input
                                     className="create-input"
                                     type="text"
-                                    placeholder="Version"
-                                    value={data.version}
-                                    onChange={(e) => setData('version', e.target.value)}
+                                    placeholder="Ex: ENELP AVENIR"
+                                    value={data.nom_station}
+                                    onChange={(e) => setData('nom_station', e.target.value)}
                                 />
-                                {errors.version && <span className="field-error">{errors.version}</span>}
+                                {errors.nom_station && <span className="field-error">{errors.nom_station}</span>}
                             </div>
-                        </>
-                    )}
 
-                    {/* Onduleur Toggle */}
-                    <div className="dash-card">
-                        <div className="dash-card-header">
-                            <h3>Onduleur installé</h3>
-                        </div>
-                        <button
-                            className={`toggle-btn ${data.onduleur_installe === 'Oui' ? 'toggle-on' : 'toggle-off'}`}
-                            onClick={() => handleToggle('onduleur_installe', 'Oui', '')}
-                            type="button"
-                        >
-                            <div className="toggle-track">
-                                <div className="toggle-thumb"></div>
+                            {/* Type de station */}
+                            <div className="dash-card">
+                                <div className="dash-card-header">
+                                    <h3>Type de station</h3>
+                                </div>
+                                <select
+                                    className="dash-select"
+                                    value={data.type_station}
+                                    onChange={(e) => setData('type_station', e.target.value)}
+                                >
+                                    <option value="ENELP">ENELP</option>
+                                    <option value="RESAUX">RESAUX</option>
+                                </select>
+                                {errors.type_station && <span className="field-error">{errors.type_station}</span>}
                             </div>
-                            <span className="toggle-text">
-                                {data.onduleur_installe === 'Oui' ? 'Installé' : 'Non installé'}
-                            </span>
-                        </button>
-                    </div>
 
-                    {data.onduleur_installe === 'Oui' && (
-                        <div className="dash-card">
-                            <div className="dash-card-header">
-                                <h3>Numéro de Série (Onduleur)</h3>
+                            {/* Statut de la station */}
+                            <div className="dash-card">
+                                <div className="dash-card-header">
+                                    <h3>Statut de la station</h3>
+                                </div>
+                                <select
+                                    className="dash-select"
+                                    value={data.statut_de_la_station}
+                                    onChange={(e) => setData('statut_de_la_station', e.target.value)}
+                                >
+                                    <option value="Opérationnelle">Opérationnelle</option>
+                                    <option value="">Inactive</option>
+                                </select>
                             </div>
-                            <input
-                                className="create-input"
-                                type="text"
-                                placeholder="N° Série Onduleur"
-                                value={data.onduleur_num_serie}
-                                onChange={(e) => setData('onduleur_num_serie', e.target.value)}
-                            />
-                            {errors.onduleur_num_serie && <span className="field-error">{errors.onduleur_num_serie}</span>}
-                        </div>
-                    )}
 
-                    {/* Telejaugeage Toggle */}
-                    <div className="dash-card">
-                        <div className="dash-card-header">
-                            <h3>Téléjaugeage</h3>
-                        </div>
-                        <button
-                            className={`toggle-btn ${data.telejaugeage_installe === 'Oui' ? 'toggle-on' : 'toggle-off'}`}
-                            onClick={() => handleToggle('telejaugeage_installe', 'Oui', '')}
-                        >
-                            <div className="toggle-track">
-                                <div className="toggle-thumb"></div>
+                            {/* Fusion Toggle */}
+                            <div className="dash-card">
+                                <div className="dash-card-header">
+                                    <h3>Fusion installée</h3>
+                                </div>
+                                <button
+                                    className={`toggle-btn ${data.fusion_installe === 'Oui' ? 'toggle-on' : 'toggle-off'}`}
+                                    onClick={() => handleToggle('fusion_installe', 'Oui', '')}
+                                    type="button"
+                                >
+                                    <div className="toggle-track">
+                                        <div className="toggle-thumb"></div>
+                                    </div>
+                                    <span className="toggle-text">
+                                        {data.fusion_installe === 'Oui' ? 'Installée' : 'Non installée'}
+                                    </span>
+                                </button>
+                                {errors.fusion_installe && <span className="field-error">{errors.fusion_installe}</span>}
                             </div>
-                            <span className="toggle-text">
-                                {data.telejaugeage_installe === 'Oui' ? 'Installé' : 'Non installé'}
-                            </span>
-                        </button>
-                    </div>
 
-                    {/* Fidelite Toggle */}
-                    <div className="dash-card">
-                        <div className="dash-card-header">
-                            <h3>Programme Fidélité</h3>
-                        </div>
-                        <button
-                            className={`toggle-btn ${data.fidelite === 'OUI' ? 'toggle-on' : 'toggle-off'}`}
-                            onClick={() => handleToggle('fidelite', 'OUI', 'NON')}
-                            type="button"
-                        >
-                            <div className="toggle-track">
-                                <div className="toggle-thumb"></div>
+                            {data.fusion_installe === 'Oui' && (
+                                <>
+                                    <div className="dash-card">
+                                        <div className="dash-card-header">
+                                            <h3>Numéro de Série (Fusion)</h3>
+                                        </div>
+                                        <input
+                                            className="create-input"
+                                            type="text"
+                                            placeholder="N° Série Fusion"
+                                            value={data.num_serie_fusion}
+                                            onChange={(e) => setData('num_serie_fusion', e.target.value)}
+                                        />
+                                        {errors.num_serie_fusion && <span className="field-error">{errors.num_serie_fusion}</span>}
+                                    </div>
+                                    <div className="dash-card">
+                                        <div className="dash-card-header">
+                                            <h3>Version (Fusion)</h3>
+                                        </div>
+                                        <input
+                                            className="create-input"
+                                            type="text"
+                                            placeholder="Version"
+                                            value={data.version}
+                                            onChange={(e) => setData('version', e.target.value)}
+                                        />
+                                        {errors.version && <span className="field-error">{errors.version}</span>}
+                                    </div>
+                                </>
+                            )}
+
+                            {/* Onduleur Toggle */}
+                            <div className="dash-card">
+                                <div className="dash-card-header">
+                                    <h3>Onduleur installé</h3>
+                                </div>
+                                <button
+                                    className={`toggle-btn ${data.onduleur_installe === 'Oui' ? 'toggle-on' : 'toggle-off'}`}
+                                    onClick={() => handleToggle('onduleur_installe', 'Oui', '')}
+                                    type="button"
+                                >
+                                    <div className="toggle-track">
+                                        <div className="toggle-thumb"></div>
+                                    </div>
+                                    <span className="toggle-text">
+                                        {data.onduleur_installe === 'Oui' ? 'Installé' : 'Non installé'}
+                                    </span>
+                                </button>
                             </div>
-                            <span className="toggle-text">
-                                {data.fidelite === 'OUI' ? 'Activé' : 'Désactivé'}
-                            </span>
-                        </button>
-                    </div>
 
-                    {/* TPE Installés (computed) */}
-                    <div className="dash-card">
-                        <div className="dash-card-header">
-                            <h3>Nombre de TPE installés</h3>
-                        </div>
-                        <div className="number-input-group disabled-group" style={{ opacity: 0.6, cursor: 'not-allowed', backgroundColor: '#e9ecef', borderRadius: '8px' }}>
-                            <input
-                                className="num-input"
-                                type="number"
-                                value={(parseInt(data.nombre_de_tpe_android) || 0) + (parseInt(data.nombre_de_tpe_veriphone) || 0)}
-                                readOnly
-                                disabled
-                                style={{ backgroundColor: 'transparent', cursor: 'not-allowed' }}
-                            />
-                        </div>
-                    </div>
+                            {data.onduleur_installe === 'Oui' && (
+                                <div className="dash-card">
+                                    <div className="dash-card-header">
+                                        <h3>Numéro de Série (Onduleur)</h3>
+                                    </div>
+                                    <input
+                                        className="create-input"
+                                        type="text"
+                                        placeholder="N° Série Onduleur"
+                                        value={data.onduleur_num_serie}
+                                        onChange={(e) => setData('onduleur_num_serie', e.target.value)}
+                                    />
+                                    {errors.onduleur_num_serie && <span className="field-error">{errors.onduleur_num_serie}</span>}
+                                </div>
+                            )}
 
-                    {/* TPE Android */}
-                    <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
-                        <div className="dash-card-header">
-                            <h3>TPE Android</h3>
-                        </div>
-                        <div style={{ display: 'flex', gap: '2rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
-                            <div className="number-input-group">
-                                <button type="button" className="num-btn" onClick={() => handleNumber('nombre_de_tpe_android', -1, 'tpe_android_serials')}>−</button>
-                                <input className="num-input" type="number" value={data.nombre_de_tpe_android} readOnly />
-                                <button type="button" className="num-btn" onClick={() => handleNumber('nombre_de_tpe_android', 1, 'tpe_android_serials')}>+</button>
+                            {/* Telejaugeage Toggle */}
+                            <div className="dash-card">
+                                <div className="dash-card-header">
+                                    <h3>Téléjaugeage</h3>
+                                </div>
+                                <button
+                                    className={`toggle-btn ${data.telejaugeage_installe === 'Oui' ? 'toggle-on' : 'toggle-off'}`}
+                                    onClick={() => handleToggle('telejaugeage_installe', 'Oui', '')}
+                                >
+                                    <div className="toggle-track">
+                                        <div className="toggle-thumb"></div>
+                                    </div>
+                                    <span className="toggle-text">
+                                        {data.telejaugeage_installe === 'Oui' ? 'Installé' : 'Non installé'}
+                                    </span>
+                                </button>
                             </div>
-                            <div style={{ flex: 1, display: 'grid', gap: '0.8rem', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))' }}>
-                                {data.tpe_android_serials.map((serial, index) => (
-                                    <div key={`android-${index}`} style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                                        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                                            <input
-                                                className="create-input"
-                                                style={{ flex: 1, padding: '0.6rem 1rem', borderRadius: '6px', border: errors[`tpe_android_serials.${index}`] ? '1px solid #ef4444' : '1px solid var(--border)' }}
-                                                type="text"
-                                                placeholder={`N° Série TPE Android ${index + 1}`}
-                                                value={serial}
-                                                onChange={(e) => handleSerialChange('tpe_android_serials', index, e.target.value)}
-                                            />
-                                            {serial && (
+
+                            {/* Fidelite Toggle */}
+                            <div className="dash-card">
+                                <div className="dash-card-header">
+                                    <h3>Programme Fidélité</h3>
+                                </div>
+                                <button
+                                    className={`toggle-btn ${data.fidelite === 'OUI' ? 'toggle-on' : 'toggle-off'}`}
+                                    onClick={() => handleToggle('fidelite', 'OUI', 'NON')}
+                                    type="button"
+                                >
+                                    <div className="toggle-track">
+                                        <div className="toggle-thumb"></div>
+                                    </div>
+                                    <span className="toggle-text">
+                                        {data.fidelite === 'OUI' ? 'Activé' : 'Désactivé'}
+                                    </span>
+                                </button>
+                            </div>
+
+                            {/* TPE Installés (computed) */}
+                            <div className="dash-card">
+                                <div className="dash-card-header">
+                                    <h3>Nombre de TPE installés</h3>
+                                </div>
+                                <div className="number-input-group disabled-group" style={{ opacity: 0.6, cursor: 'not-allowed', backgroundColor: '#e9ecef', borderRadius: '8px' }}>
+                                    <input
+                                        className="num-input"
+                                        type="number"
+                                        value={(parseInt(data.nombre_de_tpe_android) || 0) + (parseInt(data.nombre_de_tpe_veriphone) || 0)}
+                                        readOnly
+                                        disabled
+                                        style={{ backgroundColor: 'transparent', cursor: 'not-allowed' }}
+                                    />
+                                </div>
+                            </div>
+
+                            {/* TPE Android */}
+                            <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
+                                <div className="dash-card-header">
+                                    <h3>TPE Android</h3>
+                                </div>
+                                <div style={{ display: 'flex', gap: '2rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+                                    <div className="number-input-group">
+                                        <button type="button" className="num-btn" onClick={() => handleNumber('nombre_de_tpe_android', -1, 'tpe_android_serials')}>−</button>
+                                        <input className="num-input" type="number" value={data.nombre_de_tpe_android} readOnly />
+                                        <button type="button" className="num-btn" onClick={() => handleNumber('nombre_de_tpe_android', 1, 'tpe_android_serials')}>+</button>
+                                    </div>
+                                    <div style={{ flex: 1, display: 'grid', gap: '0.8rem', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))' }}>
+                                        {data.tpe_android_serials.map((serial, index) => (
+                                            <div key={`android-${index}`} style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                                                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                                                    <input
+                                                        className="create-input"
+                                                        style={{ flex: 1, padding: '0.6rem 1rem', borderRadius: '6px', border: errors[`tpe_android_serials.${index}`] ? '1px solid #ef4444' : '1px solid var(--border)' }}
+                                                        type="text"
+                                                        placeholder={`N° Série TPE Android ${index + 1}`}
+                                                        value={serial}
+                                                        onChange={(e) => handleSerialChange('tpe_android_serials', index, e.target.value)}
+                                                    />
+                                                    {serial && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleDownloadClick(serial)}
+                                                            title="Télécharger l'Accusé de Réception"
+                                                            style={{ padding: '0.5rem 0.8rem', background: '#0A1E3D', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '0.78rem', fontWeight: '600', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: '4px' }}
+                                                        >
+                                                            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="12" y1="13" x2="12" y2="17" /><polyline points="9 16 12 19 15 16"/></svg>
+                                                            DOC
+                                                        </button>
+                                                    )}
+                                                </div>
+                                                {errors[`tpe_android_serials.${index}`] && <span style={{ color: '#ef4444', fontSize: '0.75rem' }}>{errors[`tpe_android_serials.${index}`]}</span>}
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* TPE Veriphone */}
+                            <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
+                                <div className="dash-card-header">
+                                    <h3>TPE Veriphone</h3>
+                                </div>
+                                <div style={{ display: 'flex', gap: '2rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+                                    <div className="number-input-group">
+                                        <button type="button" className="num-btn" onClick={() => handleNumber('nombre_de_tpe_veriphone', -1, 'tpe_veriphone_serials')}>−</button>
+                                        <input className="num-input" type="number" value={data.nombre_de_tpe_veriphone} readOnly />
+                                        <button type="button" className="num-btn" onClick={() => handleNumber('nombre_de_tpe_veriphone', 1, 'tpe_veriphone_serials')}>+</button>
+                                    </div>
+                                    <div style={{ flex: 1, display: 'grid', gap: '0.8rem', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))' }}>
+                                        {data.tpe_veriphone_serials.map((serial, index) => (
+                                            <div key={`veri-${index}`} style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                                                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                                                    <input
+                                                        className="create-input"
+                                                        style={{ flex: 1, padding: '0.6rem 1rem', borderRadius: '6px', border: errors[`tpe_veriphone_serials.${index}`] ? '1px solid #ef4444' : '1px solid var(--border)' }}
+                                                        type="text"
+                                                        placeholder={`N° Série TPE Veriphone ${index + 1}`}
+                                                        value={serial}
+                                                        onChange={(e) => handleSerialChange('tpe_veriphone_serials', index, e.target.value)}
+                                                    />
+                                                    {serial && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleDownloadClick(serial)}
+                                                            title="Télécharger l'Accusé de Réception"
+                                                            style={{ padding: '0.5rem 0.8rem', background: '#0A1E3D', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '0.78rem', fontWeight: '600', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: '4px' }}
+                                                        >
+                                                            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="12" y1="13" x2="12" y2="17" /><polyline points="9 16 12 19 15 16"/></svg>
+                                                            DOC
+                                                        </button>
+                                                    )}
+                                                </div>
+                                                {errors[`tpe_veriphone_serials.${index}`] && <span style={{ color: '#ef4444', fontSize: '0.75rem' }}>{errors[`tpe_veriphone_serials.${index}`]}</span>}
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* STATION SOCLE — one per TPE */}
+                            {(parseInt(data.nombre_de_tpe_android) > 0 || parseInt(data.nombre_de_tpe_veriphone) > 0) && (
+                                <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
+                                    <div className="dash-card-header">
+                                        <h3>STATION SOCLE — Numéros de Série ({data.socle_serials.length})</h3>
+                                    </div>
+                                    <p style={{ color: '#64748b', fontSize: '0.85rem', margin: '0 0 1rem' }}>
+                                        Un socle par TPE — renseignez le N° de série du socle associé à chaque TPE.
+                                    </p>
+                                    <div style={{ display: 'grid', gap: '0.8rem', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))' }}>
+                                        {data.socle_serials.map((serial, index) => {
+                                            // Determine label: first N are android, rest are veriphone
+                                            const androidCount = parseInt(data.nombre_de_tpe_android) || 0;
+                                            const isAndroid = index < androidCount;
+                                            const tpeIndex = isAndroid ? index : index - androidCount;
+                                            const tpeSerial = isAndroid
+                                                ? (data.tpe_android_serials[tpeIndex] || `TPE Android ${tpeIndex + 1}`)
+                                                : (data.tpe_veriphone_serials[tpeIndex] || `TPE Veriphone ${tpeIndex + 1}`);
+                                            return (
+                                                <div key={`socle-${index}`} style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                                                    <label style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: '500' }}>
+                                                        Socle pour {tpeSerial || (isAndroid ? `Android #${tpeIndex + 1}` : `Veriphone #${tpeIndex + 1}`)}
+                                                    </label>
+                                                    <input
+                                                        className="create-input"
+                                                        style={{ width: '100%', padding: '0.6rem 1rem', borderRadius: '6px' }}
+                                                        type="text"
+                                                        placeholder={`N° Série du Socle`}
+                                                        value={serial}
+                                                        onChange={(e) => handleSerialChange('socle_serials', index, e.target.value)}
+                                                    />
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Sims */}
+                            <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
+                                <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <h3>Cartes SIM</h3>
+                                    <button
+                                        type="button"
+                                        onClick={handleAddSim}
+                                        style={{ background: '#f8f9fc', border: '1px solid #e2e8f0', padding: '0.4rem 0.8rem', borderRadius: '6px', fontSize: '0.85rem', fontWeight: '500', color: '#0A1E3D', cursor: 'pointer' }}
+                                    >
+                                        + Ajouter une SIM
+                                    </button>
+                                </div>
+                                {data.sims.length === 0 ? (
+                                    <p style={{ color: '#64748b', fontSize: '0.9rem', fontStyle: 'italic', margin: 0 }}>Aucune carte SIM ajoutée.</p>
+                                ) : (
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                                        {data.sims.map((sim, index) => (
+                                            <div key={`sim-${index}`} style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start', background: '#f8f9fc', padding: '1rem', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                                                <div style={{ flex: 1 }}>
+                                                    <select
+                                                        className="dash-select"
+                                                        value={sim.operator}
+                                                        onChange={(e) => handleSimChange(index, 'operator', e.target.value)}
+                                                        style={{ marginBottom: '0.5rem' }}
+                                                    >
+                                                        <option value="IAM">IAM</option>
+                                                        <option value="ORANGE">ORANGE</option>
+                                                        <option value="INWI">INWI</option>
+                                                    </select>
+                                                </div>
+                                                <div style={{ flex: 2 }}>
+                                                    <input
+                                                        className="create-input"
+                                                        style={{ border: errors[`sims.${index}.num_appel`] ? '1px solid #ef4444' : '1px solid var(--border)', marginBottom: '0.5rem' }}
+                                                        type="text"
+                                                        placeholder="N° d'appel"
+                                                        value={sim.num_appel}
+                                                        onChange={(e) => handleSimChange(index, 'num_appel', e.target.value)}
+                                                    />
+                                                    {errors[`sims.${index}.num_appel`] && <span style={{ color: '#ef4444', fontSize: '0.75rem', display: 'block', marginTop: '-0.3rem', marginBottom: '0.5rem' }}>{errors[`sims.${index}.num_appel`]}</span>}
+                                                </div>
+                                                <div style={{ flex: 2 }}>
+                                                    <input
+                                                        className="create-input"
+                                                        style={{ border: errors[`sims.${index}.sim_serie`] ? '1px solid #ef4444' : '1px solid var(--border)', marginBottom: '0.5rem' }}
+                                                        type="text"
+                                                        placeholder="N° de série SIM"
+                                                        value={sim.sim_serie}
+                                                        onChange={(e) => handleSimChange(index, 'sim_serie', e.target.value)}
+                                                    />
+                                                    {errors[`sims.${index}.sim_serie`] && <span style={{ color: '#ef4444', fontSize: '0.75rem', display: 'block', marginTop: '-0.3rem', marginBottom: '0.5rem' }}>{errors[`sims.${index}.sim_serie`]}</span>}
+                                                </div>
                                                 <button
                                                     type="button"
-                                                    onClick={() => handleDownloadClick(serial)}
-                                                    title="Télécharger l'Accusé de Réception"
-                                                    style={{ padding: '0.5rem 0.8rem', background: '#0A1E3D', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '0.78rem', fontWeight: '600', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: '4px' }}
+                                                    onClick={() => handleRemoveSim(index)}
+                                                    style={{ background: '#fee2e2', border: 'none', color: '#ef4444', padding: '0.6rem', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                                                    title="Supprimer cette SIM"
                                                 >
-                                                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="12" y1="13" x2="12" y2="17" /><polyline points="9 16 12 19 15 16"/></svg>
-                                                    DOC
+                                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                                                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                                                    </svg>
                                                 </button>
-                                            )}
-                                        </div>
-                                        {errors[`tpe_android_serials.${index}`] && <span style={{ color: '#ef4444', fontSize: '0.75rem' }}>{errors[`tpe_android_serials.${index}`]}</span>}
+                                            </div>
+                                        ))}
                                     </div>
-                                ))}
+                                )}
                             </div>
-                        </div>
-                    </div>
 
-                    {/* TPE Veriphone */}
-                    <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
-                        <div className="dash-card-header">
-                            <h3>TPE Veriphone</h3>
-                        </div>
-                        <div style={{ display: 'flex', gap: '2rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
-                            <div className="number-input-group">
-                                <button type="button" className="num-btn" onClick={() => handleNumber('nombre_de_tpe_veriphone', -1, 'tpe_veriphone_serials')}>−</button>
-                                <input className="num-input" type="number" value={data.nombre_de_tpe_veriphone} readOnly />
-                                <button type="button" className="num-btn" onClick={() => handleNumber('nombre_de_tpe_veriphone', 1, 'tpe_veriphone_serials')}>+</button>
-                            </div>
-                            <div style={{ flex: 1, display: 'grid', gap: '0.8rem', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))' }}>
-                                {data.tpe_veriphone_serials.map((serial, index) => (
-                                    <div key={`veri-${index}`} style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                                        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                                            <input
-                                                className="create-input"
-                                                style={{ flex: 1, padding: '0.6rem 1rem', borderRadius: '6px', border: errors[`tpe_veriphone_serials.${index}`] ? '1px solid #ef4444' : '1px solid var(--border)' }}
-                                                type="text"
-                                                placeholder={`N° Série TPE Veriphone ${index + 1}`}
-                                                value={serial}
-                                                onChange={(e) => handleSerialChange('tpe_veriphone_serials', index, e.target.value)}
-                                            />
-                                            {serial && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleDownloadClick(serial)}
-                                                    title="Télécharger l'Accusé de Réception"
-                                                    style={{ padding: '0.5rem 0.8rem', background: '#0A1E3D', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '0.78rem', fontWeight: '600', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: '4px' }}
-                                                >
-                                                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="12" y1="13" x2="12" y2="17" /><polyline points="9 16 12 19 15 16"/></svg>
-                                                    DOC
-                                                </button>
-                                            )}
-                                        </div>
-                                        {errors[`tpe_veriphone_serials.${index}`] && <span style={{ color: '#ef4444', fontSize: '0.75rem' }}>{errors[`tpe_veriphone_serials.${index}`]}</span>}
+                            {/* SNTL */}
+                            <div className="dash-card">
+                                <div className="dash-card-header">
+                                    <h3>SNTL</h3>
+                                </div>
+                                <button
+                                    className={`toggle-btn ${data.SNTL ? 'toggle-on' : 'toggle-off'}`}
+                                    onClick={() => setData('SNTL', !data.SNTL)}
+                                    type="button"
+                                >
+                                    <div className="toggle-track">
+                                        <div className="toggle-thumb"></div>
                                     </div>
-                                ))}
+                                    <span className="toggle-text">
+                                        {data.SNTL ? 'Oui' : 'Non'}
+                                    </span>
+                                </button>
                             </div>
                         </div>
-                    </div>
 
-                    {/* STATION SOCLE — one per TPE */}
-                    {(parseInt(data.nombre_de_tpe_android) > 0 || parseInt(data.nombre_de_tpe_veriphone) > 0) && (
-                        <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
-                            <div className="dash-card-header">
-                                <h3>STATION SOCLE — Numéros de Série ({data.socle_serials.length})</h3>
-                            </div>
-                            <p style={{ color: '#64748b', fontSize: '0.85rem', margin: '0 0 1rem' }}>
-                                Un socle par TPE — renseignez le N° de série du socle associé à chaque TPE.
-                            </p>
-                            <div style={{ display: 'grid', gap: '0.8rem', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))' }}>
-                                {data.socle_serials.map((serial, index) => {
-                                    // Determine label: first N are android, rest are veriphone
-                                    const androidCount = parseInt(data.nombre_de_tpe_android) || 0;
-                                    const isAndroid = index < androidCount;
-                                    const tpeIndex = isAndroid ? index : index - androidCount;
-                                    const tpeSerial = isAndroid
-                                        ? (data.tpe_android_serials[tpeIndex] || `TPE Android ${tpeIndex + 1}`)
-                                        : (data.tpe_veriphone_serials[tpeIndex] || `TPE Veriphone ${tpeIndex + 1}`);
-                                    return (
-                                        <div key={`socle-${index}`} style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
-                                            <label style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: '500' }}>
-                                                Socle pour {tpeSerial || (isAndroid ? `Android #${tpeIndex + 1}` : `Veriphone #${tpeIndex + 1}`)}
-                                            </label>
-                                            <input
-                                                className="create-input"
-                                                style={{ width: '100%', padding: '0.6rem 1rem', borderRadius: '6px' }}
-                                                type="text"
-                                                placeholder={`N° Série du Socle`}
-                                                value={serial}
-                                                onChange={(e) => handleSerialChange('socle_serials', index, e.target.value)}
-                                            />
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Sims */}
-                    <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
-                        <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <h3>Cartes SIM</h3>
+                        {/* Submit Row */}
+                        <div className="save-row">
                             <button
-                                type="button"
-                                onClick={handleAddSim}
-                                style={{ background: '#f8f9fc', border: '1px solid #e2e8f0', padding: '0.4rem 0.8rem', borderRadius: '6px', fontSize: '0.85rem', fontWeight: '500', color: '#0A1E3D', cursor: 'pointer' }}
+                                className="save-btn"
+                                onClick={handleSubmit}
+                                disabled={processing}
+                                style={{ opacity: processing ? 0.7 : 1 }}
                             >
-                                + Ajouter une SIM
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
+                                    <path d="M12 5v14M5 12h14" />
+                                </svg>
+                                {processing ? 'Création en cours...' : 'Créer la station'}
                             </button>
+                            {saved && (
+                                <span className="saved-msg" style={{ marginLeft: '1rem' }}>
+                                    ✓ Station créée avec succès
+                                </span>
+                            )}
+                            {Object.keys(errors).length > 0 && (
+                                <span className="field-error" style={{ marginLeft: '1rem' }}>
+                                    Veuillez corriger les erreurs ci-dessus
+                                </span>
+                            )}
                         </div>
-                        {data.sims.length === 0 ? (
-                            <p style={{ color: '#64748b', fontSize: '0.9rem', fontStyle: 'italic', margin: 0 }}>Aucune carte SIM ajoutée.</p>
-                        ) : (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                                {data.sims.map((sim, index) => (
-                                    <div key={`sim-${index}`} style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start', background: '#f8f9fc', padding: '1rem', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                                        <div style={{ flex: 1 }}>
-                                            <select
-                                                className="dash-select"
-                                                value={sim.operator}
-                                                onChange={(e) => handleSimChange(index, 'operator', e.target.value)}
-                                                style={{ marginBottom: '0.5rem' }}
-                                            >
-                                                <option value="IAM">IAM</option>
-                                                <option value="ORANGE">ORANGE</option>
-                                                <option value="INWI">INWI</option>
-                                            </select>
-                                        </div>
-                                        <div style={{ flex: 2 }}>
-                                            <input
-                                                className="create-input"
-                                                style={{ border: errors[`sims.${index}.num_appel`] ? '1px solid #ef4444' : '1px solid var(--border)', marginBottom: '0.5rem' }}
-                                                type="text"
-                                                placeholder="N° d'appel"
-                                                value={sim.num_appel}
-                                                onChange={(e) => handleSimChange(index, 'num_appel', e.target.value)}
-                                            />
-                                            {errors[`sims.${index}.num_appel`] && <span style={{ color: '#ef4444', fontSize: '0.75rem', display: 'block', marginTop: '-0.3rem', marginBottom: '0.5rem' }}>{errors[`sims.${index}.num_appel`]}</span>}
-                                        </div>
-                                        <div style={{ flex: 2 }}>
-                                            <input
-                                                className="create-input"
-                                                style={{ border: errors[`sims.${index}.sim_serie`] ? '1px solid #ef4444' : '1px solid var(--border)', marginBottom: '0.5rem' }}
-                                                type="text"
-                                                placeholder="N° de série SIM"
-                                                value={sim.sim_serie}
-                                                onChange={(e) => handleSimChange(index, 'sim_serie', e.target.value)}
-                                            />
-                                            {errors[`sims.${index}.sim_serie`] && <span style={{ color: '#ef4444', fontSize: '0.75rem', display: 'block', marginTop: '-0.3rem', marginBottom: '0.5rem' }}>{errors[`sims.${index}.sim_serie`]}</span>}
-                                        </div>
-                                        <button
-                                            type="button"
-                                            onClick={() => handleRemoveSim(index)}
-                                            style={{ background: '#fee2e2', border: 'none', color: '#ef4444', padding: '0.6rem', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                                            title="Supprimer cette SIM"
-                                        >
-                                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                <line x1="18" y1="6" x2="6" y2="18"></line>
-                                                <line x1="6" y1="6" x2="18" y2="18"></line>
-                                            </svg>
-                                        </button>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
+                    </section>
+                </main>
 
-                    {/* SNTL */}
-                    <div className="dash-card">
-                        <div className="dash-card-header">
-                            <h3>SNTL</h3>
-                        </div>
-                        <button
-                            className={`toggle-btn ${data.SNTL ? 'toggle-on' : 'toggle-off'}`}
-                            onClick={() => setData('SNTL', !data.SNTL)}
-                            type="button"
-                        >
-                            <div className="toggle-track">
-                                <div className="toggle-thumb"></div>
-                            </div>
-                            <span className="toggle-text">
-                                {data.SNTL ? 'Oui' : 'Non'}
-                            </span>
-                        </button>
-                    </div>
-                </div>
+            </div>
 
-                {/* Submit Row */}
-                <div className="save-row">
-                    <button
-                        className="save-btn"
-                        onClick={handleSubmit}
-                        disabled={processing}
-                        style={{ opacity: processing ? 0.7 : 1 }}
-                    >
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M12 5v14M5 12h14" />
-                        </svg>
-                        {processing ? 'Création en cours...' : 'Créer la station'}
-                    </button>
-                    {saved && (
-                        <span className="saved-msg" style={{ marginLeft: '1rem' }}>
-                            ✓ Station créée avec succès
-                        </span>
-                    )}
-                    {Object.keys(errors).length > 0 && (
-                        <span className="field-error" style={{ marginLeft: '1rem' }}>
-                            Veuillez corriger les erreurs ci-dessus
-                        </span>
-                    )}
-                </div>
-            </section>
+
+
 
             {/* Footer */}
             <footer className="site-footer">

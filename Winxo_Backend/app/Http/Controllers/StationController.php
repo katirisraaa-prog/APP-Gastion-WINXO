@@ -14,6 +14,7 @@ use App\Models\Tpe;
 use Inertia\Inertia;
 use Illuminate\Http\Request;
 use PhpOffice\PhpWord\PhpWord;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpWord\SimpleType\Jc;
 use PhpOffice\PhpWord\SimpleType\TblWidth;
 
@@ -23,6 +24,197 @@ class StationController extends Controller
      * Display a listing of all stations.
      */
     public function index(Request $request)
+    {
+        $search = $request->query('search', '');
+        $status = $request->query('status', 'all');
+        $type = $request->query('type', 'all');
+        $sortBy = $request->query('sort_by', '');
+        $sortDir = $request->query('sort_dir', 'asc');
+        $tpeMin = $request->query('tpe_min', '');
+        $veriphoneMin = $request->query('veriphone_min', '');
+        $sntlFilter = $request->query('sntl_filter', 'all');
+        $operateurFilter = $request->query('operateur_filter', 'all');
+        $search2    = $request->query('search2', '');
+        $operator2  = $request->query('operator2', 'all');
+        $sortBy2   = $request->query('sort_by2', '');
+        $sortDir2   = $request->query('sort_dir2', 'asc');
+
+        // Global stats across all stations (unfiltered but active only)
+        $totalStations = Station::where('FLAG', true)->count();
+        $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
+        $totalTPE = Station::where('FLAG', true)->sum('nombre_de_tpe_installes');
+        $totalIAM     = Sim::where('operator', 'IAM')->count();
+        $totalOrange  = Sim::where('operator', 'ORANGE')->count();
+        $totalInwi    = Sim::where('operator', 'INWI')->count();
+
+        // Get distinct station types for filter dropdown
+        $stationTypes = Station::select('type_station')
+            ->distinct()
+            ->where('FLAG', true)
+            ->whereNotNull('type_station')
+            ->where('type_station', '!=', '')
+            ->orderBy('type_station')
+            ->pluck('type_station');
+
+        // Get distinct SIM operators for filter dropdown
+        $operators = Sim::select('operator')
+            ->distinct()
+            ->whereNotNull('operator')
+            ->where('operator', '!=', '')
+            ->orderBy('operator')
+            ->pluck('operator');
+
+        // Build the query for filtering and pagination
+        $query = Station::where('FLAG', true)->with(['fusions', 'sims', 'peplinks', 'fibreOptiques', 'onduleurs', 'socles']);
+
+        if ($search) {
+            $query->where(function (\Illuminate\Database\Eloquent\Builder $q) use ($search) {
+                $q->where('nom_station', 'like', "%{$search}%")
+                    ->orWhere('code_sap', 'like', "%{$search}%");
+            });
+        }
+
+        if ($status === 'active') {
+            $query->where('statut_de_la_station', 'Opérationnelle');
+        }
+        elseif ($status === 'inactive') {
+            $query->where('statut_de_la_station', '!=', 'Opérationnelle');
+        }
+
+        if ($type !== 'all' && $type) {
+            $query->where('type_station', $type);
+        }
+
+        if ($tpeMin !== '' && is_numeric($tpeMin)) {
+            $query->whereRaw('(COALESCE(nombre_de_tpe_android, 0) + COALESCE(nombre_de_tpe_veriphone, 0)) >= ?', [(int)$tpeMin]);
+        }
+
+        if ($veriphoneMin !== '' && is_numeric($veriphoneMin)) {
+            $query->where('nombre_de_tpe_veriphone', '>=', (int)$veriphoneMin);
+        }
+
+        if ($sntlFilter === 'oui') {
+            $query->where('SNTL', true);
+        }
+        elseif ($sntlFilter === 'non') {
+            $query->where(function ($q) {
+                $q->where('SNTL', false)->orWhereNull('SNTL');
+            });
+        }
+
+        if ($operateurFilter !== 'all' && $operateurFilter) {
+            $query->whereHas('sims', function ($q) use ($operateurFilter) {
+                $q->where('operator', $operateurFilter);
+            });
+        }
+
+        // Sorting
+        $allowedSorts = ['code_sap', 'nom_station', 'type_station', 'statut_de_la_station', 'fusion_installe', 'telejaugeage_installe', 'fidelite', 'nombre_de_tpe_android', 'nombre_de_tpe_veriphone', 'SNTL'];
+        if ($sortBy && in_array($sortBy, $allowedSorts)) {
+            $query->orderBy($sortBy, $sortDir === 'desc' ? 'desc' : 'asc');
+        }
+        // Special sort for tpe_total (computed)
+        if ($sortBy === 'tpe_total') {
+            $query->orderByRaw('(COALESCE(nombre_de_tpe_android, 0) + COALESCE(nombre_de_tpe_veriphone, 0)) ' . ($sortDir === 'desc' ? 'DESC' : 'ASC'));
+        }
+
+        $stations = $query->paginate(20)->withQueryString();
+
+        // All stations for chart aggregation (filtered but not paginated)
+        $chartQuery = Station::where('FLAG', true);
+
+        if ($search) {
+            $chartQuery->where(function (\Illuminate\Database\Eloquent\Builder $q) use ($search) {
+                $q->where('nom_station', 'like', "%{$search}%")
+                    ->orWhere('code_sap', 'like', "%{$search}%");
+            });
+        }
+
+        if ($status === 'active') {
+            $chartQuery->where('statut_de_la_station', 'Opérationnelle');
+        }
+        elseif ($status === 'inactive') {
+            $chartQuery->where('statut_de_la_station', '!=', 'Opérationnelle');
+        }
+
+        if ($type !== 'all' && $type) {
+            $chartQuery->where('type_station', $type);
+        }
+
+        if ($tpeMin !== '' && is_numeric($tpeMin)) {
+            $chartQuery->whereRaw('(COALESCE(nombre_de_tpe_android, 0) + COALESCE(nombre_de_tpe_veriphone, 0)) >= ?', [(int)$tpeMin]);
+        }
+
+        if ($veriphoneMin !== '' && is_numeric($veriphoneMin)) {
+            $chartQuery->where('nombre_de_tpe_veriphone', '>=', (int)$veriphoneMin);
+        }
+
+        if ($sntlFilter === 'oui') {
+            $chartQuery->where('SNTL', true);
+        }
+        elseif ($sntlFilter === 'non') {
+            $chartQuery->where(function ($q) {
+                $q->where('SNTL', false)->orWhereNull('SNTL');
+            });
+        }
+
+        if ($operateurFilter !== 'all' && $operateurFilter) {
+            $chartQuery->whereHas('sims', function ($q) use ($operateurFilter) {
+                $q->where('operator', $operateurFilter);
+            });
+        }
+
+        $chartData = [
+            'totalAndroid' => (int)$chartQuery->sum('nombre_de_tpe_android'),
+            'totalVeriphone' => (int)(clone $chartQuery)->sum('nombre_de_tpe_veriphone'),
+            'byType' => $stationTypes->map(function ($t) use ($chartQuery) {
+            $q = (clone $chartQuery)->where('type_station', $t);
+            return [
+            'type' => $t,
+            'count' => $q->count(),
+            'active' => (clone $q)->where('statut_de_la_station', 'Opérationnelle')->count(),
+            ];
+        })->values(),
+        ];
+        
+        $chartData2 = [
+            'IAM'    => $totalIAM,
+            'ORANGE' => $totalOrange,
+            'INWI'   => $totalInwi,
+        ];
+
+        return Inertia::render('Stations/Index', [
+            'stations' => $stations,
+            'filters' => [
+                'search' => $search,
+                'status' => $status,
+                'type' => $type,
+                'sort_by' => $sortBy,
+                'sort_dir' => $sortDir,
+                'tpe_min' => $tpeMin,
+                'veriphone_min' => $veriphoneMin,
+                'sntl_filter' => $sntlFilter,
+                'operateur_filter' => $operateurFilter,
+                'search2'   => $search2,
+                'operator2' => $operator2,
+                'sort_by2'  => $sortBy2,
+                'sort_dir2' => $sortDir2,
+            ],
+            'stats' => [
+                'totalStations' => $totalStations,
+                'totalActive' => $totalActive,
+                'totalTPE' => (int)$totalTPE,
+                'totalIAM'    => $totalIAM,
+                'totalOrange' => $totalOrange,
+                'totalInwi'   => $totalInwi,
+            ],
+            'stationTypes' => $stationTypes,
+            'operators' => $operators,
+            'chartData' => $chartData,
+            'chartData2' => $chartData2,
+        ]);
+    }
+    public function detail(Request $request)
     {
         $search = $request->query('search', '');
         $status = $request->query('status', 'all');
@@ -169,7 +361,7 @@ class StationController extends Controller
         })->values(),
         ];
 
-        return Inertia::render('Stations/Index', [
+        return Inertia::render('Stations/Detail', [
             'stations' => $stations,
             'filters' => [
                 'search' => $search,
@@ -199,9 +391,14 @@ class StationController extends Controller
     public function show(Station $station)
     {
         $station->load(['tpes', 'fusions', 'sims', 'onduleurs', 'socles', 'peplinks', 'fibreOptiques']);
-
+        $totalStations = Station::where('FLAG', true)->count();
+        $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
         return Inertia::render('Stations/Show', [
-            'station' => $station
+            'station' => $station,
+            'stats' =>[
+                'totalStations' => $totalStations,
+                'totalActive' => $totalActive,
+            ],
         ]);
     }
 
@@ -219,8 +416,14 @@ class StationController extends Controller
         $unlinked_sims = Sim::doesntHave('stations')->get();
         $unlinked_peplinks = Peplink::doesntHave('stations')->get();
         $unlinked_fibre_optiques = FibreOptique::doesntHave('stations')->get();
+        $totalStations = Station::where('FLAG', true)->count();
+        $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
         return Inertia::render('Stations/Edit', [
             'station' => $station,
+            'stats' => [
+                'totalStations' => $totalStations,
+                'totalActive' => $totalActive,
+            ],
             'unlinked_socles' => $unlinked_socles,
             'unlinked_tpes' => $unlinked_tpes,
             'unlinked_fusions' => $unlinked_fusions,
@@ -237,8 +440,14 @@ class StationController extends Controller
     public function create()
     {
         $all_socles = Socle::all();
+        $totalStations = Station::where('FLAG', true)->count();
+        $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
         return Inertia::render('Stations/Create', [
             'all_socles' => $all_socles,
+            'stats' => [
+                'totalStations' => $totalStations,
+                'totalActive' => $totalActive,
+            ],
         ]);
     }
 
@@ -918,19 +1127,187 @@ class StationController extends Controller
      */
     public function exportExcel(Request $request)
     {
-        $filters = [
-            'search' => $request->query('search', ''),
-            'status' => $request->query('status', 'all'),
-            'type' => $request->query('type', 'all'),
-            'sort_by' => $request->query('sort_by', ''),
-            'sort_dir' => $request->query('sort_dir', 'asc'),
-            'tpe_min' => $request->query('tpe_min', ''),
-            'veriphone_min' => $request->query('veriphone_min', ''),
-            'sntl_filter' => $request->query('sntl_filter', 'all'),
-            'operateur_filter' => $request->query('operateur_filter', 'all'),
-            'columns' => $request->query('columns', ''),
+
+        $export = new StationsExport($request->all());
+        // On passe tous les filtres (colonnes, search, ids sélectionnés)
+        // dd($request->all());
+        $filename = 'Stations_Export_' . now()->format('d-m-Y_H-i') . '.xlsx';
+        
+        return $export -> download($filename);
+    }
+    /**
+ * Affiche la page de prévisualisation de l'export
+ */
+    public function exportView(Request $request)
+    {
+        $query = Station::query();
+        $search = $request->query('search', '');
+        $status = $request->query('status', 'all');
+        $type = $request->query('type', 'all');
+        $sortBy = $request->query('sort_by', '');
+        $sortDir = $request->query('sort_dir', 'asc');
+        $tpeMin = $request->query('tpe_min', '');
+        $veriphoneMin = $request->query('veriphone_min', '');
+        $sntlFilter = $request->query('sntl_filter', 'all');
+        $operateurFilter = $request->query('operateur_filter', 'all');
+
+        // Global stats across all stations (unfiltered but active only)
+        $totalStations = Station::where('FLAG', true)->count();
+        $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
+        $totalTPE = Station::where('FLAG', true)->sum('nombre_de_tpe_installes');
+
+        // Get distinct station types for filter dropdown
+        $stationTypes = Station::select('type_station')
+            ->distinct()
+            ->where('FLAG', true)
+            ->whereNotNull('type_station')
+            ->where('type_station', '!=', '')
+            ->orderBy('type_station')
+            ->pluck('type_station');
+
+        // Get distinct SIM operators for filter dropdown
+        $operators = Sim::select('operator')
+            ->distinct()
+            ->whereNotNull('operator')
+            ->where('operator', '!=', '')
+            ->orderBy('operator')
+            ->pluck('operator');
+
+        // Build the query for filtering and pagination
+        $query = Station::where('FLAG', true)->with(['fusions', 'sims', 'peplinks', 'fibreOptiques', 'onduleurs', 'socles']);
+
+        if ($search) {
+            $query->where(function (\Illuminate\Database\Eloquent\Builder $q) use ($search) {
+                $q->where('nom_station', 'like', "%{$search}%")
+                    ->orWhere('code_sap', 'like', "%{$search}%");
+            });
+        }
+
+        if ($status === 'active') {
+            $query->where('statut_de_la_station', 'Opérationnelle');
+        }
+        elseif ($status === 'inactive') {
+            $query->where('statut_de_la_station', '!=', 'Opérationnelle');
+        }
+
+        if ($type !== 'all' && $type) {
+            $query->where('type_station', $type);
+        }
+
+        if ($tpeMin !== '' && is_numeric($tpeMin)) {
+            $query->whereRaw('(COALESCE(nombre_de_tpe_android, 0) + COALESCE(nombre_de_tpe_veriphone, 0)) >= ?', [(int)$tpeMin]);
+        }
+
+        if ($veriphoneMin !== '' && is_numeric($veriphoneMin)) {
+            $query->where('nombre_de_tpe_veriphone', '>=', (int)$veriphoneMin);
+        }
+
+        if ($sntlFilter === 'oui') {
+            $query->where('SNTL', true);
+        }
+        elseif ($sntlFilter === 'non') {
+            $query->where(function ($q) {
+                $q->where('SNTL', false)->orWhereNull('SNTL');
+            });
+        }
+
+        if ($operateurFilter !== 'all' && $operateurFilter) {
+            $query->whereHas('sims', function ($q) use ($operateurFilter) {
+                $q->where('operator', $operateurFilter);
+            });
+        }
+
+        // Sorting
+        $allowedSorts = ['code_sap', 'nom_station', 'type_station', 'statut_de_la_station', 'fusion_installe', 'telejaugeage_installe', 'fidelite', 'nombre_de_tpe_android', 'nombre_de_tpe_veriphone', 'SNTL'];
+        if ($sortBy && in_array($sortBy, $allowedSorts)) {
+            $query->orderBy($sortBy, $sortDir === 'desc' ? 'desc' : 'asc');
+        }
+        // Special sort for tpe_total (computed)
+        if ($sortBy === 'tpe_total') {
+            $query->orderByRaw('(COALESCE(nombre_de_tpe_android, 0) + COALESCE(nombre_de_tpe_veriphone, 0)) ' . ($sortDir === 'desc' ? 'DESC' : 'ASC'));
+        }
+
+        $stations = $query->paginate(20)->withQueryString();
+
+        // All stations for chart aggregation (filtered but not paginated)
+        $chartQuery = Station::where('FLAG', true);
+
+        if ($search) {
+            $chartQuery->where(function (\Illuminate\Database\Eloquent\Builder $q) use ($search) {
+                $q->where('nom_station', 'like', "%{$search}%")
+                    ->orWhere('code_sap', 'like', "%{$search}%");
+            });
+        }
+
+        if ($status === 'active') {
+            $chartQuery->where('statut_de_la_station', 'Opérationnelle');
+        }
+        elseif ($status === 'inactive') {
+            $chartQuery->where('statut_de_la_station', '!=', 'Opérationnelle');
+        }
+
+        if ($type !== 'all' && $type) {
+            $chartQuery->where('type_station', $type);
+        }
+
+        if ($tpeMin !== '' && is_numeric($tpeMin)) {
+            $chartQuery->whereRaw('(COALESCE(nombre_de_tpe_android, 0) + COALESCE(nombre_de_tpe_veriphone, 0)) >= ?', [(int)$tpeMin]);
+        }
+
+        if ($veriphoneMin !== '' && is_numeric($veriphoneMin)) {
+            $chartQuery->where('nombre_de_tpe_veriphone', '>=', (int)$veriphoneMin);
+        }
+
+        if ($sntlFilter === 'oui') {
+            $chartQuery->where('SNTL', true);
+        }
+        elseif ($sntlFilter === 'non') {
+            $chartQuery->where(function ($q) {
+                $q->where('SNTL', false)->orWhereNull('SNTL');
+            });
+        }
+
+        if ($operateurFilter !== 'all' && $operateurFilter) {
+            $chartQuery->whereHas('sims', function ($q) use ($operateurFilter) {
+                $q->where('operator', $operateurFilter);
+            });
+        }
+
+        $chartData = [
+            'totalAndroid' => (int)$chartQuery->sum('nombre_de_tpe_android'),
+            'totalVeriphone' => (int)(clone $chartQuery)->sum('nombre_de_tpe_veriphone'),
+            'byType' => $stationTypes->map(function ($t) use ($chartQuery) {
+            $q = (clone $chartQuery)->where('type_station', $t);
+            return [
+            'type' => $t,
+            'count' => $q->count(),
+            'active' => (clone $q)->where('statut_de_la_station', 'Opérationnelle')->count(),
+            ];
+        })->values(),
         ];
 
-        return (new StationsExport($filters))->download('Stations.xlsx');
+        return Inertia::render('Stations/Export', [
+            'stations' => $stations,
+            'filters' => [
+                'search' => $search,
+                'status' => $status,
+                'type' => $type,
+                'sort_by' => $sortBy,
+                'sort_dir' => $sortDir,
+                'tpe_min' => $tpeMin,
+                'veriphone_min' => $veriphoneMin,
+                'sntl_filter' => $sntlFilter,
+                'operateur_filter' => $operateurFilter,
+            ],
+            'stats' => [
+                'totalStations' => $totalStations,
+                'totalActive' => $totalActive,
+                'totalTPE' => (int)$totalTPE,
+            ],
+            'stationTypes' => $stationTypes,
+            'operators' => $operators,
+            'chartData' => $chartData,
+        ]);
     }
 }
+

@@ -16,6 +16,8 @@ class OnduleurController extends Controller
         $sortDir = $request->query('sort_dir', 'asc');
 
         $totalOnduleurs = Onduleur::count();
+        $totalStations = Station::where('FLAG', true)->count();
+        $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
 
         $query = Onduleur::with('stations');
 
@@ -45,6 +47,8 @@ class OnduleurController extends Controller
             ],
             'stats' => [
                 'totalOnduleurs' => $totalOnduleurs,
+                'totalStations' => $totalStations,
+                'totalActive' => $totalActive,
             ],
         ]);
     }
@@ -55,9 +59,15 @@ class OnduleurController extends Controller
             ->where('FLAG', true)
             ->orderBy('code_sap')
             ->get();
+        $totalStations = Station::where('FLAG', true)->count();
+        $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
 
         return Inertia::render('Onduleurs/Create', [
-            'stations' => $stations
+            'stations' => $stations,
+            'stats' => [
+                'totalStations' => $totalStations,
+                'totalActive' => $totalActive,
+            ],
         ]);
     }
 
@@ -83,10 +93,16 @@ class OnduleurController extends Controller
             ->where('FLAG', true)
             ->orderBy('code_sap')
             ->get();
+        $totalStations = Station::where('FLAG', true)->count();
+        $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
 
         return Inertia::render('Onduleurs/Edit', [
             'onduleur' => $onduleur,
-            'stations' => $stations
+            'stations' => $stations,
+            'stats' => [
+                'totalStations' => $totalStations,
+                'totalActive' => $totalActive,
+            ],
         ]);
     }
 

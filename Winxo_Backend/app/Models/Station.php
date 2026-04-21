@@ -68,8 +68,14 @@ class Station extends Model
 
     public function sims()
     {
-        return $this->belongsToMany(Sim::class, 'station_sims', 'id_station', 'id_sim')
-                     ->withPivot('date_installation');
+        return $this->belongsToMany(
+            Sim::class,
+            'station_sims',
+            'id_station',
+            'id_sim',
+            'numero',    
+            'num_appel'   
+        )->withPivot('date_installation');
     }
 
     public function onduleurs()
@@ -94,5 +100,10 @@ class Station extends Model
     {
         return $this->belongsToMany(FibreOptique::class, 'station_fibre_optique', 'id_station', 'id_fibre_optique')
                      ->withPivot('date_installation');
+    }
+    public function cameras()
+    {
+        return $this->belongsToMany(Camera::class, 'station_camera', 'id_station', 'camera_id')
+                     ->withPivot('date_installed');
     }
 }

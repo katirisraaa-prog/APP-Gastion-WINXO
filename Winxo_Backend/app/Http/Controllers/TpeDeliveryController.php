@@ -21,9 +21,16 @@ class TpeDeliveryController extends Controller
     public function index()
     {
         $deliveries = TpeDelivery::orderByDesc('created_at')->get();
+        $totalStations = Station::where('FLAG', true)->count();
+        $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
+
 
         return Inertia::render('Formulaires/Index', [
             'deliveries' => $deliveries,
+            'stats' => [
+                'totalStations' => $totalStations,
+                'totalActive' => $totalActive,
+            ],
         ]);
     }
 

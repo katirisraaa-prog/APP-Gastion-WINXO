@@ -35,6 +35,7 @@ return new class extends Migration
                 $table->string('num_serie', 100)->nullable();
             });
         }
+        
 
         // Station-Fibre Optique pivot table
         if (!Schema::hasTable('station_fibre_optique')) {

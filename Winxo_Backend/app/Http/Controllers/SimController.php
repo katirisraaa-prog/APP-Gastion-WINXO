@@ -20,7 +20,8 @@ class SimController extends Controller
         $totalIAM     = Sim::where('operator', 'IAM')->count();
         $totalOrange  = Sim::where('operator', 'ORANGE')->count();
         $totalInwi    = Sim::where('operator', 'INWI')->count();
-
+        $totalStations = Station::where('FLAG', true)->count();
+        $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
         $query = Sim::with('stations');
 
         if ($search) {
@@ -65,6 +66,8 @@ class SimController extends Controller
                 'totalIAM'    => $totalIAM,
                 'totalOrange' => $totalOrange,
                 'totalInwi'   => $totalInwi,
+                'totalStations' => $totalStations,
+                'totalActive' => $totalActive,
             ],
             'chartData' => $chartData,
         ]);
@@ -77,8 +80,15 @@ class SimController extends Controller
             ->orderBy('code_sap')
             ->get();
 
+        $totalStations = Station::where('FLAG', true)->count();
+        $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
+
         return Inertia::render('Sims/Create', [
-            'stations' => $stations
+            'stations' => $stations,
+            'stats' => [
+                'totalStations' => $totalStations,
+                'totalActive' => $totalActive,
+            ],
         ]);
     }
 
@@ -108,10 +118,16 @@ class SimController extends Controller
             ->where('FLAG', true)
             ->orderBy('code_sap')
             ->get();
+        $totalStations = Station::where('FLAG', true)->count();
+        $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
 
         return Inertia::render('Sims/Edit', [
             'sim' => $sim,
-            'stations' => $stations
+            'stations' => $stations,
+            'stats' => [
+                'totalStations' => $totalStations,
+                'totalActive' => $totalActive,
+            ],
         ]);
     }
 

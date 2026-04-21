@@ -1,6 +1,10 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Head, Link, useForm, router } from '@inertiajs/react';
 import Select from 'react-select';
+import UserDropdown from '@/Components/UserDropdown';
+import Sidebar from '@/Components/Sidebar';
+import ExportModal from '@/Components/ExportModal'; 
+import '../../../css/app.css';
 
 const customSelectStyles = {
     control: (base, state) => ({
@@ -28,7 +32,7 @@ const customSelectStyles = {
     })
 };
 
-export default function Edit({ station, unlinked_socles = [], unlinked_tpes = [], unlinked_fusions = [], unlinked_onduleurs = [], unlinked_sims = [], unlinked_peplinks = [], unlinked_fibre_optiques = [] }) {
+export default function Edit({ station, unlinked_socles = [], unlinked_tpes = [], unlinked_fusions = [], unlinked_onduleurs = [], unlinked_sims = [], unlinked_peplinks = [], unlinked_fibre_optiques = [] , stats}) {
     const [saved, setSaved] = useState(false);
 
     // Delete TPE modal state
@@ -478,6 +482,36 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
     const allOnduleurs = station.onduleurs || [];
     const allPeplinks = station.peplinks || [];
     const allFibres = station.fibre_optiques || [];
+    const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+    const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+    //colonne a exporter 
+    // Dans Index.jsx
+    const exportColumns = useMemo(() => [
+        { id: 'code_sap', label: 'Code SAP' },
+        { id: 'nom_station', label: 'Nom Station' },
+        { id: 'fidelite', label: 'Fidélité' }, // Nouveau
+        { id: 'telejaugeage_installe', label: 'Téléjaugeage' }, // Nouveau
+        { id: 'fibre_optique', label: 'Fibre Optique' }, // Nouveau
+        { id: 'peplink', label: 'Peplink' },
+        { id: 'fusion_installe', label: 'Fusion' },
+        { id: 'sims', label: 'Cartes SIM' },
+    ], []);
+
+    // fonction d'export 
+    const handleConfirmExport = (selectedCols) => {
+    const queryParams = new URLSearchParams({
+        // Si aucune station n'est cochée, on exporte tout le filtre actuel
+        // Sinon, on envoie seulement les IDs sélectionnés
+        ids: selectedStationIds.join(','), 
+        search,
+        status: filterStatus,
+        columns: selectedCols
+    });
+    window.location.href = `/stations/export?${queryParams.toString()}`;
+    setIsExportModalOpen(false);
+    };
+    const { totalStations, totalActive } = stats;
+
 
     return (
         <div className="station-list-page">
@@ -1301,9 +1335,32 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                 <div className="navbar-inner">
                     <Link href="/stations" className="navbar-brand">
                         <img src="/images/winxo-logo.png" alt="Winxo" className="navbar-logo" />
-                        <span className="brand-divider">|</span>
-                        <span className="brand-sub">Modifier {station.code_sap}</span>
+
                     </Link>
+
+                        <span className="brand-divider">|</span>
+                        <span 
+                            className="brand-sub"
+                            onClick={() => {
+                                console.log("Toggle cliquée ! etat actuel: " , isSidebarCollapsed);
+                                setIsSidebarCollapsed(!isSidebarCollapsed);
+                            }}
+                            style = {{cursor : 'pointer' , userSelect: 'none'}}
+                        >
+                            Modifier {station.code_sap}
+                        </span>
+                                                
+                    <div className="navbar-stats">
+                        <div className="nav-stat">
+                            <span className="nav-stat-value">{totalStations}</span>
+                            <span className="nav-stat-label">Stations</span>
+                        </div>
+                        <div className="nav-stat">
+                            <span className="nav-stat-value nav-stat-green">{totalActive}</span>
+                            <span className="nav-stat-label">Actives</span>
+                        </div>
+                    </div>
+                    
                     <div className="navbar-actions">
                         <Link href={`/stations/${station.numero}`} className="back-link">
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
@@ -1311,639 +1368,648 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                             </svg>
                             Retour à la station
                         </Link>
-                        <button className="logout-btn" onClick={() => router.post('/logout')}>
-                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
-                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                                <polyline points="16 17 21 12 16 7" />
-                                <line x1="21" y1="12" x2="9" y2="12" />
-                            </svg>
-                            Déconnexion
-                        </button>
+                    </div>
+                    <div className='navbar-actions'>
+                        <UserDropdown/>
+
                     </div>
                 </div>
             </nav>
-
-            {/* Hero Section */}
-            <section className="dash-hero" style={{ backgroundImage: 'url(/images/Slide_01_50578a0eff.webp)', backgroundSize: 'cover', backgroundPosition: 'center', position: 'relative' }}>
-                <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, rgba(10, 30, 61, 0.85), rgba(0, 50, 80, 0.75))', zIndex: 0 }} />
-                <div className="dash-hero-inner" style={{ position: 'relative', zIndex: 1 }}>
-                    <div className="dash-hero-left">
-                        <div className="dash-hero-code">{station.code_sap} · {station.type_station}</div>
-                        <h1 className="dash-hero-title">Modifier la Station</h1>
-                        <span className="dash-status-pill pill-op">
-                            <span className="status-dot"></span>
-                            Modification
-                        </span>
-                    </div>
-                </div>
-                <div className="hero-wave">
-                    <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
-                        <path d="M0,60 C360,120 720,0 1080,60 C1260,90 1380,80 1440,60 L1440,120 L0,120 Z" fill="#f8f9fc" />
-                    </svg>
-                </div>
-            </section>
-
-            {/* Form Content */}
-            <section className="dash-content">
-                <div className="dash-grid">
-
-                    {/* Code SAP */}
-                    <div className="dash-card">
-                        <div className="dash-card-header"><h3>Code SAP</h3></div>
-                        <input className="create-input" type="text" value={data.code_sap} onChange={(e) => setData('code_sap', e.target.value)} placeholder="Ex: M201" />
-                        {errors.code_sap && <span className="field-error">{errors.code_sap}</span>}
-                    </div>
-
-                    {/* Nom de la station */}
-                    <div className="dash-card">
-                        <div className="dash-card-header"><h3>Nom de la station</h3></div>
-                        <input className="create-input" type="text" value={data.nom_station} onChange={(e) => setData('nom_station', e.target.value)} placeholder="Ex: ENELP AVENIR" />
-                        {errors.nom_station && <span className="field-error">{errors.nom_station}</span>}
-                    </div>
-
-                    {/* Type de station */}
-                    <div className="dash-card">
-                        <div className="dash-card-header"><h3>Type de station</h3></div>
-                        <select className="dash-select" value={data.type_station} onChange={(e) => setData('type_station', e.target.value)}>
-                            <option value="ENELP">ENELP</option>
-                            <option value="RESAUX">RESAUX</option>
-                        </select>
-                    </div>
-
-                    {/* Statut */}
-                    <div className="dash-card">
-                        <div className="dash-card-header"><h3>Statut de la station</h3></div>
-                        <select className="dash-select" value={data.statut_de_la_station} onChange={(e) => setData('statut_de_la_station', e.target.value)}>
-                            <option value="Opérationnelle">Opérationnelle</option>
-                            <option value="">Inactive</option>
-                        </select>
-                    </div>
-
-                    {/* Fusion Toggle + Add + Delete */}
-                    <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
-                        <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <h3>Fusion ({allFusions.filter(f => !data.fusions_to_delete.includes(f.ID_fusion)).length + data.fusions_existing_ids.length})</h3>
-                            <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
-                                {allFusions.filter(f => !data.fusions_to_delete.includes(f.ID_fusion)).length > 0 && (
-                                    <button type="button" className="tpe-btn-delete" onClick={openDeleteFusionModal}>
-                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
-                                        Supprimer une Fusion
-                                    </button>
-                                )}
-                                <button type="button" className="tpe-btn-add" onClick={openAddFusionModal}>
-                                    + Ajouter
-                                </button>
+            <div className='app-layout'>
+                <Sidebar
+                    isSidebarCollapsed={isSidebarCollapsed}
+                    setIsExportModalOpen={setIsExportModalOpen}
+                />
+                <main 
+                    className="main-content" 
+                    style={{ marginLeft: isSidebarCollapsed ? '0px' : '260px' , 
+                        transition: 'margin-left 0.3s ease'
+                    }}
+                >
+                    {/* Hero Section */}
+                    <section className="dash-hero" style={{ backgroundImage: 'url(/images/Slide_01_50578a0eff.webp)', backgroundSize: 'cover', backgroundPosition: 'center', position: 'relative' }}>
+                        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, rgba(10, 30, 61, 0.85), rgba(0, 50, 80, 0.75))', zIndex: 0 }} />
+                        <div className="dash-hero-inner" style={{ position: 'relative', zIndex: 1 }}>
+                            <div className="dash-hero-left">
+                                <div className="dash-hero-code">{station.code_sap} · {station.type_station}</div>
+                                <h1 className="dash-hero-title">Modifier la Station</h1>
+                                <span className="dash-status-pill pill-op">
+                                    <span className="status-dot"></span>
+                                    Modification
+                                </span>
                             </div>
                         </div>
-                        {allFusions.length > 0 && (
-                            <div className="tpe-cards-grid">
-                                {allFusions.map((f) => {
-                                    const isMarked = data.fusions_to_delete.includes(f.ID_fusion);
-                                    return (
-                                        <div key={`fusion-${f.ID_fusion}`} className={`tpe-card ${isMarked ? 'tpe-card-deleted' : ''}`}>
-                                            <span className="tpe-card-badge" style={{ background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a' }}>Fusion</span>
-                                            <span className="tpe-card-serial">{f.num_serie_fusion}</span>
-                                            <span style={{ fontSize: '0.75rem', color: '#6b7280' }}>v{f.version}</span>
-                                            {isMarked && <span className="tpe-card-tag-deleted">Marqué pour suppression</span>}
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        )}
-                        {data.fusions_existing_ids.length > 0 && (
-                            <div className="tpe-new-section">
-                                <h4 className="tpe-new-title">Fusions en attente d'ajout</h4>
-                                <div className="tpe-new-grid">
-                                    {data.fusions_existing_ids.map((id) => {
-                                        const f = unlinked_fusions.find(x => x.ID_fusion === id);
-                                        return (
-                                            <div key={`pending-fusion-${id}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
-                                                <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                                                    <span className="tpe-card-badge" style={{ background: '#dbeafe', color: '#1d4ed8', border: '1px solid #bfdbfe', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Existant</span>
-                                                    <span style={{ fontWeight: 500 }}>{f ? `${f.num_serie_fusion} (v${f.version})` : `ID: ${id}`}</span>
-                                                </div>
-                                                <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingFusion(id)} title="Retirer">
-                                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                                                </button>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Onduleur Toggle + Add + Delete */}
-                    <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
-                        <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <h3>Onduleur ({allOnduleurs.filter(o => !data.onduleurs_to_delete.includes(o.id_onduleur)).length + data.onduleurs_existing_ids.length})</h3>
-                            <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
-                                {allOnduleurs.filter(o => !data.onduleurs_to_delete.includes(o.id_onduleur)).length > 0 && (
-                                    <button type="button" className="tpe-btn-delete" onClick={openDeleteOnduleurModal}>
-                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
-                                        Supprimer un Onduleur
-                                    </button>
-                                )}
-                                <button type="button" className="tpe-btn-add" onClick={openAddOnduleurModal}>
-                                    + Ajouter
-                                </button>
-                            </div>
+                        <div className="hero-wave">
+                            <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
+                                <path d="M0,60 C360,120 720,0 1080,60 C1260,90 1380,80 1440,60 L1440,120 L0,120 Z" fill="#f8f9fc" />
+                            </svg>
                         </div>
-                        {allOnduleurs.length > 0 && (
-                            <div className="tpe-cards-grid">
-                                {allOnduleurs.map((o) => {
-                                    const isMarked = data.onduleurs_to_delete.includes(o.id_onduleur);
-                                    return (
-                                        <div key={`onduleur-${o.id_onduleur}`} className={`tpe-card ${isMarked ? 'tpe-card-deleted' : ''}`}>
-                                            <span className="tpe-card-badge" style={{ background: '#fce7f3', color: '#9d174d', border: '1px solid #fbcfe8' }}>Onduleur</span>
-                                            <span className="tpe-card-serial">{o.num_serie}</span>
-                                            {isMarked && <span className="tpe-card-tag-deleted">Marqué pour suppression</span>}
-                                        </div>
-                                    );
-                                })}
+                    </section>
+
+                    {/* Form Content */}
+                    <section className="dash-content">
+                        <div className="dash-grid">
+
+                            {/* Code SAP */}
+                            <div className="dash-card">
+                                <div className="dash-card-header"><h3>Code SAP</h3></div>
+                                <input className="create-input" type="text" value={data.code_sap} onChange={(e) => setData('code_sap', e.target.value)} placeholder="Ex: M201" />
+                                {errors.code_sap && <span className="field-error">{errors.code_sap}</span>}
                             </div>
-                        )}
-                        {data.onduleurs_existing_ids.length > 0 && (
-                            <div className="tpe-new-section">
-                                <h4 className="tpe-new-title">Onduleurs en attente d'ajout</h4>
-                                <div className="tpe-new-grid">
-                                    {data.onduleurs_existing_ids.map((id) => {
-                                        const o = unlinked_onduleurs.find(x => x.id_onduleur === id);
-                                        return (
-                                            <div key={`pending-onduleur-${id}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
-                                                <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                                                    <span className="tpe-card-badge" style={{ background: '#dbeafe', color: '#1d4ed8', border: '1px solid #bfdbfe', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Existant</span>
-                                                    <span style={{ fontWeight: 500 }}>{o ? o.num_serie : `ID: ${id}`}</span>
-                                                </div>
-                                                <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingOnduleur(id)} title="Retirer">
-                                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                                                </button>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
+
+                            {/* Nom de la station */}
+                            <div className="dash-card">
+                                <div className="dash-card-header"><h3>Nom de la station</h3></div>
+                                <input className="create-input" type="text" value={data.nom_station} onChange={(e) => setData('nom_station', e.target.value)} placeholder="Ex: ENELP AVENIR" />
+                                {errors.nom_station && <span className="field-error">{errors.nom_station}</span>}
                             </div>
-                        )}
-                    </div>
 
-                    {/* Telejaugeage Toggle */}
-                    <div className="dash-card">
-                        <div className="dash-card-header"><h3>Téléjaugeage</h3></div>
-                        <button className={`toggle-btn ${data.telejaugeage_installe === 'Oui' ? 'toggle-on' : 'toggle-off'}`} onClick={() => handleToggle('telejaugeage_installe', 'Oui', '')} type="button">
-                            <div className="toggle-track"><div className="toggle-thumb"></div></div>
-                            <span className="toggle-text">{data.telejaugeage_installe === 'Oui' ? 'Installé' : 'Non installé'}</span>
-                        </button>
-                    </div>
-
-                    {/* Fidelite Toggle */}
-                    <div className="dash-card">
-                        <div className="dash-card-header"><h3>Programme Fidélité</h3></div>
-                        <button className={`toggle-btn ${data.fidelite === 'OUI' ? 'toggle-on' : 'toggle-off'}`} onClick={() => handleToggle('fidelite', 'OUI', 'NON')} type="button">
-                            <div className="toggle-track"><div className="toggle-thumb"></div></div>
-                            <span className="toggle-text">{data.fidelite === 'OUI' ? 'Activé' : 'Désactivé'}</span>
-                        </button>
-                    </div>
-
-                    {/* SNTL Toggle */}
-                    <div className="dash-card">
-                        <div className="dash-card-header"><h3>SNTL</h3></div>
-                        <button className={`toggle-btn ${data.SNTL ? 'toggle-on' : 'toggle-off'}`} onClick={() => setData('SNTL', !data.SNTL)} type="button">
-                            <div className="toggle-track"><div className="toggle-thumb"></div></div>
-                            <span className="toggle-text">{data.SNTL ? 'Oui' : 'Non'}</span>
-                        </button>
-                    </div>
-
-                    {/* ── TPE Android ── */}
-                    <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
-                        <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <h3>TPE Android ({androidTpes.filter(t => !data.tpes_to_delete.includes(t.ID)).length + data.tpes_existing_ids.filter(id => { const t = unlinked_tpes.find(x => x.ID === id); return t && t.type_TPE === 'Android'; }).length + data.tpe_android_serials.length})</h3>
-                            <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
-                                {androidTpes.filter(t => !data.tpes_to_delete.includes(t.ID)).length > 0 && (
-                                    <button type="button" className="tpe-btn-delete" onClick={() => openDeleteTpeModal('Android')}>
-                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
-                                        Supprimer un TPE
-                                    </button>
-                                )}
-                                <button type="button" className="tpe-btn-add" onClick={() => openAddTpeModal('Android')}>
-                                    + Ajouter
-                                </button>
+                            {/* Type de station */}
+                            <div className="dash-card">
+                                <div className="dash-card-header"><h3>Type de station</h3></div>
+                                <select className="dash-select" value={data.type_station} onChange={(e) => setData('type_station', e.target.value)}>
+                                    <option value="ENELP">ENELP</option>
+                                    <option value="RESAUX">RESAUX</option>
+                                </select>
                             </div>
-                        </div>
 
-                        {androidTpes.length > 0 && (
-                            <div className="tpe-cards-grid">
-                                {androidTpes.map((tpe) => {
-                                    const isMarked = data.tpes_to_delete.includes(tpe.ID);
-                                    return (
-                                        <div key={tpe.ID} className={`tpe-card ${isMarked ? 'tpe-card-deleted' : ''}`}>
-                                            <span className="tpe-card-badge tpe-badge-android">Android</span>
-                                            <span className="tpe-card-serial">{tpe.num_serie}</span>
-                                            {isMarked && <span className="tpe-card-tag-deleted">Marqué pour suppression</span>}
-                                        </div>
-                                    );
-                                })}
+                            {/* Statut */}
+                            <div className="dash-card">
+                                <div className="dash-card-header"><h3>Statut de la station</h3></div>
+                                <select className="dash-select" value={data.statut_de_la_station} onChange={(e) => setData('statut_de_la_station', e.target.value)}>
+                                    <option value="Opérationnelle">Opérationnelle</option>
+                                    <option value="">Inactive</option>
+                                </select>
                             </div>
-                        )}
 
-                        {/* Pending TPE additions */}
-                        {(data.tpes_existing_ids.filter(id => { const t = unlinked_tpes.find(x => x.ID === id); return t && t.type_TPE === 'Android'; }).length > 0 || data.tpe_android_serials.length > 0) && (
-                            <div className="tpe-new-section">
-                                <h4 className="tpe-new-title">TPE Android en attente d'ajout</h4>
-                                <div className="tpe-new-grid">
-                                    {data.tpes_existing_ids.filter(id => { const t = unlinked_tpes.find(x => x.ID === id); return t && t.type_TPE === 'Android'; }).map((id) => {
-                                        const tpe = unlinked_tpes.find(x => x.ID === id);
-                                        return (
-                                            <div key={`pending-tpe-${id}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
-                                                <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                                                    <span className="tpe-card-badge" style={{ background: '#dbeafe', color: '#1d4ed8', border: '1px solid #bfdbfe', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Existant</span>
-                                                    <span style={{ fontWeight: 500 }}>{tpe ? tpe.num_serie : `ID: ${id}`}</span>
-                                                </div>
-                                                <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingTpe(id)} title="Retirer">
-                                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                                                </button>
-                                            </div>
-                                        );
-                                    })}
-                                    {data.tpe_android_serials.map((serial, index) => (
-                                        <div key={`pending-new-android-${index}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
-                                            <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                                                <span className="tpe-card-badge" style={{ background: '#d1fae5', color: '#065f46', border: '1px solid #a7f3d0', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Nouveau</span>
-                                                <span style={{ fontWeight: 500 }}>{serial}</span>
-                                            </div>
-                                            <button type="button" className="tpe-remove-btn" onClick={() => handleRemoveTpe('tpe_android_serials', index)} title="Retirer">
-                                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                            {/* Fusion Toggle + Add + Delete */}
+                            <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
+                                <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <h3>Fusion ({allFusions.filter(f => !data.fusions_to_delete.includes(f.ID_fusion)).length + data.fusions_existing_ids.length})</h3>
+                                    <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+                                        {allFusions.filter(f => !data.fusions_to_delete.includes(f.ID_fusion)).length > 0 && (
+                                            <button type="button" className="tpe-btn-delete" onClick={openDeleteFusionModal}>
+                                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                                                Supprimer une Fusion
                                             </button>
-                                        </div>
-                                    ))}
+                                        )}
+                                        <button type="button" className="tpe-btn-add" onClick={openAddFusionModal}>
+                                            + Ajouter
+                                        </button>
+                                    </div>
                                 </div>
-                            </div>
-                        )}
-                    </div>
-
-                    {/* ── TPE Veriphone ── */}
-                    <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
-                        <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <h3>TPE Veriphone ({veriphoneTpes.filter(t => !data.tpes_to_delete.includes(t.ID)).length + data.tpes_existing_ids.filter(id => { const t = unlinked_tpes.find(x => x.ID === id); return t && t.type_TPE === 'Veriphone'; }).length + data.tpe_veriphone_serials.length})</h3>
-                            <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
-                                {veriphoneTpes.filter(t => !data.tpes_to_delete.includes(t.ID)).length > 0 && (
-                                    <button type="button" className="tpe-btn-delete" onClick={() => openDeleteTpeModal('Veriphone')}>
-                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
-                                        Supprimer un TPE
-                                    </button>
-                                )}
-                                <button type="button" className="tpe-btn-add" onClick={() => openAddTpeModal('Veriphone')}>
-                                    + Ajouter
-                                </button>
-                            </div>
-                        </div>
-
-                        {veriphoneTpes.length > 0 && (
-                            <div className="tpe-cards-grid">
-                                {veriphoneTpes.map((tpe) => {
-                                    const isMarked = data.tpes_to_delete.includes(tpe.ID);
-                                    return (
-                                        <div key={tpe.ID} className={`tpe-card ${isMarked ? 'tpe-card-deleted' : ''}`}>
-                                            <span className="tpe-card-badge tpe-badge-veriphone">Veriphone</span>
-                                            <span className="tpe-card-serial">{tpe.num_serie}</span>
-                                            {isMarked && <span className="tpe-card-tag-deleted">Marqué pour suppression</span>}
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        )}
-
-                        {/* Pending TPE Veriphone additions */}
-                        {(data.tpes_existing_ids.filter(id => { const t = unlinked_tpes.find(x => x.ID === id); return t && t.type_TPE === 'Veriphone'; }).length > 0 || data.tpe_veriphone_serials.length > 0) && (
-                            <div className="tpe-new-section">
-                                <h4 className="tpe-new-title">TPE Veriphone en attente d'ajout</h4>
-                                <div className="tpe-new-grid">
-                                    {data.tpes_existing_ids.filter(id => { const t = unlinked_tpes.find(x => x.ID === id); return t && t.type_TPE === 'Veriphone'; }).map((id) => {
-                                        const tpe = unlinked_tpes.find(x => x.ID === id);
-                                        return (
-                                            <div key={`pending-tpe-v-${id}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
-                                                <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                                                    <span className="tpe-card-badge" style={{ background: '#dbeafe', color: '#1d4ed8', border: '1px solid #bfdbfe', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Existant</span>
-                                                    <span style={{ fontWeight: 500 }}>{tpe ? tpe.num_serie : `ID: ${id}`}</span>
+                                {allFusions.length > 0 && (
+                                    <div className="tpe-cards-grid">
+                                        {allFusions.map((f) => {
+                                            const isMarked = data.fusions_to_delete.includes(f.ID_fusion);
+                                            return (
+                                                <div key={`fusion-${f.ID_fusion}`} className={`tpe-card ${isMarked ? 'tpe-card-deleted' : ''}`}>
+                                                    <span className="tpe-card-badge" style={{ background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a' }}>Fusion</span>
+                                                    <span className="tpe-card-serial">{f.num_serie_fusion}</span>
+                                                    <span style={{ fontSize: '0.75rem', color: '#6b7280' }}>v{f.version}</span>
+                                                    {isMarked && <span className="tpe-card-tag-deleted">Marqué pour suppression</span>}
                                                 </div>
-                                                <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingTpe(id)} title="Retirer">
-                                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                                                </button>
-                                            </div>
-                                        );
-                                    })}
-                                    {data.tpe_veriphone_serials.map((serial, index) => (
-                                        <div key={`pending-new-veri-${index}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
-                                            <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                                                <span className="tpe-card-badge" style={{ background: '#d1fae5', color: '#065f46', border: '1px solid #a7f3d0', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Nouveau</span>
-                                                <span style={{ fontWeight: 500 }}>{serial}</span>
-                                            </div>
-                                            <button type="button" className="tpe-remove-btn" onClick={() => handleRemoveTpe('tpe_veriphone_serials', index)} title="Retirer">
-                                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                                {data.fusions_existing_ids.length > 0 && (
+                                    <div className="tpe-new-section">
+                                        <h4 className="tpe-new-title">Fusions en attente d'ajout</h4>
+                                        <div className="tpe-new-grid">
+                                            {data.fusions_existing_ids.map((id) => {
+                                                const f = unlinked_fusions.find(x => x.ID_fusion === id);
+                                                return (
+                                                    <div key={`pending-fusion-${id}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
+                                                        <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                                            <span className="tpe-card-badge" style={{ background: '#dbeafe', color: '#1d4ed8', border: '1px solid #bfdbfe', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Existant</span>
+                                                            <span style={{ fontWeight: 500 }}>{f ? `${f.num_serie_fusion} (v${f.version})` : `ID: ${id}`}</span>
+                                                        </div>
+                                                        <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingFusion(id)} title="Retirer">
+                                                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                                        </button>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Onduleur Toggle + Add + Delete */}
+                            <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
+                                <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <h3>Onduleur ({allOnduleurs.filter(o => !data.onduleurs_to_delete.includes(o.id_onduleur)).length + data.onduleurs_existing_ids.length})</h3>
+                                    <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+                                        {allOnduleurs.filter(o => !data.onduleurs_to_delete.includes(o.id_onduleur)).length > 0 && (
+                                            <button type="button" className="tpe-btn-delete" onClick={openDeleteOnduleurModal}>
+                                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                                                Supprimer un Onduleur
                                             </button>
-                                        </div>
-                                    ))}
+                                        )}
+                                        <button type="button" className="tpe-btn-add" onClick={openAddOnduleurModal}>
+                                            + Ajouter
+                                        </button>
+                                    </div>
                                 </div>
-                            </div>
-                        )}
-                    </div>
-
-                    {/* ── STATION SOCLE ── */}
-                    <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
-                        <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <h3>Socles ({allSocles.filter(s => !data.socles_to_delete.includes(s.id)).length + data.socles_existing_ids.length + data.socles_series.length})</h3>
-                            <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
-                                {allSocles.filter(s => !data.socles_to_delete.includes(s.id)).length > 0 && (
-                                    <button type="button" className="tpe-btn-delete" onClick={openDeleteSocleModal}>
-                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
-                                        Supprimer un Socle
-                                    </button>
+                                {allOnduleurs.length > 0 && (
+                                    <div className="tpe-cards-grid">
+                                        {allOnduleurs.map((o) => {
+                                            const isMarked = data.onduleurs_to_delete.includes(o.id_onduleur);
+                                            return (
+                                                <div key={`onduleur-${o.id_onduleur}`} className={`tpe-card ${isMarked ? 'tpe-card-deleted' : ''}`}>
+                                                    <span className="tpe-card-badge" style={{ background: '#fce7f3', color: '#9d174d', border: '1px solid #fbcfe8' }}>Onduleur</span>
+                                                    <span className="tpe-card-serial">{o.num_serie}</span>
+                                                    {isMarked && <span className="tpe-card-tag-deleted">Marqué pour suppression</span>}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
                                 )}
-                                <button type="button" className="tpe-btn-add" onClick={openAddSocleModal}>
-                                    + Ajouter
+                                {data.onduleurs_existing_ids.length > 0 && (
+                                    <div className="tpe-new-section">
+                                        <h4 className="tpe-new-title">Onduleurs en attente d'ajout</h4>
+                                        <div className="tpe-new-grid">
+                                            {data.onduleurs_existing_ids.map((id) => {
+                                                const o = unlinked_onduleurs.find(x => x.id_onduleur === id);
+                                                return (
+                                                    <div key={`pending-onduleur-${id}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
+                                                        <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                                            <span className="tpe-card-badge" style={{ background: '#dbeafe', color: '#1d4ed8', border: '1px solid #bfdbfe', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Existant</span>
+                                                            <span style={{ fontWeight: 500 }}>{o ? o.num_serie : `ID: ${id}`}</span>
+                                                        </div>
+                                                        <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingOnduleur(id)} title="Retirer">
+                                                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                                        </button>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Telejaugeage Toggle */}
+                            <div className="dash-card">
+                                <div className="dash-card-header"><h3>Téléjaugeage</h3></div>
+                                <button className={`toggle-btn ${data.telejaugeage_installe === 'Oui' ? 'toggle-on' : 'toggle-off'}`} onClick={() => handleToggle('telejaugeage_installe', 'Oui', '')} type="button">
+                                    <div className="toggle-track"><div className="toggle-thumb"></div></div>
+                                    <span className="toggle-text">{data.telejaugeage_installe === 'Oui' ? 'Installé' : 'Non installé'}</span>
                                 </button>
                             </div>
-                        </div>
 
-                        {allSocles.length > 0 && (
-                            <div className="tpe-cards-grid">
-                                {allSocles.map((socle) => {
-                                    const isMarked = data.socles_to_delete.includes(socle.id);
-                                    return (
-                                        <div key={`socle-${socle.id}`} className={`tpe-card ${isMarked ? 'tpe-card-deleted' : ''}`}>
-                                            <span className="tpe-card-badge" style={{ background: '#e0e7ff', color: '#4338ca', border: '1px solid #c7d2fe' }}>Socle</span>
-                                            <span className="tpe-card-serial">{socle.socle_serie}</span>
-                                            {isMarked && <span className="tpe-card-tag-deleted">Marqué pour suppression</span>}
-                                        </div>
-                                    );
-                                })}
+                            {/* Fidelite Toggle */}
+                            <div className="dash-card">
+                                <div className="dash-card-header"><h3>Programme Fidélité</h3></div>
+                                <button className={`toggle-btn ${data.fidelite === 'OUI' ? 'toggle-on' : 'toggle-off'}`} onClick={() => handleToggle('fidelite', 'OUI', 'NON')} type="button">
+                                    <div className="toggle-track"><div className="toggle-thumb"></div></div>
+                                    <span className="toggle-text">{data.fidelite === 'OUI' ? 'Activé' : 'Désactivé'}</span>
+                                </button>
                             </div>
-                        )}
 
-                        {/* Pending socles to add (existing + new) */}
-                        {(data.socles_existing_ids.length > 0 || data.socles_series.length > 0) && (
-                            <div className="tpe-new-section">
-                                <h4 className="tpe-new-title">Socles en attente d'ajout (sera enregistré après soumission)</h4>
-                                <div className="tpe-new-grid">
-                                    {data.socles_existing_ids.map((id) => {
-                                        const socle = unlinked_socles.find(s => s.id === id);
-                                        return (
-                                            <div key={`pending-existing-${id}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
-                                                <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                                                    <span className="tpe-card-badge" style={{ background: '#dbeafe', color: '#1d4ed8', border: '1px solid #bfdbfe', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Existant</span>
-                                                    <span style={{ fontWeight: 500 }}>{socle ? socle.socle_serie : `ID: ${id}`}</span>
+                            {/* SNTL Toggle */}
+                            <div className="dash-card">
+                                <div className="dash-card-header"><h3>SNTL</h3></div>
+                                <button className={`toggle-btn ${data.SNTL ? 'toggle-on' : 'toggle-off'}`} onClick={() => setData('SNTL', !data.SNTL)} type="button">
+                                    <div className="toggle-track"><div className="toggle-thumb"></div></div>
+                                    <span className="toggle-text">{data.SNTL ? 'Oui' : 'Non'}</span>
+                                </button>
+                            </div>
+
+                            {/* ── TPE Android ── */}
+                            <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
+                                <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <h3>TPE Android ({androidTpes.filter(t => !data.tpes_to_delete.includes(t.ID)).length + data.tpes_existing_ids.filter(id => { const t = unlinked_tpes.find(x => x.ID === id); return t && t.type_TPE === 'Android'; }).length + data.tpe_android_serials.length})</h3>
+                                    <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+                                        {androidTpes.filter(t => !data.tpes_to_delete.includes(t.ID)).length > 0 && (
+                                            <button type="button" className="tpe-btn-delete" onClick={() => openDeleteTpeModal('Android')}>
+                                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                                                Supprimer un TPE
+                                            </button>
+                                        )}
+                                        <button type="button" className="tpe-btn-add" onClick={() => openAddTpeModal('Android')}>
+                                            + Ajouter
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {androidTpes.length > 0 && (
+                                    <div className="tpe-cards-grid">
+                                        {androidTpes.map((tpe) => {
+                                            const isMarked = data.tpes_to_delete.includes(tpe.ID);
+                                            return (
+                                                <div key={tpe.ID} className={`tpe-card ${isMarked ? 'tpe-card-deleted' : ''}`}>
+                                                    <span className="tpe-card-badge tpe-badge-android">Android</span>
+                                                    <span className="tpe-card-serial">{tpe.num_serie}</span>
+                                                    {isMarked && <span className="tpe-card-tag-deleted">Marqué pour suppression</span>}
                                                 </div>
-                                                <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingExisting(id)} title="Retirer">
+                                            );
+                                        })}
+                                    </div>
+                                )}
+
+                                {/* Pending TPE additions */}
+                                {(data.tpes_existing_ids.filter(id => { const t = unlinked_tpes.find(x => x.ID === id); return t && t.type_TPE === 'Android'; }).length > 0 || data.tpe_android_serials.length > 0) && (
+                                    <div className="tpe-new-section">
+                                        <h4 className="tpe-new-title">TPE Android en attente d'ajout</h4>
+                                        <div className="tpe-new-grid">
+                                            {data.tpes_existing_ids.filter(id => { const t = unlinked_tpes.find(x => x.ID === id); return t && t.type_TPE === 'Android'; }).map((id) => {
+                                                const tpe = unlinked_tpes.find(x => x.ID === id);
+                                                return (
+                                                    <div key={`pending-tpe-${id}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
+                                                        <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                                            <span className="tpe-card-badge" style={{ background: '#dbeafe', color: '#1d4ed8', border: '1px solid #bfdbfe', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Existant</span>
+                                                            <span style={{ fontWeight: 500 }}>{tpe ? tpe.num_serie : `ID: ${id}`}</span>
+                                                        </div>
+                                                        <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingTpe(id)} title="Retirer">
+                                                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                                        </button>
+                                                    </div>
+                                                );
+                                            })}
+                                            {data.tpe_android_serials.map((serial, index) => (
+                                                <div key={`pending-new-android-${index}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
+                                                    <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                                        <span className="tpe-card-badge" style={{ background: '#d1fae5', color: '#065f46', border: '1px solid #a7f3d0', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Nouveau</span>
+                                                        <span style={{ fontWeight: 500 }}>{serial}</span>
+                                                    </div>
+                                                    <button type="button" className="tpe-remove-btn" onClick={() => handleRemoveTpe('tpe_android_serials', index)} title="Retirer">
+                                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                                    </button>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* ── TPE Veriphone ── */}
+                            <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
+                                <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <h3>TPE Veriphone ({veriphoneTpes.filter(t => !data.tpes_to_delete.includes(t.ID)).length + data.tpes_existing_ids.filter(id => { const t = unlinked_tpes.find(x => x.ID === id); return t && t.type_TPE === 'Veriphone'; }).length + data.tpe_veriphone_serials.length})</h3>
+                                    <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+                                        {veriphoneTpes.filter(t => !data.tpes_to_delete.includes(t.ID)).length > 0 && (
+                                            <button type="button" className="tpe-btn-delete" onClick={() => openDeleteTpeModal('Veriphone')}>
+                                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                                                Supprimer un TPE
+                                            </button>
+                                        )}
+                                        <button type="button" className="tpe-btn-add" onClick={() => openAddTpeModal('Veriphone')}>
+                                            + Ajouter
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {veriphoneTpes.length > 0 && (
+                                    <div className="tpe-cards-grid">
+                                        {veriphoneTpes.map((tpe) => {
+                                            const isMarked = data.tpes_to_delete.includes(tpe.ID);
+                                            return (
+                                                <div key={tpe.ID} className={`tpe-card ${isMarked ? 'tpe-card-deleted' : ''}`}>
+                                                    <span className="tpe-card-badge tpe-badge-veriphone">Veriphone</span>
+                                                    <span className="tpe-card-serial">{tpe.num_serie}</span>
+                                                    {isMarked && <span className="tpe-card-tag-deleted">Marqué pour suppression</span>}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+
+                                {/* Pending TPE Veriphone additions */}
+                                {(data.tpes_existing_ids.filter(id => { const t = unlinked_tpes.find(x => x.ID === id); return t && t.type_TPE === 'Veriphone'; }).length > 0 || data.tpe_veriphone_serials.length > 0) && (
+                                    <div className="tpe-new-section">
+                                        <h4 className="tpe-new-title">TPE Veriphone en attente d'ajout</h4>
+                                        <div className="tpe-new-grid">
+                                            {data.tpes_existing_ids.filter(id => { const t = unlinked_tpes.find(x => x.ID === id); return t && t.type_TPE === 'Veriphone'; }).map((id) => {
+                                                const tpe = unlinked_tpes.find(x => x.ID === id);
+                                                return (
+                                                    <div key={`pending-tpe-v-${id}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
+                                                        <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                                            <span className="tpe-card-badge" style={{ background: '#dbeafe', color: '#1d4ed8', border: '1px solid #bfdbfe', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Existant</span>
+                                                            <span style={{ fontWeight: 500 }}>{tpe ? tpe.num_serie : `ID: ${id}`}</span>
+                                                        </div>
+                                                        <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingTpe(id)} title="Retirer">
+                                                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                                        </button>
+                                                    </div>
+                                                );
+                                            })}
+                                            {data.tpe_veriphone_serials.map((serial, index) => (
+                                                <div key={`pending-new-veri-${index}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
+                                                    <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                                        <span className="tpe-card-badge" style={{ background: '#d1fae5', color: '#065f46', border: '1px solid #a7f3d0', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Nouveau</span>
+                                                        <span style={{ fontWeight: 500 }}>{serial}</span>
+                                                    </div>
+                                                    <button type="button" className="tpe-remove-btn" onClick={() => handleRemoveTpe('tpe_veriphone_serials', index)} title="Retirer">
+                                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                                    </button>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* ── STATION SOCLE ── */}
+                            <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
+                                <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <h3>Socles ({allSocles.filter(s => !data.socles_to_delete.includes(s.id)).length + data.socles_existing_ids.length + data.socles_series.length})</h3>
+                                    <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+                                        {allSocles.filter(s => !data.socles_to_delete.includes(s.id)).length > 0 && (
+                                            <button type="button" className="tpe-btn-delete" onClick={openDeleteSocleModal}>
+                                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                                                Supprimer un Socle
+                                            </button>
+                                        )}
+                                        <button type="button" className="tpe-btn-add" onClick={openAddSocleModal}>
+                                            + Ajouter
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {allSocles.length > 0 && (
+                                    <div className="tpe-cards-grid">
+                                        {allSocles.map((socle) => {
+                                            const isMarked = data.socles_to_delete.includes(socle.id);
+                                            return (
+                                                <div key={`socle-${socle.id}`} className={`tpe-card ${isMarked ? 'tpe-card-deleted' : ''}`}>
+                                                    <span className="tpe-card-badge" style={{ background: '#e0e7ff', color: '#4338ca', border: '1px solid #c7d2fe' }}>Socle</span>
+                                                    <span className="tpe-card-serial">{socle.socle_serie}</span>
+                                                    {isMarked && <span className="tpe-card-tag-deleted">Marqué pour suppression</span>}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+
+                                {/* Pending socles to add (existing + new) */}
+                                {(data.socles_existing_ids.length > 0 || data.socles_series.length > 0) && (
+                                    <div className="tpe-new-section">
+                                        <h4 className="tpe-new-title">Socles en attente d'ajout (sera enregistré après soumission)</h4>
+                                        <div className="tpe-new-grid">
+                                            {data.socles_existing_ids.map((id) => {
+                                                const socle = unlinked_socles.find(s => s.id === id);
+                                                return (
+                                                    <div key={`pending-existing-${id}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
+                                                        <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                                            <span className="tpe-card-badge" style={{ background: '#dbeafe', color: '#1d4ed8', border: '1px solid #bfdbfe', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Existant</span>
+                                                            <span style={{ fontWeight: 500 }}>{socle ? socle.socle_serie : `ID: ${id}`}</span>
+                                                        </div>
+                                                        <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingExisting(id)} title="Retirer">
+                                                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                                <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
+                                                            </svg>
+                                                        </button>
+                                                    </div>
+                                                );
+                                            })}
+                                            {data.socles_series.map((serial, index) => (
+                                                <div key={`pending-new-${index}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
+                                                    <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                                        <span className="tpe-card-badge" style={{ background: '#d1fae5', color: '#065f46', border: '1px solid #a7f3d0', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Nouveau</span>
+                                                        <span style={{ fontWeight: 500 }}>{serial}</span>
+                                                    </div>
+                                                    <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingNew(index)} title="Retirer">
+                                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                            <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
+                                                        </svg>
+                                                    </button>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Sims */}
+                            <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
+                                <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <h3>Cartes SIM ({data.sims.length + data.sims_existing_ids.length})</h3>
+                                    <button type="button" className="tpe-btn-add" onClick={openAddSimModal}>
+                                        + Ajouter
+                                    </button>
+                                </div>
+                                {data.sims.length === 0 ? (
+                                    <p style={{ color: '#64748b', fontSize: '0.9rem', fontStyle: 'italic', margin: 0 }}>Aucune carte SIM ajoutée.</p>
+                                ) : (
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                                        {data.sims.map((sim, index) => (
+                                            <div key={`sim-${index}`} style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start', background: '#f8f9fc', padding: '1rem', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                                                <div style={{ flex: 1 }}>
+                                                    <select className="dash-select" value={sim.operator} onChange={(e) => handleSimChange(index, 'operator', e.target.value)} style={{ marginBottom: '0.5rem' }}>
+                                                        <option value="IAM">IAM</option>
+                                                        <option value="ORANGE">ORANGE</option>
+                                                        <option value="INWI">INWI</option>
+                                                    </select>
+                                                </div>
+                                                <div style={{ flex: 2 }}>
+                                                    <input className="create-input" type="text" placeholder="N° d'appel" value={sim.num_appel} onChange={(e) => handleSimChange(index, 'num_appel', e.target.value)} style={{ marginBottom: '0.5rem' }} />
+                                                </div>
+                                                <div style={{ flex: 2 }}>
+                                                    <input className="create-input" type="text" placeholder="N° de série SIM" value={sim.sim_serie} onChange={(e) => handleSimChange(index, 'sim_serie', e.target.value)} style={{ marginBottom: '0.5rem' }} />
+                                                </div>
+                                                <button type="button" onClick={() => handleRemoveSim(index)}
+                                                    style={{ background: '#fee2e2', border: 'none', color: '#ef4444', padding: '0.6rem', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                                                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                        <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
+                                                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                                                        <line x1="6" y1="6" x2="18" y2="18"></line>
                                                     </svg>
                                                 </button>
                                             </div>
-                                        );
-                                    })}
-                                    {data.socles_series.map((serial, index) => (
-                                        <div key={`pending-new-${index}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
-                                            <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                                                <span className="tpe-card-badge" style={{ background: '#d1fae5', color: '#065f46', border: '1px solid #a7f3d0', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Nouveau</span>
-                                                <span style={{ fontWeight: 500 }}>{serial}</span>
-                                            </div>
-                                            <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingNew(index)} title="Retirer">
-                                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                    <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
-                                                </svg>
-                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+                                {/* Pending existing SIMs */}
+                                {data.sims_existing_ids.length > 0 && (
+                                    <div className="tpe-new-section">
+                                        <h4 className="tpe-new-title">SIMs existantes en attente d'ajout</h4>
+                                        <div className="tpe-new-grid">
+                                            {data.sims_existing_ids.map((id) => {
+                                                const sim = unlinked_sims.find(s => s.num_appel === id);
+                                                return (
+                                                    <div key={`pending-sim-${id}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
+                                                        <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                                            <span className="tpe-card-badge" style={{ background: '#dbeafe', color: '#1d4ed8', border: '1px solid #bfdbfe', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Existant</span>
+                                                            <span style={{ fontWeight: 500 }}>{sim ? `${sim.operator} — ${sim.num_appel}` : id}</span>
+                                                        </div>
+                                                        <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingSim(id)} title="Retirer">
+                                                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                                        </button>
+                                                    </div>
+                                                );
+                                            })}
                                         </div>
-                                    ))}
-                                </div>
+                                    </div>
+                                )}
                             </div>
-                        )}
-                    </div>
 
-                    {/* Sims */}
-                    <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
-                        <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <h3>Cartes SIM ({data.sims.length + data.sims_existing_ids.length})</h3>
-                            <button type="button" className="tpe-btn-add" onClick={openAddSimModal}>
-                                + Ajouter
-                            </button>
-                        </div>
-                        {data.sims.length === 0 ? (
-                            <p style={{ color: '#64748b', fontSize: '0.9rem', fontStyle: 'italic', margin: 0 }}>Aucune carte SIM ajoutée.</p>
-                        ) : (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                                {data.sims.map((sim, index) => (
-                                    <div key={`sim-${index}`} style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start', background: '#f8f9fc', padding: '1rem', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                                        <div style={{ flex: 1 }}>
-                                            <select className="dash-select" value={sim.operator} onChange={(e) => handleSimChange(index, 'operator', e.target.value)} style={{ marginBottom: '0.5rem' }}>
-                                                <option value="IAM">IAM</option>
-                                                <option value="ORANGE">ORANGE</option>
-                                                <option value="INWI">INWI</option>
-                                            </select>
-                                        </div>
-                                        <div style={{ flex: 2 }}>
-                                            <input className="create-input" type="text" placeholder="N° d'appel" value={sim.num_appel} onChange={(e) => handleSimChange(index, 'num_appel', e.target.value)} style={{ marginBottom: '0.5rem' }} />
-                                        </div>
-                                        <div style={{ flex: 2 }}>
-                                            <input className="create-input" type="text" placeholder="N° de série SIM" value={sim.sim_serie} onChange={(e) => handleSimChange(index, 'sim_serie', e.target.value)} style={{ marginBottom: '0.5rem' }} />
-                                        </div>
-                                        <button type="button" onClick={() => handleRemoveSim(index)}
-                                            style={{ background: '#fee2e2', border: 'none', color: '#ef4444', padding: '0.6rem', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                <line x1="18" y1="6" x2="6" y2="18"></line>
-                                                <line x1="6" y1="6" x2="18" y2="18"></line>
-                                            </svg>
+                            {/* ── PEPLINK ── */}
+                            <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
+                                <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <h3>Peplinks ({allPeplinks.filter(p => !data.peplinks_to_delete.includes(p.id_peplink)).length + data.peplinks_existing_ids.length + data.peplinks_new_serials.length})</h3>
+                                    <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+                                        {allPeplinks.filter(p => !data.peplinks_to_delete.includes(p.id_peplink)).length > 0 && (
+                                            <button type="button" className="tpe-btn-delete" onClick={openDeletePeplinkModal}>
+                                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                                                Supprimer
+                                            </button>
+                                        )}
+                                        <button type="button" className="tpe-btn-add" onClick={openAddPeplinkModal}>
+                                            + Ajouter
                                         </button>
                                     </div>
-                                ))}
-                            </div>
-                        )}
-                        {/* Pending existing SIMs */}
-                        {data.sims_existing_ids.length > 0 && (
-                            <div className="tpe-new-section">
-                                <h4 className="tpe-new-title">SIMs existantes en attente d'ajout</h4>
-                                <div className="tpe-new-grid">
-                                    {data.sims_existing_ids.map((id) => {
-                                        const sim = unlinked_sims.find(s => s.num_appel === id);
-                                        return (
-                                            <div key={`pending-sim-${id}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
-                                                <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                                                    <span className="tpe-card-badge" style={{ background: '#dbeafe', color: '#1d4ed8', border: '1px solid #bfdbfe', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Existant</span>
-                                                    <span style={{ fontWeight: 500 }}>{sim ? `${sim.operator} — ${sim.num_appel}` : id}</span>
-                                                </div>
-                                                <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingSim(id)} title="Retirer">
-                                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                                                </button>
-                                            </div>
-                                        );
-                                    })}
                                 </div>
-                            </div>
-                        )}
-                    </div>
-
-                    {/* ── PEPLINK ── */}
-                    <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
-                        <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <h3>Peplinks ({allPeplinks.filter(p => !data.peplinks_to_delete.includes(p.id_peplink)).length + data.peplinks_existing_ids.length + data.peplinks_new_serials.length})</h3>
-                            <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
-                                {allPeplinks.filter(p => !data.peplinks_to_delete.includes(p.id_peplink)).length > 0 && (
-                                    <button type="button" className="tpe-btn-delete" onClick={openDeletePeplinkModal}>
-                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
-                                        Supprimer
-                                    </button>
+                                {allPeplinks.length > 0 && (
+                                    <div className="tpe-cards-grid">
+                                        {allPeplinks.map((peplink) => {
+                                            const isMarked = data.peplinks_to_delete.includes(peplink.id_peplink);
+                                            return (
+                                                <div key={`peplink-${peplink.id_peplink}`} className={`tpe-card ${isMarked ? 'tpe-card-deleted' : ''}`}>
+                                                    <span className="tpe-card-badge" style={{ background: '#fef3c7', color: '#92400e', border: '1px solid #fcd34d' }}>Peplink</span>
+                                                    <span className="tpe-card-serial">{peplink.num_serie}</span>
+                                                    {isMarked && <span className="tpe-card-tag-deleted">Marqué pour suppression</span>}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
                                 )}
-                                <button type="button" className="tpe-btn-add" onClick={openAddPeplinkModal}>
-                                    + Ajouter
-                                </button>
-                            </div>
-                        </div>
-                        {allPeplinks.length > 0 && (
-                            <div className="tpe-cards-grid">
-                                {allPeplinks.map((peplink) => {
-                                    const isMarked = data.peplinks_to_delete.includes(peplink.id_peplink);
-                                    return (
-                                        <div key={`peplink-${peplink.id_peplink}`} className={`tpe-card ${isMarked ? 'tpe-card-deleted' : ''}`}>
-                                            <span className="tpe-card-badge" style={{ background: '#fef3c7', color: '#92400e', border: '1px solid #fcd34d' }}>Peplink</span>
-                                            <span className="tpe-card-serial">{peplink.num_serie}</span>
-                                            {isMarked && <span className="tpe-card-tag-deleted">Marqué pour suppression</span>}
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        )}
-                        {(data.peplinks_existing_ids.length > 0 || data.peplinks_new_serials.length > 0) && (
-                            <div className="tpe-new-section">
-                                <h4 className="tpe-new-title">Peplinks en attente d'ajout</h4>
-                                <div className="tpe-new-grid">
-                                    {data.peplinks_existing_ids.map((id) => {
-                                        const peplink = unlinked_peplinks.find(p => p.id_peplink === id);
-                                        return (
-                                            <div key={`pending-peplink-${id}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
-                                                <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                                                    <span className="tpe-card-badge" style={{ background: '#dbeafe', color: '#1d4ed8', border: '1px solid #bfdbfe', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Existant</span>
-                                                    <span style={{ fontWeight: 500 }}>{peplink ? peplink.num_serie : `ID: ${id}`}</span>
+                                {(data.peplinks_existing_ids.length > 0 || data.peplinks_new_serials.length > 0) && (
+                                    <div className="tpe-new-section">
+                                        <h4 className="tpe-new-title">Peplinks en attente d'ajout</h4>
+                                        <div className="tpe-new-grid">
+                                            {data.peplinks_existing_ids.map((id) => {
+                                                const peplink = unlinked_peplinks.find(p => p.id_peplink === id);
+                                                return (
+                                                    <div key={`pending-peplink-${id}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
+                                                        <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                                            <span className="tpe-card-badge" style={{ background: '#dbeafe', color: '#1d4ed8', border: '1px solid #bfdbfe', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Existant</span>
+                                                            <span style={{ fontWeight: 500 }}>{peplink ? peplink.num_serie : `ID: ${id}`}</span>
+                                                        </div>
+                                                        <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingPeplink(id)} title="Retirer">
+                                                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                                        </button>
+                                                    </div>
+                                                );
+                                            })}
+                                            {data.peplinks_new_serials.map((serial, index) => (
+                                                <div key={`pending-new-peplink-${index}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
+                                                    <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                                        <span className="tpe-card-badge" style={{ background: '#d1fae5', color: '#065f46', border: '1px solid #a7f3d0', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Nouveau</span>
+                                                        <span style={{ fontWeight: 500 }}>{serial}</span>
+                                                    </div>
+                                                    <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingNewPeplink(index)} title="Retirer">
+                                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                                    </button>
                                                 </div>
-                                                <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingPeplink(id)} title="Retirer">
-                                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                                                </button>
-                                            </div>
-                                        );
-                                    })}
-                                    {data.peplinks_new_serials.map((serial, index) => (
-                                        <div key={`pending-new-peplink-${index}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
-                                            <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                                                <span className="tpe-card-badge" style={{ background: '#d1fae5', color: '#065f46', border: '1px solid #a7f3d0', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Nouveau</span>
-                                                <span style={{ fontWeight: 500 }}>{serial}</span>
-                                            </div>
-                                            <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingNewPeplink(index)} title="Retirer">
-                                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                                            </button>
+                                            ))}
                                         </div>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-                    </div>
-
-                    {/* ── FIBRE OPTIQUE ── */}
-                    <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
-                        <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <h3>Fibres Optiques ({allFibres.filter(f => !data.fibre_optiques_to_delete.includes(f.id_fibre_optique)).length + data.fibre_optiques_existing_ids.length + data.fibre_optiques_new_serials.length})</h3>
-                            <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
-                                {allFibres.filter(f => !data.fibre_optiques_to_delete.includes(f.id_fibre_optique)).length > 0 && (
-                                    <button type="button" className="tpe-btn-delete" onClick={openDeleteFibreModal}>
-                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
-                                        Supprimer
-                                    </button>
+                                    </div>
                                 )}
-                                <button type="button" className="tpe-btn-add" onClick={openAddFibreModal}>
-                                    + Ajouter
-                                </button>
                             </div>
-                        </div>
-                        {allFibres.length > 0 && (
-                            <div className="tpe-cards-grid">
-                                {allFibres.map((fibre) => {
-                                    const isMarked = data.fibre_optiques_to_delete.includes(fibre.id_fibre_optique);
-                                    return (
-                                        <div key={`fibre-${fibre.id_fibre_optique}`} className={`tpe-card ${isMarked ? 'tpe-card-deleted' : ''}`}>
-                                            <span className="tpe-card-badge" style={{ background: '#e0f2fe', color: '#0369a1', border: '1px solid #7dd3fc' }}>Fibre</span>
-                                            <span className="tpe-card-serial">{fibre.num_serie}</span>
-                                            {isMarked && <span className="tpe-card-tag-deleted">Marqué pour suppression</span>}
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        )}
-                        {(data.fibre_optiques_existing_ids.length > 0 || data.fibre_optiques_new_serials.length > 0) && (
-                            <div className="tpe-new-section">
-                                <h4 className="tpe-new-title">Fibres en attente d'ajout</h4>
-                                <div className="tpe-new-grid">
-                                    {data.fibre_optiques_existing_ids.map((id) => {
-                                        const fibre = unlinked_fibre_optiques.find(f => f.id_fibre_optique === id);
-                                        return (
-                                            <div key={`pending-fibre-${id}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
-                                                <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                                                    <span className="tpe-card-badge" style={{ background: '#dbeafe', color: '#1d4ed8', border: '1px solid #bfdbfe', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Existant</span>
-                                                    <span style={{ fontWeight: 500 }}>{fibre ? fibre.num_serie : `ID: ${id}`}</span>
-                                                </div>
-                                                <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingFibre(id)} title="Retirer">
-                                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                                                </button>
-                                            </div>
-                                        );
-                                    })}
-                                    {data.fibre_optiques_new_serials.map((serial, index) => (
-                                        <div key={`pending-new-fibre-${index}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
-                                            <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                                                <span className="tpe-card-badge" style={{ background: '#d1fae5', color: '#065f46', border: '1px solid #a7f3d0', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Nouveau</span>
-                                                <span style={{ fontWeight: 500 }}>{serial}</span>
-                                            </div>
-                                            <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingNewFibre(index)} title="Retirer">
-                                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+
+                            {/* ── FIBRE OPTIQUE ── */}
+                            <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
+                                <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <h3>Fibres Optiques ({allFibres.filter(f => !data.fibre_optiques_to_delete.includes(f.id_fibre_optique)).length + data.fibre_optiques_existing_ids.length + data.fibre_optiques_new_serials.length})</h3>
+                                    <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+                                        {allFibres.filter(f => !data.fibre_optiques_to_delete.includes(f.id_fibre_optique)).length > 0 && (
+                                            <button type="button" className="tpe-btn-delete" onClick={openDeleteFibreModal}>
+                                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                                                Supprimer
                                             </button>
+                                        )}
+                                        <button type="button" className="tpe-btn-add" onClick={openAddFibreModal}>
+                                            + Ajouter
+                                        </button>
+                                    </div>
+                                </div>
+                                {allFibres.length > 0 && (
+                                    <div className="tpe-cards-grid">
+                                        {allFibres.map((fibre) => {
+                                            const isMarked = data.fibre_optiques_to_delete.includes(fibre.id_fibre_optique);
+                                            return (
+                                                <div key={`fibre-${fibre.id_fibre_optique}`} className={`tpe-card ${isMarked ? 'tpe-card-deleted' : ''}`}>
+                                                    <span className="tpe-card-badge" style={{ background: '#e0f2fe', color: '#0369a1', border: '1px solid #7dd3fc' }}>Fibre</span>
+                                                    <span className="tpe-card-serial">{fibre.num_serie}</span>
+                                                    {isMarked && <span className="tpe-card-tag-deleted">Marqué pour suppression</span>}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                                {(data.fibre_optiques_existing_ids.length > 0 || data.fibre_optiques_new_serials.length > 0) && (
+                                    <div className="tpe-new-section">
+                                        <h4 className="tpe-new-title">Fibres en attente d'ajout</h4>
+                                        <div className="tpe-new-grid">
+                                            {data.fibre_optiques_existing_ids.map((id) => {
+                                                const fibre = unlinked_fibre_optiques.find(f => f.id_fibre_optique === id);
+                                                return (
+                                                    <div key={`pending-fibre-${id}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
+                                                        <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                                            <span className="tpe-card-badge" style={{ background: '#dbeafe', color: '#1d4ed8', border: '1px solid #bfdbfe', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Existant</span>
+                                                            <span style={{ fontWeight: 500 }}>{fibre ? fibre.num_serie : `ID: ${id}`}</span>
+                                                        </div>
+                                                        <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingFibre(id)} title="Retirer">
+                                                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                                        </button>
+                                                    </div>
+                                                );
+                                            })}
+                                            {data.fibre_optiques_new_serials.map((serial, index) => (
+                                                <div key={`pending-new-fibre-${index}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
+                                                    <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                                        <span className="tpe-card-badge" style={{ background: '#d1fae5', color: '#065f46', border: '1px solid #a7f3d0', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Nouveau</span>
+                                                        <span style={{ fontWeight: 500 }}>{serial}</span>
+                                                    </div>
+                                                    <button type="button" className="tpe-remove-btn" onClick={() => handleRemovePendingNewFibre(index)} title="Retirer">
+                                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                                    </button>
+                                                </div>
+                                            ))}
                                         </div>
-                                    ))}
+                                    </div>
+                                )}
+                            </div>
+
+                        </div>
+
+                        {/* Deletion summary warning */}
+                        {(data.tpes_to_delete.length > 0 || data.socles_to_delete.length > 0 || data.peplinks_to_delete.length > 0 || data.fibre_optiques_to_delete.length > 0) && (
+                            <div style={{ margin: '1rem 0', padding: '1rem 1.5rem', background: '#fff5f5', border: '2px solid #fca5a5', borderRadius: '10px', display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ef4444" strokeWidth="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                                <div>
+                                    <strong style={{ color: '#ef4444' }}>
+                                        {[
+                                            data.tpes_to_delete.length > 0 ? `${data.tpes_to_delete.length} TPE(s)` : '',
+                                            data.socles_to_delete.length > 0 ? `${data.socles_to_delete.length} Socle(s)` : '',
+                                            data.peplinks_to_delete.length > 0 ? `${data.peplinks_to_delete.length} Peplink(s)` : '',
+                                            data.fibre_optiques_to_delete.length > 0 ? `${data.fibre_optiques_to_delete.length} Fibre(s)` : '',
+                                        ].filter(Boolean).join(' et ')}
+                                        {' seront supprimés'}
+                                    </strong>
+                                    <p style={{ margin: '0.2rem 0 0', color: '#b91c1c', fontSize: '0.85rem' }}>
+                                        Ces éléments seront retirés de la station lors de la sauvegarde.
+                                    </p>
                                 </div>
                             </div>
                         )}
-                    </div>
 
-                </div>
-
-                {/* Deletion summary warning */}
-                {(data.tpes_to_delete.length > 0 || data.socles_to_delete.length > 0 || data.peplinks_to_delete.length > 0 || data.fibre_optiques_to_delete.length > 0) && (
-                    <div style={{ margin: '1rem 0', padding: '1rem 1.5rem', background: '#fff5f5', border: '2px solid #fca5a5', borderRadius: '10px', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ef4444" strokeWidth="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                        <div>
-                            <strong style={{ color: '#ef4444' }}>
-                                {[
-                                    data.tpes_to_delete.length > 0 ? `${data.tpes_to_delete.length} TPE(s)` : '',
-                                    data.socles_to_delete.length > 0 ? `${data.socles_to_delete.length} Socle(s)` : '',
-                                    data.peplinks_to_delete.length > 0 ? `${data.peplinks_to_delete.length} Peplink(s)` : '',
-                                    data.fibre_optiques_to_delete.length > 0 ? `${data.fibre_optiques_to_delete.length} Fibre(s)` : '',
-                                ].filter(Boolean).join(' et ')}
-                                {' seront supprimés'}
-                            </strong>
-                            <p style={{ margin: '0.2rem 0 0', color: '#b91c1c', fontSize: '0.85rem' }}>
-                                Ces éléments seront retirés de la station lors de la sauvegarde.
-                            </p>
+                        {/* Submit Row */}
+                        <div className="save-row">
+                            <button className="save-btn" onClick={handleSubmit} disabled={processing} style={{ opacity: processing ? 0.7 : 1 }}>
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
+                                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                                    <polyline points="17 21 17 13 7 13 7 21" />
+                                    <polyline points="7 3 7 8 15 8" />
+                                </svg>
+                                {processing ? 'Sauvegarde...' : 'Sauvegarder les modifications'}
+                            </button>
+                            {saved && <span className="saved-msg" style={{ marginLeft: '1rem' }}>✓ Modifications sauvegardées</span>}
                         </div>
-                    </div>
-                )}
+                    </section>
+                </main>
+            </div>
 
-                {/* Submit Row */}
-                <div className="save-row">
-                    <button className="save-btn" onClick={handleSubmit} disabled={processing} style={{ opacity: processing ? 0.7 : 1 }}>
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
-                            <polyline points="17 21 17 13 7 13 7 21" />
-                            <polyline points="7 3 7 8 15 8" />
-                        </svg>
-                        {processing ? 'Sauvegarde...' : 'Sauvegarder les modifications'}
-                    </button>
-                    {saved && <span className="saved-msg" style={{ marginLeft: '1rem' }}>✓ Modifications sauvegardées</span>}
-                </div>
-            </section>
 
             {/* Footer */}
             <footer className="site-footer">

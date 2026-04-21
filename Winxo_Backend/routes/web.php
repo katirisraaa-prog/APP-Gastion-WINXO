@@ -28,9 +28,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/profile/create-user', [ProfileController::class , 'createUser'])->name('profile.create-user');
 
     // Station routes (protected)
+    Route::get('/stations/export', [StationController::class , 'exportView'])->name('stations.export');
     Route::get('/stations', [StationController::class , 'index'])->name('stations.index');
+    Route::get('/stations/detail',[StationController::class , 'detail'])->name('stations.detail');
     Route::get('/stations/create', [StationController::class , 'create'])->name('stations.create');
-    Route::get('/stations/export', [StationController::class , 'exportExcel'])->name('stations.export');
+    Route::get('/stations/exportExcel', [StationController::class , 'exportExcel'])->name('stations.excel');
     Route::get('/stations/{station}', [StationController::class , 'show'])->name('stations.show');
     Route::get('/stations/{station}/edit', [StationController::class , 'edit'])->name('stations.edit');
     Route::get('/stations/{station}/export-word', [StationController::class , 'exportWord'])->name('stations.export-word');
@@ -39,12 +41,15 @@ Route::middleware('auth')->group(function () {
     Route::put('/stations/{station}', [StationController::class , 'update'])->name('stations.update');
     Route::delete('/stations/{station}', [StationController::class , 'destroy'])->name('stations.destroy');
 
+
+
     // Asset routes (protected)
     Route::resource('tpes', TpeController::class)->except(['show']);
     Route::resource('fusions', FusionController::class)->except(['show']);
     Route::resource('sims', SimController::class)->except(['show']);
     Route::resource('onduleurs', OnduleurController::class)->except(['show']);
     Route::resource('socles', SocleController::class)->except(['show']);
+    // Route::resource('cameras', CameraController::class)->except(['show']);
 
     // Formulaire routes (protected — dev team)
     Route::get('/formulaires', [TpeDeliveryController::class , 'index'])->name('formulaires.index');
