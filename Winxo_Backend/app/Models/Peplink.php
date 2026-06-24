@@ -12,6 +12,7 @@ class Peplink extends Model
 
     protected $fillable = [
         'num_serie',
+        'point_acces',
     ];
 
     protected $appends = ['station', 'id_station'];

@@ -38,6 +38,7 @@ export default function Index({ stations, filters, stats, stationTypes, operator
         code_sap: true,
         nom_station: true,
         type_station: true,
+        adresse_ip: true,
         statut_de_la_station: true,
         fusion_installe: true,
         peplink: true,
@@ -51,6 +52,7 @@ export default function Index({ stations, filters, stats, stationTypes, operator
         sims: true,
         onduleur: true,
         socle: true,
+        camera: true,
     };
     const [visibleColumns, setVisibleColumns] = useState(allColumns);
     const [showColumnMenu, setShowColumnMenu] = useState(false);
@@ -61,6 +63,7 @@ export default function Index({ stations, filters, stats, stationTypes, operator
         code_sap: 'Code SAP',
         nom_station: 'Nom de station',
         type_station: 'Type',
+        adresse_ip: 'Adresse IP',
         statut_de_la_station: 'Statut',
         fusion_installe: 'Fusion',
         peplink: 'Peplink',
@@ -74,6 +77,7 @@ export default function Index({ stations, filters, stats, stationTypes, operator
         sims: 'SIMs',
         onduleur: 'Onduleur',
         socle: 'Socle',
+        camera: 'Caméra', 
     };
 
     const presets = {
@@ -136,7 +140,7 @@ export default function Index({ stations, filters, stats, stationTypes, operator
     }, [debouncedSearch, filterStatus, filterType, sortBy, sortDir, debouncedTpeMin, debouncedVeriphoneMin, sntlFilter, operateurFilter]);
 
     const { data: stationList, links } = stations;
-    const { totalStations, totalActive, totalTPE } = stats;
+    const { totalStations, totalActive, totalInactive } = stats;
 
     // Sort click handler: asc → desc → reset
     const handleSort = (col) => {
@@ -245,6 +249,10 @@ export default function Index({ stations, filters, stats, stationTypes, operator
                         <div className="nav-stat">
                             <span className="nav-stat-value nav-stat-green">{totalActive}</span>
                             <span className="nav-stat-label">Actives</span>
+                        </div>
+                        <div className="nav-stat">
+                            <span className="nav-stat-value nav-stat-yellow">{totalInactive}</span>
+                            <span className="nav-stat-label">Inactives</span>
                         </div>
                     </div>
                     <div className="navbar-actions">
@@ -426,6 +434,9 @@ export default function Index({ stations, filters, stats, stationTypes, operator
                                         {visibleColumns.type_station && <th className={`th-sortable ${sortBy === 'type_station' ? 'th-sort-active' : ''}`} onClick={() => handleSort('type_station')}>
                                             Type {sortArrow('type_station')}
                                         </th>}
+                                        {visibleColumns.adresse_ip && <th className={`th-sortable ${sortBy === 'adresse_ip' ? 'th-sort-active' : ''}`} onClick={() => handleSort('adresse_ip')}>
+                                            Adresse IP {sortArrow('adresse_ip')}
+                                        </th>}
                                         {visibleColumns.statut_de_la_station && <th className={`th-sortable ${sortBy === 'statut_de_la_station' ? 'th-sort-active' : ''}`} onClick={() => handleSort('statut_de_la_station')}>
                                             Statut {sortArrow('statut_de_la_station')}
                                         </th>}
@@ -459,6 +470,9 @@ export default function Index({ stations, filters, stats, stationTypes, operator
                                         {visibleColumns.socle && <th className={`th-sortable ${sortBy === 'socle' ? 'th-sort-active' : ''}`} onClick={() => handleSort('socle')}>
                                             Socle {sortArrow('socle')}
                                         </th>}
+                                        {visibleColumns.camera && <th className={`th-sortable ${sortBy === 'camera' ? 'th-sort-active' : ''}`} onClick={() => handleSort('camera')}>
+                                            Caméra {sortArrow('camera')}
+                                        </th>}
                                         {visibleColumns.peplink && <th className={`th-sortable ${sortBy === 'peplink' ? 'th-sort-active' : ''}`} onClick={() => handleSort('peplink')}>
                                             Peplink {sortArrow('peplink')}
                                         </th>}
@@ -475,6 +489,9 @@ export default function Index({ stations, filters, stats, stationTypes, operator
                                             {visibleColumns.type_station && <td>
                                                 <span className="table-badge table-badge-blue">{station.type_station || '—'}</span>
                                             </td>}
+                                            {visibleColumns.adresse_ip && (
+                                                <td>{station.adresse_ip || '—'}</td>
+                                            )}
                                             {visibleColumns.statut_de_la_station && <td>
                                                 <span className={`table-badge ${station.statut_de_la_station === 'Opérationnelle' ? 'table-badge-green' : 'table-badge-red'}`}>
                                                     <span className="status-dot"></span>
@@ -515,9 +532,13 @@ export default function Index({ stations, filters, stats, stationTypes, operator
                                             {visibleColumns.nombre_de_tpe_android && <td className="table-num table-num-green">{station.nombre_de_tpe_android || 0}</td>}
                                             {visibleColumns.nombre_de_tpe_veriphone && <td className="table-num table-num-yellow">{station.nombre_de_tpe_veriphone || 0}</td>}
                                             {visibleColumns.SNTL && <td>
-                                                <span className={`table-badge ${station.SNTL ? 'table-badge-green' : 'table-badge-muted'}`}>
-                                                    {station.SNTL ? '✓' : '✗'}
-                                                </span>
+                                                {station.sntl ? (
+                                                    <span className="table-badge table-badge-green">
+                                                        {station.sntl_code || '✓'}
+                                                    </span>
+                                                ) : (
+                                                    <span className="table-badge table-badge-muted">✗</span>
+                                                )}
                                             </td>}
                                             {visibleColumns.sims && <td onClick={(e) => e.stopPropagation()}>
                                                 <button
@@ -546,6 +567,16 @@ export default function Index({ stations, filters, stats, stationTypes, operator
                                                     {station.socles?.length > 0 ? station.socles.map(s => s.socle_serie).join(', ') : '✗'}
                                                 </button>
                                             </td>}
+                                            {visibleColumns.camera && <td onClick={(e) => e.stopPropagation()}>
+                                                <button
+                                                    onClick={() => router.get(`/cameras?station_id=${station.numero}`)}
+                                                    className={`btn-table-action ${station.cameras?.length > 0 ? 'btn-table-action-blue' : 'btn-table-action-muted'}`}
+                                                    title="Voir Caméras"
+                                                >
+                                                    {station.cameras?.length > 0 ? station.cameras.map(c => c.camera_serie).join(', ') : '✗'}
+                                                </button>
+                                            </td>}
+
                                             {visibleColumns.peplink && <td onClick={(e) => e.stopPropagation()}>
                                                 <button
                                                     onClick={() => router.get(`/stations/${station.numero}`)}

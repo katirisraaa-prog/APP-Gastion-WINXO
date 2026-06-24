@@ -147,7 +147,7 @@ export default function Index({ stations, filters, stats, stationTypes, operator
     }, [debouncedSearch, filterStatus, filterType, sortBy, sortDir, debouncedTpeMin, debouncedVeriphoneMin, sntlFilter, operateurFilter]);
 
     const { data: stationList, links } = stations;
-    const { totalStations, totalActive, totalTPE } = stats;
+    const { totalStations, totalActive, totalInactive} = stats;
 
     // Sort click handler: asc → desc → reset
     const handleSort = (col) => {
@@ -302,6 +302,10 @@ export default function Index({ stations, filters, stats, stationTypes, operator
                         <div className="nav-stat">
                             <span className="nav-stat-value nav-stat-green">{totalActive}</span>
                             <span className="nav-stat-label">Actives</span>
+                        </div>
+                        <div className="nav-stat">
+                            <span className="nav-stat-value nav-stat-yellow">{totalInactive}</span>
+                            <span className="nav-stat-label">Inactives</span>
                         </div>
                             {/* <div className="nav-stat">
                                 <span className="nav-stat-value nav-stat-yellow">{totalTPE}</span>

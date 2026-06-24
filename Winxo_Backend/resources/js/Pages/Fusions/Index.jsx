@@ -71,7 +71,7 @@ export default function FusionsIndex({ fusions, filters, stats }) {
     window.location.href = `/stations/export?${queryParams.toString()}`;
     setIsExportModalOpen(false);
     };
-    const { totalStations, totalActive } = stats;
+    const { totalStations, totalActive , totalInactive } = stats;
 
     return (
         <div className="station-list-page">
@@ -102,6 +102,10 @@ export default function FusionsIndex({ fusions, filters, stats }) {
                         <div className="nav-stat">
                             <span className="nav-stat-value nav-stat-green">{totalActive}</span>
                             <span className="nav-stat-label">Actives</span>
+                        </div>
+                        <div className="nav-stat">
+                            <span className="nav-stat-value nav-stat-yellow">{totalInactive}</span>
+                            <span className="nav-stat-label">Inactives</span>
                         </div>
                     </div>
                     
@@ -169,8 +173,12 @@ export default function FusionsIndex({ fusions, filters, stats }) {
                                             <tr key={fusion.ID_fusion}>
                                                 <td className="table-code">{station?.code_sap || '—'}</td>
                                                 <td className="table-station-name">{station?.nom_station || '—'}</td>
-                                                <td>{fusion.num_serie_fusion}</td>
-                                                <td><span className="table-badge table-badge-yellow">{fusion.version || '—'}</span></td>
+                                                <td>
+                                                    {fusion.num_serie_fusion || '—'}
+                                                </td>
+                                                <td>
+                                                    {fusion.version || '—'}
+                                                </td>
                                                 <td onClick={e => e.stopPropagation()} style={{ display: 'flex', gap: '0.5rem' }}>
                                                     <Link href={`/fusions/${fusion.ID_fusion}/edit`} className="modify-btn">Modifier</Link>
                                                     <button onClick={() => handleDelete(fusion)} className="delete-btn">Supprimer</button>

@@ -10,8 +10,10 @@ use App\Models\Peplink;
 use App\Models\Sim;
 use App\Models\Socle;
 use App\Models\Station;
+use App\Models\Camera;
 use App\Models\Tpe;
 use Inertia\Inertia;
+use Illuminate\Validation\Rule;
 use Illuminate\Http\Request;
 use PhpOffice\PhpWord\PhpWord;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -42,6 +44,7 @@ class StationController extends Controller
         // Global stats across all stations (unfiltered but active only)
         $totalStations = Station::where('FLAG', true)->count();
         $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
+        $totalInactive = Station::where('FLAG', true)->where('statut_de_la_station', '!=', 'Opérationnelle')->count();
         $totalTPE = Station::where('FLAG', true)->sum('nombre_de_tpe_installes');
         $totalIAM     = Sim::where('operator', 'IAM')->count();
         $totalOrange  = Sim::where('operator', 'ORANGE')->count();
@@ -65,7 +68,7 @@ class StationController extends Controller
             ->pluck('operator');
 
         // Build the query for filtering and pagination
-        $query = Station::where('FLAG', true)->with(['fusions', 'sims', 'peplinks', 'fibreOptiques', 'onduleurs', 'socles']);
+        $query = Station::where('FLAG', true)->with(['fusions', 'sims', 'peplinks', 'fibreOptiques', 'onduleurs', 'cameras']);
 
         if ($search) {
             $query->where(function (\Illuminate\Database\Eloquent\Builder $q) use ($search) {
@@ -203,6 +206,7 @@ class StationController extends Controller
             'stats' => [
                 'totalStations' => $totalStations,
                 'totalActive' => $totalActive,
+                'totalInactive' => $totalInactive,
                 'totalTPE' => (int)$totalTPE,
                 'totalIAM'    => $totalIAM,
                 'totalOrange' => $totalOrange,
@@ -229,6 +233,7 @@ class StationController extends Controller
         // Global stats across all stations (unfiltered but active only)
         $totalStations = Station::where('FLAG', true)->count();
         $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
+        $totalInactive = Station::where('FLAG', true)->where('statut_de_la_station', '!=', 'Opérationnelle')->count();
         $totalTPE = Station::where('FLAG', true)->sum('nombre_de_tpe_installes');
 
         // Get distinct station types for filter dropdown
@@ -249,7 +254,7 @@ class StationController extends Controller
             ->pluck('operator');
 
         // Build the query for filtering and pagination
-        $query = Station::where('FLAG', true)->with(['fusions', 'sims', 'peplinks', 'fibreOptiques', 'onduleurs', 'socles']);
+        $query = Station::where('FLAG', true)->with(['fusions', 'sims', 'peplinks', 'fibreOptiques', 'onduleurs', 'socles' , 'cameras']);
 
         if ($search) {
             $query->where(function (\Illuminate\Database\Eloquent\Builder $q) use ($search) {
@@ -377,6 +382,7 @@ class StationController extends Controller
             'stats' => [
                 'totalStations' => $totalStations,
                 'totalActive' => $totalActive,
+                'totalInactive' => $totalInactive,
                 'totalTPE' => (int)$totalTPE,
             ],
             'stationTypes' => $stationTypes,
@@ -390,14 +396,16 @@ class StationController extends Controller
      */
     public function show(Station $station)
     {
-        $station->load(['tpes', 'fusions', 'sims', 'onduleurs', 'socles', 'peplinks', 'fibreOptiques']);
+        $station->load(['tpes', 'fusions', 'sims', 'onduleurs', 'socles', 'peplinks', 'fibreOptiques' , 'cameras']);
         $totalStations = Station::where('FLAG', true)->count();
         $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
+        $totalInactive = Station::where('FLAG', true)->where('statut_de_la_station', '!=', 'Opérationnelle')->count();
         return Inertia::render('Stations/Show', [
             'station' => $station,
             'stats' =>[
                 'totalStations' => $totalStations,
                 'totalActive' => $totalActive,
+                'totalInactive' => $totalInactive,
             ],
         ]);
     }
@@ -407,22 +415,27 @@ class StationController extends Controller
      */
     public function edit(Station $station)
     {
-        $station->load(['tpes', 'fusions', 'socles', 'onduleurs', 'sims', 'peplinks', 'fibreOptiques']);
+        $station->load(['tpes', 'fusions', 'socles', 'onduleurs', 'sims', 'peplinks', 'fibreOptiques', 'cameras']);
         $linkedSocleIds = $station->socles->pluck('id')->toArray();
+        $linkedCameraIds = $station->cameras->pluck('id')->toArray();
         $unlinked_socles = Socle::whereNotIn('id', $linkedSocleIds)->get();
+        $unlinked_cameras = Camera::whereNotIn('id', $linkedCameraIds)->get();
         $unlinked_tpes = Tpe::doesntHave('stations')->get();
         $unlinked_fusions = Fusion::doesntHave('stations')->get();
         $unlinked_onduleurs = Onduleur::doesntHave('stations')->get();
         $unlinked_sims = Sim::doesntHave('stations')->get();
         $unlinked_peplinks = Peplink::doesntHave('stations')->get();
         $unlinked_fibre_optiques = FibreOptique::doesntHave('stations')->get();
+        // $unlinked_cameras = Camera::doesntHave('stations')->get();
         $totalStations = Station::where('FLAG', true)->count();
         $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
+        $totalInactive = Station::where('FLAG', true)->where('statut_de_la_station', '!=', 'Opérationnelle')->count();
         return Inertia::render('Stations/Edit', [
             'station' => $station,
             'stats' => [
                 'totalStations' => $totalStations,
                 'totalActive' => $totalActive,
+                'totalInactive' => $totalInactive,
             ],
             'unlinked_socles' => $unlinked_socles,
             'unlinked_tpes' => $unlinked_tpes,
@@ -431,6 +444,7 @@ class StationController extends Controller
             'unlinked_sims' => $unlinked_sims,
             'unlinked_peplinks' => $unlinked_peplinks,
             'unlinked_fibre_optiques' => $unlinked_fibre_optiques,
+            'unlinked_cameras' => $unlinked_cameras,
         ]);
     }
 
@@ -442,11 +456,13 @@ class StationController extends Controller
         $all_socles = Socle::all();
         $totalStations = Station::where('FLAG', true)->count();
         $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
+        $totalInactive = Station::where('FLAG', true)->where('statut_de_la_station', '!=', 'Opérationnelle')->count();
         return Inertia::render('Stations/Create', [
             'all_socles' => $all_socles,
             'stats' => [
                 'totalStations' => $totalStations,
                 'totalActive' => $totalActive,
+                'totalInactive' => $totalInactive,
             ],
         ]);
     }
@@ -457,8 +473,12 @@ class StationController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'code_sap' => 'required|string|max:50',
+            'code_sap' => [
+                'required', 'string', 'max:50',
+                Rule::unique('stations', 'code_sap')->where('FLAG', true),
+            ],
             'nom_station' => 'required|string|max:255',
+            'adresse_ip' => 'nullable|ip',
             'type_station' => 'nullable|string|max:50',
             'statut_de_la_station' => 'nullable|string|max:50',
             'fusion_installe' => 'nullable|string|max:10',
@@ -469,6 +489,7 @@ class StationController extends Controller
             'nombre_de_tpe_android' => 'nullable|integer',
             'nombre_de_tpe_veriphone' => 'nullable|integer',
             'SNTL' => 'nullable|boolean',
+            'sntl_code' => 'nullable|string|size:7|required_if:SNTL,true',
             'tpe_android_serials' => 'nullable|array',
             'tpe_android_serials.*' => 'nullable|string',
             'tpe_veriphone_serials' => 'nullable|array',
@@ -481,13 +502,22 @@ class StationController extends Controller
             'sims.*.operator' => 'required_with:sims|string',
             'sims.*.num_appel' => 'required_with:sims|string',
             'sims.*.sim_serie' => 'required_with:sims|string',
+            'peplink_num_serie'   => 'nullable|string|max:100',
+            'peplink_installe'    => 'nullable|string|max:10',
+            'fibre_num_serie'     => 'nullable|string|max:100',
+            'fibre_installe'      => 'nullable|string|max:10',
+            'camera_serie'    => 'nullable|string|max:100',
+            'camera_installe'     => 'nullable|string|max:10',
         ]);
+
 
         $station = Station::create($request->only([
             'code_sap', 'nom_station', 'type_station', 'statut_de_la_station', 
             'fusion_installe', 'telejaugeage_installe', 'fidelite', 
-            'nombre_de_tpe_android', 'nombre_de_tpe_veriphone', 'SNTL'
+            'nombre_de_tpe_android', 'nombre_de_tpe_veriphone', 'SNTL' , 'camera_installe' , 'peplink_installe', 'fibre_installe', 'onduleur_installe', 'adresse_ip'
         ]));
+        $station->sntl_code = $request->SNTL ? $request->sntl_code : null;
+        $station->save();
 
         if ($request->fusion_installe === 'Oui') {
             $fusion = \App\Models\Fusion::create([
@@ -528,17 +558,42 @@ class StationController extends Controller
             $station->onduleurs()->syncWithoutDetaching([$onduleur->id_onduleur]);
         }
 
+        // Handle Peplink
+        if ($request->peplink_installe === 'Oui' && !empty($request->peplink_num_serie)) {
+            $peplink = \App\Models\Peplink::firstOrCreate(['num_serie' => $request->peplink_num_serie]);
+            $station->peplinks()->syncWithoutDetaching([$peplink->id_peplink]);
+        }
+
+        // Handle Fibre Optique
+        if ($request->fibre_installe === 'Oui' && !empty($request->fibre_num_serie)) {
+            $fibre = \App\Models\FibreOptique::firstOrCreate(['num_serie' => $request->fibre_num_serie]);
+            $station->fibreOptiques()->syncWithoutDetaching([$fibre->id_fibre_optique]);
+        }
+
+        // Handle Caméra
+        if ($request->camera_installe === 'Oui' && !empty($request->camera_serie)) {
+            $camera = \App\Models\Camera::firstOrCreate(
+                ['camera_serie' => $request->camera_serie]  // ← camera_serie pas camera_num_serie
+            );
+            $station->cameras()->syncWithoutDetaching([$camera->id]);
+        }
+
         if ($request->has('sims') && is_array($request->sims)) {
             foreach ($request->sims as $simData) {
                 if (!empty($simData['sim_serie']) && !empty($simData['operator'])) {
                     $sim = \App\Models\Sim::firstOrCreate(
                         ['sim_serie' => $simData['sim_serie']],
-                        ['num_appel' => $simData['num_appel'] ?? '', 'operator' => $simData['operator']]
+                        [
+                            'num_appel' => !empty($simData['num_appel']) ? $simData['num_appel'] : null,
+                            'operator'  => $simData['operator']
+                        ]
                     );
-                    $station->sims()->syncWithoutDetaching([$sim->id]);
+                    // ✅ Utiliser num_appel (la vraie clé primaire) au lieu de $sim->id
+                    $station->sims()->syncWithoutDetaching([$sim->num_appel]);
                 }
             }
         }
+
 
         // Handle Socle
         if ($request->has('socles_series') && is_array($request->socles_series)) {
@@ -550,7 +605,7 @@ class StationController extends Controller
             }
         }
 
-        return redirect()->route('stations.index')->with('new_station_id', $station->numero);
+        return redirect()->route('stations.detail', ['station' => $station->numero])->with('new_station_id', $station->numero);
     }
 
     /**
@@ -559,8 +614,12 @@ class StationController extends Controller
     public function update(Request $request, Station $station)
     {
         $validated = $request->validate([
-            'code_sap' => 'required|string|max:50',
+            'code_sap' => [
+                'required', 'string', 'max:50',
+                Rule::unique('stations', 'code_sap')->where('FLAG', true)->ignore($station->numero, 'numero'),
+            ],
             'nom_station' => 'required|string|max:255',
+            'adresse_ip' => 'nullable|ip',
             'type_station' => 'nullable|string|max:50',
             'statut_de_la_station' => 'nullable|string|max:50',
             'fusion_installe' => 'nullable|string|max:10',
@@ -571,6 +630,7 @@ class StationController extends Controller
             'nombre_de_tpe_android' => 'nullable|integer',
             'nombre_de_tpe_veriphone' => 'nullable|integer',
             'SNTL' => 'nullable|boolean',
+            'sntl_code' => 'nullable|string|size:7|required_if:SNTL,true',
             'tpe_android_serials' => 'nullable|array',
             'tpe_android_serials.*' => 'nullable|string',
             'tpe_veriphone_serials' => 'nullable|array',
@@ -611,13 +671,22 @@ class StationController extends Controller
             'fusions_to_delete.*' => 'nullable|integer',
             'onduleurs_to_delete' => 'nullable|array',
             'onduleurs_to_delete.*' => 'nullable|integer',
+            'cameras_new_serials'    => 'nullable|array',
+            'cameras_new_serials.*'  => 'nullable|string',
+            'cameras_existing_ids'   => 'nullable|array',
+            'cameras_existing_ids.*' => 'nullable|integer',
+            'cameras_to_delete'      => 'nullable|array',
+            'cameras_to_delete.*'    => 'nullable|integer',
         ]);
 
         $station->update($request->only([
             'code_sap', 'nom_station', 'type_station', 'statut_de_la_station', 
             'fusion_installe', 'telejaugeage_installe', 'fidelite', 
-            'nombre_de_tpe_android', 'nombre_de_tpe_veriphone', 'SNTL'
+            'nombre_de_tpe_android', 'nombre_de_tpe_veriphone', 'SNTL', 'adresse_ip'
         ]));
+
+        $station->sntl_code = $request->SNTL ? $request->sntl_code : null;
+        $station->save();
 
         // Task 2: Handle TPE deletions — only detach TPEs explicitly marked for removal
         $tpesToDelete = ($request->has('tpes_to_delete') && is_array($request->tpes_to_delete))
@@ -731,9 +800,12 @@ class StationController extends Controller
                 if (!empty($simData['sim_serie']) && !empty($simData['operator'])) {
                     $sim = Sim::firstOrCreate(
                         ['sim_serie' => $simData['sim_serie']],
-                        ['num_appel' => $simData['num_appel'] ?? '', 'operator' => $simData['operator']]
+                        [
+                            'num_appel' => !empty($simData['num_appel']) ? $simData['num_appel'] : null,
+                            'operator'  => $simData['operator']
+                        ]
                     );
-                    $station->sims()->syncWithoutDetaching([$sim->id]);
+                    $station->sims()->syncWithoutDetaching([$sim->num_appel]); // ✅ clé correcte
                 }
             }
         }
@@ -838,6 +910,36 @@ class StationController extends Controller
             }
         }
 
+
+        // Handle Caméra deletions
+        $camerasToDelete = ($request->has('cameras_to_delete') && is_array($request->cameras_to_delete))
+            ? array_filter(array_map('intval', $request->cameras_to_delete))
+            : [];
+        foreach ($camerasToDelete as $cameraId) {
+            $station->cameras()->detach($cameraId);
+        }
+
+        // Link existing Caméras
+        if ($request->has('cameras_existing_ids') && is_array($request->cameras_existing_ids)) {
+            foreach ($request->cameras_existing_ids as $cameraId) {
+                if (!empty($cameraId)) {
+                    $station->cameras()->syncWithoutDetaching([(int)$cameraId]);
+                }
+            }
+        }
+
+        // Add new Caméras by serial
+        if ($request->has('cameras_new_serials') && is_array($request->cameras_new_serials)) {
+            foreach ($request->cameras_new_serials as $serial) {
+                if (!empty($serial)) {
+                    $camera = \App\Models\Camera::firstOrCreate(
+                        ['camera_serie' => $serial]  // ← camera_serie pas num_serie
+                    );
+                    $station->cameras()->syncWithoutDetaching([$camera->id]);  // ← id pas camera_id
+                }
+            }
+        }
+
         return redirect()->back();
     }
 
@@ -848,7 +950,7 @@ class StationController extends Controller
     {
         $station->update(['FLAG' => false]);
 
-        return redirect()->route('stations.index');
+        return redirect()->route('stations.detail')->with('message', 'Station supprimée avec succès.');
     }
 
     /**
@@ -1154,6 +1256,7 @@ class StationController extends Controller
         // Global stats across all stations (unfiltered but active only)
         $totalStations = Station::where('FLAG', true)->count();
         $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
+        $totalInactive = Station::where('FLAG', true)->where('statut_de_la_station', '!=', 'Opérationnelle')->count();
         $totalTPE = Station::where('FLAG', true)->sum('nombre_de_tpe_installes');
 
         // Get distinct station types for filter dropdown
@@ -1302,6 +1405,7 @@ class StationController extends Controller
             'stats' => [
                 'totalStations' => $totalStations,
                 'totalActive' => $totalActive,
+                'totalInactive' => $totalInactive,
                 'totalTPE' => (int)$totalTPE,
             ],
             'stationTypes' => $stationTypes,

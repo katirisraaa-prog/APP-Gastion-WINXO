@@ -15,20 +15,18 @@ return new class extends Migration
             Schema::create('cameras', function (Blueprint $table) {
                 $table->id();
                 $table->string('camera_serie',100);
-                $table->timestamps();
             });
-    }
+        }
     // table pivot station_cameras
 
         if (!Schema::hasTable('station_camera')) {
             Schema::create('station_camera', function (Blueprint $table) {
-                $table->usignedBigInteger('id_station');
-                $table->unsignedBigInteger('camera_id');
-                $table->date('date_installed')->useCurrent();
-                $table->primary(['id_station', 'camera_id', 'date_installed']);
-                $table->foreign('camera_id')->references('id')->on('cameras')->onDelete('cascade') ;
-                $table->foreign('id_station')->references('id')->on('stations')->onDelete('cascade') ;
-                $table->timestamps();
+                $table->unsignedBigInteger('id_station');
+                $table->unsignedBigInteger('cameras_id');
+                $table->dateTime('date_installed')->useCurrent();
+                $table->primary(['id_station', 'cameras_id', 'date_installed']);
+                $table->foreign('cameras_id')->references('id')->on('cameras')->onUpdate('cascade')->onDelete('cascade') ;
+                $table->foreign('id_station')->references('numero')->on('stations')->onUpdate('cascade')->onDelete('cascade') ;
             });
         }
     }
@@ -40,6 +38,6 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('cameras');
-        Schema::dropIfExists('camera_station');
+        Schema::dropIfExists('station_camera');
     }
 };

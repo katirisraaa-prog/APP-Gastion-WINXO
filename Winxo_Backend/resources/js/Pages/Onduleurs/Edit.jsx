@@ -6,7 +6,7 @@ import ExportModal from '@/Components/ExportModal';
 import '../../../css/app.css';
 import Sidebar from '@/Components/Sidebar';
 export default function Edit({ onduleur, stations, stats }) {
-    const { totalStations, totalActive } = stats;
+    const { totalStations, totalActive  , totalInactive } = stats;
     console.log('onduleur:', onduleur);
     console.log('stations:', stations);
     const { data, setData, put, processing, errors } = useForm({
@@ -84,6 +84,10 @@ export default function Edit({ onduleur, stations, stats }) {
                         <div className="nav-stat">
                             <span className="nav-stat-value nav-stat-green">{totalActive}</span>
                             <span className="nav-stat-label">Actives</span>
+                        </div>
+                        <div className="nav-stat">
+                            <span className="nav-stat-value nav-stat-yellow">{totalInactive}</span>
+                            <span className="nav-stat-label">Inactives</span>
                         </div>
                     </div>
                     

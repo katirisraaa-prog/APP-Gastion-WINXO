@@ -22,6 +22,7 @@ class SimController extends Controller
         $totalInwi    = Sim::where('operator', 'INWI')->count();
         $totalStations = Station::where('FLAG', true)->count();
         $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
+        $totalInactive = Station::where('FLAG', true)->where('statut_de_la_station', '!=', 'Opérationnelle')->count();
         $query = Sim::with('stations');
 
         if ($search) {
@@ -68,6 +69,7 @@ class SimController extends Controller
                 'totalInwi'   => $totalInwi,
                 'totalStations' => $totalStations,
                 'totalActive' => $totalActive,
+                'totalInactive' => $totalInactive,
             ],
             'chartData' => $chartData,
         ]);
@@ -82,12 +84,14 @@ class SimController extends Controller
 
         $totalStations = Station::where('FLAG', true)->count();
         $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
+        $totalInactive = Station::where('FLAG', true)->where('statut_de_la_station', '!=', 'Opérationnelle')->count();
 
         return Inertia::render('Sims/Create', [
             'stations' => $stations,
             'stats' => [
                 'totalStations' => $totalStations,
                 'totalActive' => $totalActive,
+                'totalInactive' => $totalInactive,
             ],
         ]);
     }
@@ -120,13 +124,14 @@ class SimController extends Controller
             ->get();
         $totalStations = Station::where('FLAG', true)->count();
         $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
-
+        $totalInactive = Station::where('FLAG', true)->where('statut_de_la_station', '!=', 'Opérationnelle')->count();
         return Inertia::render('Sims/Edit', [
             'sim' => $sim,
             'stations' => $stations,
             'stats' => [
                 'totalStations' => $totalStations,
                 'totalActive' => $totalActive,
+                'totalInactive' => $totalInactive,
             ],
         ]);
     }

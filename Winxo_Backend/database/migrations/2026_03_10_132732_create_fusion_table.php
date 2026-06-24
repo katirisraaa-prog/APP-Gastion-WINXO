@@ -14,7 +14,6 @@ return new class extends Migration
             $table->unsignedBigInteger('id_station'); 
             $table->string('num_serie_fusion', 100);
             $table->string('version', 100);
-
             // Foreign Key Constraint
             $table->foreign('id_station')->references('numero')->on('stations')->onDelete('cascade');
         });

@@ -6,7 +6,7 @@ import ExportModal from '@/Components/ExportModal';
 import '../../../css/app.css';
 
 export default function Create({ all_socles = [], stats }) {
-    const { totalStations, totalActive } = stats;
+    const { totalStations, totalActive , totalInactive } = stats;
     const [saved, setSaved] = useState(false);
     const [showDownloadModal, setShowDownloadModal] = useState(false);
     const [selectedTpeSerial, setSelectedTpeSerial] = useState(null);
@@ -15,7 +15,8 @@ export default function Create({ all_socles = [], stats }) {
     const { data, setData, post, processing, errors, setError, clearErrors } = useForm({
         code_sap: '',
         nom_station: '',
-        type_station: '',
+        adresse_ip: '',
+        type_station: 'ENELP',
         statut_de_la_station: 'Opérationnelle',
         fusion_installe: '',
         num_serie_fusion: '',
@@ -25,12 +26,19 @@ export default function Create({ all_socles = [], stats }) {
         nombre_de_tpe_android: 0,
         nombre_de_tpe_veriphone: 0,
         SNTL: false,
+        sntl_code: '',
         tpe_android_serials: [],
         tpe_veriphone_serials: [],
         onduleur_installe: '',
         onduleur_num_serie: '',
         sims: [],
         socle_serials: [],
+        peplink_num_serie: '',
+        peplink_installe: '',
+        fibre_num_serie: '',
+        fibre_installe: '',
+        camera_serie: '',
+        camera_installe: '',
     });
 
     const handleToggle = (field, onVal, offVal) => {
@@ -113,6 +121,24 @@ export default function Create({ all_socles = [], stats }) {
                 newErrors['onduleur_num_serie'] = 'Le numéro de série est requis';
             }
         }
+        if (data.peplink_installe === 'Oui') {
+            if (!data.peplink_num_serie.trim()) {
+                valid = false;
+                newErrors['peplink_num_serie'] = 'Le numéro de série est requis';
+            }
+        }
+        if (data.fibre_installe === 'Oui') {
+            if (!data.fibre_num_serie.trim()) {
+                valid = false;
+                newErrors['fibre_num_serie'] = 'Le numéro de série est requis';
+            }
+        }
+        if (data.camera_installe === 'Oui') {
+            if (!data.camera_serie.trim()) {
+                valid = false;
+                newErrors['camera_serie'] = 'Le numéro de série est requis';
+            }
+        }
 
         data.sims.forEach((sim, index) => {
             if (!sim.num_appel.trim()) {
@@ -130,7 +156,7 @@ export default function Create({ all_socles = [], stats }) {
             return;
         }
 
-        post('/stations/detail', {
+        post('/stations', {
             preserveScroll: true,
             onSuccess: (page) => {
                 setSaved(true);
@@ -247,6 +273,10 @@ export default function Create({ all_socles = [], stats }) {
                             <span className="nav-stat-value nav-stat-green">{totalActive}</span>
                             <span className="nav-stat-label">Actives</span>
                         </div>
+                        <div className="nav-stat">
+                            <span className="nav-stat-value nav-stat-yellow">{totalInactive}</span>
+                            <span className="nav-stat-label">Inactives</span>
+                        </div>
                     </div>
                     
                     <div className="navbar-actions">
@@ -344,6 +374,20 @@ export default function Create({ all_socles = [], stats }) {
                                 </select>
                                 {errors.type_station && <span className="field-error">{errors.type_station}</span>}
                             </div>
+                            {/* Adresse IP du réseau */}
+                            <div className="dash-card">
+                                <div className="dash-card-header">
+                                    <h3>Adresse IP du réseau</h3>
+                                </div>
+                                <input
+                                    className="create-input"
+                                    type="text"
+                                    placeholder="Ex: 192.168.1.1"
+                                    value={data.adresse_ip}
+                                    onChange={(e) => setData('adresse_ip', e.target.value)}
+                                />
+                                {errors.adresse_ip && <span className="field-error">{errors.adresse_ip}</span>}
+                            </div>
 
                             {/* Statut de la station */}
                             <div className="dash-card">
@@ -411,6 +455,7 @@ export default function Create({ all_socles = [], stats }) {
                                 </>
                             )}
 
+
                             {/* Onduleur Toggle */}
                             <div className="dash-card">
                                 <div className="dash-card-header">
@@ -430,6 +475,7 @@ export default function Create({ all_socles = [], stats }) {
                                 </button>
                             </div>
 
+
                             {data.onduleur_installe === 'Oui' && (
                                 <div className="dash-card">
                                     <div className="dash-card-header">
@@ -443,6 +489,92 @@ export default function Create({ all_socles = [], stats }) {
                                         onChange={(e) => setData('onduleur_num_serie', e.target.value)}
                                     />
                                     {errors.onduleur_num_serie && <span className="field-error">{errors.onduleur_num_serie}</span>}
+                                </div>
+                            )}
+                            {/* Peplink Toggle */}
+                            <div className="dash-card">
+                                <div className="dash-card-header">
+                                    <h3>Peplink installé</h3>
+                                </div>
+                                <button
+                                    className={`toggle-btn ${data.peplink_installe === 'Oui' ? 'toggle-on' : 'toggle-off'}`}
+                                    onClick={() => handleToggle('peplink_installe', 'Oui', '')}
+                                    type="button"
+                                >
+                                    <div className="toggle-track"><div className="toggle-thumb"></div></div>
+                                    <span className="toggle-text">{data.peplink_installe === 'Oui' ? 'Installé' : 'Non installé'}</span>
+                                </button>
+                            </div>
+
+                            {data.peplink_installe === 'Oui' && (
+                                <div className="dash-card">
+                                    <div className="dash-card-header"><h3>Numéro de Série (Peplink)</h3></div>
+                                    <input
+                                        className="create-input"
+                                        type="text"
+                                        placeholder="N° Série Peplink"
+                                        value={data.peplink_num_serie}
+                                        onChange={(e) => setData('peplink_num_serie', e.target.value)}
+                                    />
+                                    {errors.peplink_num_serie && <span className="field-error">{errors.peplink_num_serie}</span>}
+                                </div>
+                            )}
+
+                            {/* Fibre Optique Toggle */}
+                            <div className="dash-card">
+                                <div className="dash-card-header">
+                                    <h3>Fibre Optique installée</h3>
+                                </div>
+                                <button
+                                    className={`toggle-btn ${data.fibre_installe === 'Oui' ? 'toggle-on' : 'toggle-off'}`}
+                                    onClick={() => handleToggle('fibre_installe', 'Oui', '')}
+                                    type="button"
+                                >
+                                    <div className="toggle-track"><div className="toggle-thumb"></div></div>
+                                    <span className="toggle-text">{data.fibre_installe === 'Oui' ? 'Installée' : 'Non installée'}</span>
+                                </button>
+                            </div>
+
+                            {data.fibre_installe === 'Oui' && (
+                                <div className="dash-card">
+                                    <div className="dash-card-header"><h3>Numéro de Série (Fibre Optique)</h3></div>
+                                    <input
+                                        className="create-input"
+                                        type="text"
+                                        placeholder="N° Série Fibre Optique"
+                                        value={data.fibre_num_serie}
+                                        onChange={(e) => setData('fibre_num_serie', e.target.value)}
+                                    />
+                                    {errors.fibre_num_serie && <span className="field-error">{errors.fibre_num_serie}</span>}
+                                </div>
+                            )}
+
+                            {/* Caméra Toggle */}
+                            <div className="dash-card">
+                                <div className="dash-card-header">
+                                    <h3>Caméra installée</h3>
+                                </div>
+                                <button
+                                    className={`toggle-btn ${data.camera_installe === 'Oui' ? 'toggle-on' : 'toggle-off'}`}
+                                    onClick={() => handleToggle('camera_installe', 'Oui', '')}
+                                    type="button"
+                                >
+                                    <div className="toggle-track"><div className="toggle-thumb"></div></div>
+                                    <span className="toggle-text">{data.camera_installe === 'Oui' ? 'Installée' : 'Non installée'}</span>
+                                </button>
+                            </div>
+
+                            {data.camera_installe === 'Oui' && (
+                                <div className="dash-card">
+                                    <div className="dash-card-header"><h3>Numéro de Série (Caméra)</h3></div>
+                                    <input
+                                        className="create-input"
+                                        type="text"
+                                        placeholder="N° Série Caméra"
+                                        value={data.camera_serie}
+                                        onChange={(e) => setData('camera_serie', e.target.value)}
+                                    />
+                                    {errors.camera_serie && <span className="field-error">{errors.camera_serie}</span>}
                                 </div>
                             )}
 
@@ -708,7 +840,28 @@ export default function Create({ all_socles = [], stats }) {
                                         {data.SNTL ? 'Oui' : 'Non'}
                                     </span>
                                 </button>
+
+                                {data.SNTL && (
+                                    <div style={{ marginTop: '1rem' }}>
+                                        <label style={{ display: 'block', marginBottom: '0.4rem', fontSize: '0.85rem', fontWeight: 600 }}>
+                                            Code SNTL (7 caractères)
+                                        </label>
+                                        <input
+                                            className="create-input"
+                                            type="text"
+                                            maxLength={7}
+                                            placeholder="Ex: AB12345"
+                                            value={data.sntl_code}
+                                            onChange={(e) => setData('sntl_code', e.target.value.toUpperCase())}
+                                            style={{ border: errors.sntl_code ? '1px solid #ef4444' : '1px solid var(--border)' }}
+                                        />
+                                        {errors.sntl_code && (
+                                            <span style={{ color: '#ef4444', fontSize: '0.75rem' }}>{errors.sntl_code}</span>
+                                        )}
+                                    </div>
+                                )}
                             </div>
+
                         </div>
 
                         {/* Submit Row */}

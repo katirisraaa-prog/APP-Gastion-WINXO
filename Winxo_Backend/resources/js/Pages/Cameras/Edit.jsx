@@ -8,7 +8,7 @@ import '../../../css/app.css';
 
 
 export default function Edit({ camera, stations , stats}) {    
-    const { totalStations, totalActive } = stats;
+    const { totalStations, totalActive  , totalInactive } = stats;
     const { data, setData, put, processing, errors } = useForm({
         id_station: camera.id_station || '',
         camera_serie: camera.camera_serie || '',
@@ -78,6 +78,10 @@ export default function Edit({ camera, stations , stats}) {
                         <div className="nav-stat">
                             <span className="nav-stat-value nav-stat-green">{totalActive}</span>
                             <span className="nav-stat-label">Actives</span>
+                        </div>
+                        <div className="nav-stat">
+                            <span className="nav-stat-value nav-stat-yellow">{totalInactive}</span>
+                            <span className="nav-stat-label">Inactives</span>
                         </div>
                     </div>
                     

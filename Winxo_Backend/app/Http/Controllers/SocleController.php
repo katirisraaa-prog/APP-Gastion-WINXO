@@ -18,6 +18,7 @@ class SocleController extends Controller
         $totalSocles = Socle::count();
         $totalStations = Station::where('FLAG', true)->count();
         $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
+        $totalInactive = Station::where('FLAG', true)->where('statut_de_la_station', '!=', 'Opérationnelle')->count();
 
         $query = Socle::with('stations');
 
@@ -49,6 +50,7 @@ class SocleController extends Controller
                 'totalSocles' => $totalSocles,
                 'totalStations' => $totalStations,
                 'totalActive' => $totalActive,
+                'totalInactive' => $totalInactive,
             ],
         ]);
     }
@@ -61,12 +63,13 @@ class SocleController extends Controller
             ->get();
         $totalStations = Station::where('FLAG', true)->count();
         $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
-
+        $totalInactive = Station::where('FLAG', true)->where('statut_de_la_station', '!=', 'Opérationnelle')->count();
         return Inertia::render('Socles/Create', [
             'stations' => $stations,
             'stats' => [
                 'totalStations' => $totalStations,
                 'totalActive' => $totalActive,
+                'totalInactive' => $totalInactive,
             ],
         ]);
     }
@@ -93,13 +96,14 @@ class SocleController extends Controller
             ->get();
         $totalStations = Station::where('FLAG', true)->count();
         $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
-
+        $totalInactive = Station::where('FLAG', true)->where('statut_de_la_station', '!=', 'Opérationnelle')->count();
         return Inertia::render('Socles/Edit', [
             'socle'    => $socle,
             'stations' => $stations,
             'stats' => [
                 'totalStations' => $totalStations,
                 'totalActive' => $totalActive,
+                'totalInactive' => $totalInactive,
             ],
         ]);
     }

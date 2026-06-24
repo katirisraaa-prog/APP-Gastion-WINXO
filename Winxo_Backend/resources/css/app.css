@@ -16,6 +16,7 @@
     --green-bg-strong: rgba(150, 193, 31, 0.15);
     --yellow: #FED300;
     --yellow-bg: rgba(254, 211, 0, 0.10);
+    --orange: #E67E22;
     --blue: #0099D3;
     --blue-light: #00b3f0;
     --blue-bg: rgba(0, 153, 211, 0.08);
@@ -583,6 +584,10 @@ a {
     color: var(--yellow);
 }
 
+.hero-card-orange .hero-card-icon-wrap {
+    color: var(--orange);
+}
+
 .hero-card-number {
     display: block;
     font-size: 1.5rem;
@@ -609,6 +614,10 @@ a {
 
 .hero-card-yellow .hero-card-number {
     color: var(--yellow);
+}
+
+.hero-card-orange .hero-card-number {
+    color: var(--orange);
 }
 
 /* Wave Separator */
@@ -2400,6 +2409,11 @@ scroll
 .table-badge-red {
     background: rgba(255, 71, 87, 0.1);
     color: #e74c3c;
+}
+
+.table-badge-yellow {
+    background: var(--yellow-bg);
+    color: #c59d00;
 }
 
 .table-badge-blue {

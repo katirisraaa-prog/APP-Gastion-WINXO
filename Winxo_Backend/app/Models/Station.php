@@ -43,6 +43,8 @@ class Station extends Model
         'nombre_de_tpe_android',
         'nombre_de_tpe_veriphone',
         'SNTL',
+        'sntl_code',
+        'adresse_ip',
         'FLAG',
     ];
 
@@ -51,6 +53,7 @@ class Station extends Model
      */
     protected $casts = [
         'SNTL' => 'boolean',
+        'sntl_code' => 'string',
         'FLAG' => 'boolean',
     ];
 
@@ -103,7 +106,7 @@ class Station extends Model
     }
     public function cameras()
     {
-        return $this->belongsToMany(Camera::class, 'station_camera', 'id_station', 'camera_id')
+        return $this->belongsToMany(Camera::class, 'station_camera', 'id_station', 'cameras_id' , 'numero', 'id')
                      ->withPivot('date_installed');
     }
 }

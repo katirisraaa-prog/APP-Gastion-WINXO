@@ -84,7 +84,7 @@ export default function SimsIndex({ sims, filters, stats, chartData }) {
     window.location.href = `/stations/export?${queryParams.toString()}`;
     setIsExportModalOpen(false);
     };
-    const { totalStations, totalActive } = stats;
+    const { totalStations, totalActive , totalInactive } = stats;
 
     
 
@@ -118,6 +118,10 @@ export default function SimsIndex({ sims, filters, stats, chartData }) {
                         <div className="nav-stat">
                             <span className="nav-stat-value nav-stat-green">{totalActive}</span>
                             <span className="nav-stat-label">Actives</span>
+                        </div>
+                        <div className="nav-stat">
+                            <span className="nav-stat-value nav-stat-yellow">{totalInactive}</span>
+                            <span className="nav-stat-label">Inactives</span>
                         </div>
                     </div>
                     
@@ -160,9 +164,13 @@ export default function SimsIndex({ sims, filters, stats, chartData }) {
                                     <div className="hero-card-icon-wrap"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg></div>
                                     <div><span className="hero-card-number">{stats.totalIAM}</span><span className="hero-card-label">IAM</span></div>
                                 </div>
-                                <div className="hero-card hero-card-yellow">
+                                <div className="hero-card hero-card-orange">
                                     <div className="hero-card-icon-wrap"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg></div>
                                     <div><span className="hero-card-number">{stats.totalOrange}</span><span className="hero-card-label">ORANGE</span></div>
+                                </div>
+                                <div className="hero-card hero-card-yellow">
+                                    <div className="hero-card-icon-wrap"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg></div>
+                                    <div><span className="hero-card-number">{stats.totalInwi}</span><span className="hero-card-label">INWI</span></div>
                                 </div>
                             </div>
                         </div>

@@ -72,7 +72,7 @@ export default function OnduleursIndex({ onduleurs, filters, stats }) {
     };
 
     const { data: onduleurList } = onduleurs;
-    const { totalStations, totalActive } = stats;
+    const { totalStations, totalActive , totalInactive } = stats;
 
     return (
         <div className="station-list-page">
@@ -103,6 +103,10 @@ export default function OnduleursIndex({ onduleurs, filters, stats }) {
                         <div className="nav-stat">
                             <span className="nav-stat-value nav-stat-green">{totalActive}</span>
                             <span className="nav-stat-label">Actives</span>
+                        </div>
+                        <div className="nav-stat">
+                            <span className="nav-stat-value nav-stat-yellow">{totalInactive}</span>
+                            <span className="nav-stat-label">Inactives</span>
                         </div>
                     </div>
                     
@@ -137,6 +141,10 @@ export default function OnduleursIndex({ onduleurs, filters, stats }) {
                                 <div className="hero-card hero-card-green">
                                     <div className="hero-card-icon-wrap"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
                                     <div><span className="hero-card-number">{stats.totalOnduleurs}</span><span className="hero-card-label">Total Onduleurs</span></div>
+                                </div>
+                                <div className="hero-card hero-card-yellow">
+                                    <div className="hero-card-icon-wrap"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+                                    <div><span className="hero-card-number">{stats.totalInactive}</span><span className="hero-card-label">Inactives</span></div>
                                 </div>
                             </div>
                         </div>

@@ -76,7 +76,7 @@ export default function Create({ stations, logs = [] , stats}) {
     window.location.href = `/stations/export?${queryParams.toString()}`;
     setIsExportModalOpen(false);
     };
-    const { totalStations, totalActive } = stats;
+    const { totalStations, totalActive , totalInactive } = stats;
 
     return (
         <div className="station-list-page">
@@ -108,6 +108,10 @@ export default function Create({ stations, logs = [] , stats}) {
                         <div className="nav-stat">
                             <span className="nav-stat-value nav-stat-green">{totalActive}</span>
                             <span className="nav-stat-label">Actives</span>
+                        </div>
+                        <div className="nav-stat">
+                            <span className="nav-stat-value nav-stat-yellow">{totalInactive}</span>
+                            <span className="nav-stat-label">Inactives</span>
                         </div>
                     </div>
                     

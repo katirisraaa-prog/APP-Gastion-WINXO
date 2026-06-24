@@ -12,7 +12,10 @@ class Fusion extends Model
 
     protected $fillable = [
         'num_serie_fusion',
+        'serie_old',
+        'materiel_old',
         'version',
+        'date_changement',
     ];
 
     protected $appends = ['station', 'id_station'];

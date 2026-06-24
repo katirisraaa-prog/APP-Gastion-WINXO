@@ -19,6 +19,7 @@ class TransferController extends Controller
         $stations = Station::where('FLAG', true)->get();
         $totalStations = Station::where('FLAG', true)->count();
         $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
+        $totalInactive = Station::where('FLAG', true)->where('statut_de_la_station', '!=', 'Opérationnelle')->count();
 
         // Fetch transfer logs from all three log tables
         $logTpes = LogTpe::with(['tpe', 'oldStation', 'newStation'])
@@ -76,6 +77,7 @@ class TransferController extends Controller
             'stats' => [
                 'totalStations' => $totalStations,
                 'totalActive' => $totalActive,
+                'totalInactive' => $totalInactive,
             ], 
         ]);
     }

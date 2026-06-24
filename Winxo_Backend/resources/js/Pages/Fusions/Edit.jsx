@@ -7,7 +7,7 @@ import ExportModal from '@/Components/ExportModal';
 import "../../../css/app.css";
 
 export default function Edit({ fusion, stations , stats}) {
-    const { totalStations, totalActive } = stats;
+    const { totalStations, totalActive , totalInactive } = stats;
     const { data, setData, put, processing, errors } = useForm({
         id_station: fusion.id_station || '',
         num_serie_fusion: fusion.num_serie_fusion || '',
@@ -76,6 +76,10 @@ export default function Edit({ fusion, stations , stats}) {
                         <div className="nav-stat">
                             <span className="nav-stat-value nav-stat-green">{totalActive}</span>
                             <span className="nav-stat-label">Actives</span>
+                        </div>
+                        <div className="nav-stat">
+                            <span className="nav-stat-value nav-stat-yellow">{totalInactive}</span>
+                            <span className="nav-stat-label">Inactives</span>
                         </div>
                     </div>
                     

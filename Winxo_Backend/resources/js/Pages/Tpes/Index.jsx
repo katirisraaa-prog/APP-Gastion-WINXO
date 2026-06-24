@@ -85,7 +85,7 @@ export default function TpesIndex({ tpes, filters, stats, chartData }) {
     setIsExportModalOpen(false);
     };
 
-    const { totalStations, totalActive } = stats;
+    const { totalStations, totalActive , totalInactive } = stats;
 
     return (
         <div className="station-list-page">
@@ -116,6 +116,10 @@ export default function TpesIndex({ tpes, filters, stats, chartData }) {
                         <div className="nav-stat">
                             <span className="nav-stat-value nav-stat-green">{totalActive}</span>
                             <span className="nav-stat-label">Actives</span>
+                        </div>
+                        <div className="nav-stat">
+                            <span className="nav-stat-value nav-stat-yellow">{totalInactive}</span>
+                            <span className="nav-stat-label">Inactives</span>
                         </div>
                     </div>
                     

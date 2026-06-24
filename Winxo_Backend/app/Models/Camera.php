@@ -28,7 +28,7 @@ class Camera extends Model
 
     public function stations()
     {
-        return $this->belongsToMany(Station::class, 'station_camera', 'camera_id', 'id_station')
+        return $this->belongsToMany(Station::class, 'station_camera', 'cameras_id', 'id_station')
                      ->withPivot('date_installed');
     }
 }

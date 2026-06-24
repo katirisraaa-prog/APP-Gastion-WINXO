@@ -34,13 +34,15 @@ export default function Sidebar({ isSidebarCollapsed, setIsExportModalOpen, isEx
                     
                     {stationsOpen && (
                         <div className="submenu">
-                            <Link href="/stations/detail" className="submenu-item">Toutes les Stations</Link>
+                            <Link href="/stations/detail" className="submenu-item">Stations</Link>
                             <Link href="/fusions" className="submenu-item">Fusion</Link>
                             <Link href="/sims" className="submenu-item">SIMs</Link>
                             <Link href="/tpes" className="submenu-item">TPE</Link>
                             <Link href="/socles" className="submenu-item">Socles</Link>
                             <Link href="/onduleurs" className="submenu-item">Onduleurs</Link>
                             <Link href="/cameras" className='submenu-item'>Caméras</Link>
+                            <Link href="/peplinks" className='submenu-item'>Peplinks</Link>
+                            <Link href="/fibres-optiques" className='submenu-item'>Fibres-Optiques</Link>
                         </div>
                     )}
                 </div>

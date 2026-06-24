@@ -23,6 +23,7 @@ class TpeDeliveryController extends Controller
         $deliveries = TpeDelivery::orderByDesc('created_at')->get();
         $totalStations = Station::where('FLAG', true)->count();
         $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
+        $totalInactive = Station::where('FLAG', true)->where('statut_de_la_station', '!=', 'Opérationnelle')->count();
 
 
         return Inertia::render('Formulaires/Index', [
@@ -30,6 +31,7 @@ class TpeDeliveryController extends Controller
             'stats' => [
                 'totalStations' => $totalStations,
                 'totalActive' => $totalActive,
+                'totalInactive' => $totalInactive,
             ],
         ]);
     }

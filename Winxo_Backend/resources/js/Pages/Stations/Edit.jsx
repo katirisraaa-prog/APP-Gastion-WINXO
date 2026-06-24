@@ -32,7 +32,7 @@ const customSelectStyles = {
     })
 };
 
-export default function Edit({ station, unlinked_socles = [], unlinked_tpes = [], unlinked_fusions = [], unlinked_onduleurs = [], unlinked_sims = [], unlinked_peplinks = [], unlinked_fibre_optiques = [] , stats}) {
+export default function Edit({ station, unlinked_socles = [], unlinked_tpes = [], unlinked_fusions = [], unlinked_onduleurs = [], unlinked_sims = [], unlinked_peplinks = [], unlinked_fibre_optiques = [] , unlinked_cameras = [] , stats}) {
     const [saved, setSaved] = useState(false);
 
     // Delete TPE modal state
@@ -102,9 +102,18 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
     const [showDeleteFibreModal, setShowDeleteFibreModal] = useState(false);
     const [selectedDeleteFibreId, setSelectedDeleteFibreId] = useState('');
 
+    // Camera modal state
+    const [showDeleteCameraModal, setShowDeleteCameraModal] = useState(false);
+    const [selectedDeleteCameraId, setSelectedDeleteCameraId] = useState('');
+    const [showAddCameraModal, setShowAddCameraModal] = useState(false);
+    const [addCameraMode, setAddCameraMode] = useState(null);
+    const [addCameraExistingId, setAddCameraExistingId] = useState('');
+    const [addCameraNewSerial, setAddCameraNewSerial] = useState('');
+
     const { data, setData, put, processing, errors, setError, clearErrors, reset } = useForm({
         code_sap: station.code_sap || '',
         nom_station: station.nom_station || '',
+        adresse_ip: station.adresse_ip || '',
         type_station: station.type_station || '',
         statut_de_la_station: station.statut_de_la_station || '',
         fusion_installe: station.fusion_installe || '',
@@ -114,7 +123,8 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
         fidelite: station.fidelite || 'NON',
         nombre_de_tpe_android: station.nombre_de_tpe_android || 0,
         nombre_de_tpe_veriphone: station.nombre_de_tpe_veriphone || 0,
-        SNTL: station.SNTL || false,
+        SNTL: station.sntl || false,
+        sntl_code: station.sntl_code || '',
         // Initialize these as empty arrays for NEW TPEs to be added during edit
         tpe_android_serials: [],
         tpe_veriphone_serials: [],
@@ -123,6 +133,8 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
         sims: station.sims ? station.sims.map(s => ({ operator: s.operator, num_appel: s.num_appel, sim_serie: s.sim_serie })) : [],
         socles_series: [],
         socles_existing_ids: [],
+        cameras_existing_ids: [],
+        cameras_new_serials: [],
         tpes_existing_ids: [],
         fusions_existing_ids: [],
         onduleurs_existing_ids: [],
@@ -137,8 +149,8 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
         fibre_optiques_new_serials: [],
         fibre_optiques_existing_ids: [],
         fibre_optiques_to_delete: [],
+        cameras_to_delete: [],
     });
-
     const handleToggle = (field, onVal, offVal) => {
         setData(field, data[field] === onVal ? offVal : onVal);
     };
@@ -460,6 +472,44 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
             setShowDeleteFibreModal(false);
         }
     };
+    // ── Caméra Add/Delete ──
+    const openAddCameraModal = () => {
+        setAddCameraMode(null);
+        setAddCameraExistingId('');
+        setAddCameraNewSerial('');
+        setShowAddCameraModal(true);
+    };
+
+    const confirmAddExistingCamera = () => {
+        if (!addCameraExistingId) return;
+        setData('cameras_existing_ids', [...data.cameras_existing_ids, parseInt(addCameraExistingId)]);
+        setAddCameraExistingId('');
+        setShowAddCameraModal(false);
+    };
+
+    const confirmAddNewCamera = () => {
+        if (!addCameraNewSerial.trim()) return;
+        setData('cameras_new_serials', [...data.cameras_new_serials, addCameraNewSerial.trim()]);
+        setShowAddCameraModal(false);
+    };
+
+        // Open the delete Caméra modal
+    const openDeleteCameraModal = () => {
+        setSelectedDeleteCameraId('');
+        setShowDeleteCameraModal(true);
+    };
+
+    // Confirm Caméra deletion from the modal
+    const confirmDeleteCamera = () => {
+        if (!selectedDeleteCameraId) return;
+        const camera = allCameras.find(c => c.id === parseInt(selectedDeleteCameraId));
+        if (!camera) return;
+        if (window.confirm(`Êtes-vous sûr de vouloir supprimer la Caméra "${camera.camera_serie}" ?\n\nCette action sera effective après sauvegarde.`)) {
+            setData('cameras_to_delete', [...data.cameras_to_delete, camera.id]);
+            setShowDeleteCameraModal(false);
+            setSelectedDeleteCameraId('');
+        }
+    };
 
     const handleSubmit = () => {
         clearErrors();
@@ -468,7 +518,7 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
             onSuccess: () => {
                 setSaved(true);
                 setTimeout(() => setSaved(false), 2500);
-                reset('tpe_android_serials', 'tpe_veriphone_serials', 'socles_series', 'socles_existing_ids', 'tpes_existing_ids', 'fusions_existing_ids', 'onduleurs_existing_ids', 'sims_existing_ids', 'tpes_to_delete', 'socles_to_delete', 'fusions_to_delete', 'onduleurs_to_delete', 'peplinks_new_serials', 'peplinks_existing_ids', 'peplinks_to_delete', 'fibre_optiques_new_serials', 'fibre_optiques_existing_ids', 'fibre_optiques_to_delete');
+                reset('tpe_android_serials', 'tpe_veriphone_serials', 'socles_series', 'socles_existing_ids', 'tpes_existing_ids', 'fusions_existing_ids', 'onduleurs_existing_ids', 'sims_existing_ids', 'tpes_to_delete', 'socles_to_delete', 'fusions_to_delete', 'onduleurs_to_delete', 'peplinks_new_serials', 'peplinks_existing_ids', 'peplinks_to_delete', 'fibre_optiques_new_serials', 'fibre_optiques_existing_ids', 'fibre_optiques_to_delete' , 'cameras_new_serials', 'cameras_existing_ids', 'cameras_to_delete');
             },
         });
     };
@@ -482,6 +532,7 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
     const allOnduleurs = station.onduleurs || [];
     const allPeplinks = station.peplinks || [];
     const allFibres = station.fibre_optiques || [];
+    const allCameras = station.cameras || [];
     const [isExportModalOpen, setIsExportModalOpen] = useState(false);
     const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
     //colonne a exporter 
@@ -510,7 +561,7 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
     window.location.href = `/stations/export?${queryParams.toString()}`;
     setIsExportModalOpen(false);
     };
-    const { totalStations, totalActive } = stats;
+    const { totalStations, totalActive , totalInactive } = stats;
 
 
     return (
@@ -1038,6 +1089,194 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                 </div>
             )}
 
+            {/* Delete Socle Modal */}
+            {showDeleteSocleModal && (
+                <div className="modal-overlay" onClick={() => setShowDeleteSocleModal(false)}>
+                    <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+                        <div className="modal-icon-wrap">
+                            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#ef4444" strokeWidth="2">
+                                <polyline points="3 6 5 6 21 6" />
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                <line x1="10" y1="11" x2="10" y2="17" />
+                                <line x1="14" y1="11" x2="14" y2="17" />
+                            </svg>
+                        </div>
+                        <h3 className="modal-title">Supprimer un Socle</h3>
+                        <p className="modal-subtitle">Choisissez le Socle à retirer de cette station</p>
+                        <Select
+                            styles={customSelectStyles}
+                            placeholder="— Sélectionner un Socle —"
+                            value={allSocles.filter(s => !data.socles_to_delete.includes(s.id)).map(s => ({ value: s.id, label: s.socle_serie })).find(opt => opt.value === parseInt(selectedDeleteSocleId)) || null}
+                            onChange={(option) => setSelectedDeleteSocleId(option ? option.value.toString() : '')}
+                            options={allSocles.filter(s => !data.socles_to_delete.includes(s.id)).map(s => ({ value: s.id, label: s.socle_serie }))}
+                            isClearable
+                            isSearchable
+                            noOptionsMessage={() => "Aucun Socle trouvé"}
+                        />
+                        <div className="modal-actions">
+                            <button
+                                type="button"
+                                className="modal-btn-cancel"
+                                onClick={() => setShowDeleteSocleModal(false)}
+                            >
+                                Annuler
+                            </button>
+                            <button
+                                type="button"
+                                className="modal-btn-danger"
+                                onClick={confirmDeleteSocle}
+                                disabled={!selectedDeleteSocleId}
+                            >
+                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                                Confirmer la suppression
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Add Camera Modal */}
+            {showAddCameraModal && (
+                <div className="modal-overlay" onClick={() => setShowAddCameraModal(false)}>
+                    <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '480px' }}>
+                        <div className="modal-icon-wrap">
+                            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#4338ca" strokeWidth="2">
+                                <circle cx="12" cy="12" r="10" />
+                                <line x1="12" y1="8" x2="12" y2="16" />
+                                <line x1="8" y1="12" x2="16" y2="12" />
+                            </svg>
+                        </div>
+                        <h3 className="modal-title">Ajouter une Caméra</h3>
+                        <p className="modal-subtitle">Choisissez le type d'ajout</p>
+
+                        {/* Two option buttons */}
+                        {!addCameraMode && (
+                            <div style={{ display: 'flex', gap: '0.8rem', marginTop: '1rem' }}>
+                                <button
+                                    type="button"
+                                    onClick={() => setAddCameraMode('existing')}
+                                    style={{
+                                        flex: 1, padding: '1rem', border: '2px solid #e0e7ff', borderRadius: '10px',
+                                        background: '#f8f9ff', cursor: 'pointer', display: 'flex', flexDirection: 'column',
+                                        alignItems: 'center', gap: '0.5rem', transition: 'all 0.2s'
+                                    }}
+                                    onMouseOver={(e) => { e.currentTarget.style.borderColor = '#4338ca'; e.currentTarget.style.background = '#eef2ff'; }}
+                                    onMouseOut={(e) => { e.currentTarget.style.borderColor = '#e0e7ff'; e.currentTarget.style.background = '#f8f9ff'; }}
+                                >
+                                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#4338ca" strokeWidth="2">
+                                        <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                    </svg>
+                                    <span style={{ fontWeight: 600, color: '#4338ca', fontSize: '0.9rem' }}>Caméra Existant</span>
+                                    <span style={{ fontSize: '0.75rem', color: '#6b7280', textAlign: 'center' }}>Lier une caméra déjà dans la base</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setAddCameraMode('new')}
+                                    style={{
+                                        flex: 1, padding: '1rem', border: '2px solid #d1fae5', borderRadius: '10px',
+                                        background: '#f0fdf4', cursor: 'pointer', display: 'flex', flexDirection: 'column',
+                                        alignItems: 'center', gap: '0.5rem', transition: 'all 0.2s'
+                                    }}
+                                    onMouseOver={(e) => { e.currentTarget.style.borderColor = '#10b981'; e.currentTarget.style.background = '#ecfdf5'; }}
+                                    onMouseOut={(e) => { e.currentTarget.style.borderColor = '#d1fae5'; e.currentTarget.style.background = '#f0fdf4'; }}
+                                >
+                                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#10b981" strokeWidth="2">
+                                        <line x1="12" y1="5" x2="12" y2="19" />
+                                        <line x1="5" y1="12" x2="19" y2="12" />
+                                    </svg>
+                                    <span style={{ fontWeight: 600, color: '#065f46', fontSize: '0.9rem' }}>Nouvelle Caméra</span>
+                                    <span style={{ fontSize: '0.75rem', color: '#6b7280', textAlign: 'center' }}>Créer une toute nouvelle caméra</span>
+                                </button>
+                            </div>
+                        )}
+
+                        {/* Existing camera form */}
+                        {addCameraMode === 'existing' && (
+                            <div style={{ marginTop: '1rem' }}>
+                                <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>
+                                    Sélectionner une caméra non liée
+                                </label>
+                                <Select
+                                    styles={customSelectStyles}
+                                    placeholder="— Choisir une caméra —"
+                                    value={unlinked_cameras.filter(c => !data.cameras_existing_ids.includes(c.id)).map(c => ({ value: c.id, label: c.camera_serie })).find(opt => opt.value.toString() === addCameraExistingId?.toString()) || null}
+                                    onChange={(option) => setAddCameraExistingId(option ? option.value.toString() : '')}
+                                    options={unlinked_cameras.filter(c => !data.cameras_existing_ids.includes(c.id)).map(c => ({ value: c.id, label: c.camera_serie }))}
+                                    isClearable
+                                    isSearchable
+                                    noOptionsMessage={() => "Aucune caméra trouvée"}
+                                />
+                                <div className="modal-actions" style={{ marginTop: '1rem' }}>
+                                    <button type="button" className="modal-btn-cancel" onClick={() => setAddCameraMode(null)}>
+                                        ← Retour
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={confirmAddExistingCamera}
+                                        disabled={!addCameraExistingId}
+                                        style={{
+                                            padding: '0.5rem 1.2rem', borderRadius: '8px', border: 'none',
+                                            background: addCameraExistingId ? '#4338ca' : '#c7d2fe', color: 'white',
+                                            fontWeight: 600, cursor: addCameraExistingId ? 'pointer' : 'not-allowed',
+                                            display: 'flex', alignItems: 'center', gap: '0.4rem'
+                                        }}
+                                    >
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12" /></svg>
+                                        Ajouter
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* New camera form */}
+                        {addCameraMode === 'new' && (
+                            <div style={{ marginTop: '1rem' }}>
+                                <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>
+                                    N° Série d'une nouvelle caméra
+                                </label>
+                                <input
+                                    className="create-input"
+                                    style={{ width: '100%', padding: '0.6rem 1rem', borderRadius: '8px', border: '1px solid #d1d5db' }}
+                                    type="text"
+                                    placeholder="Ex: CAM-2024-001"
+                                    value={addCameraNewSerial}
+                                    onChange={(e) => setAddCameraNewSerial(e.target.value)}
+                                    autoFocus
+                                />
+                                <div className="modal-actions" style={{ marginTop: '1rem' }}>
+                                    <button type="button" className="modal-btn-cancel" onClick={() => setAddCameraMode(null)}>
+                                        ← Retour
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={confirmAddNewCamera}
+                                        disabled={!addCameraNewSerial.trim()}
+                                        style={{
+                                            padding: '0.5rem 1.2rem', borderRadius: '8px', border: 'none',
+                                            background: addCameraNewSerial.trim() ? '#10b981' : '#a7f3d0', color: 'white',
+                                            fontWeight: 600, cursor: addCameraNewSerial.trim() ? 'pointer' : 'not-allowed',
+                                            display: 'flex', alignItems: 'center', gap: '0.4rem'
+                                        }}
+                                    >
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12" /></svg>
+                                        Créer & Ajouter
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Close button for initial state */}
+                        {!addCameraMode && (
+                            <div style={{ marginTop: '1rem', textAlign: 'center' }}>
+                                <button type="button" className="modal-btn-cancel" onClick={() => setShowAddCameraModal(false)}>
+                                    Annuler
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
+
             {/* Add SIM Modal */}
             {showAddSimModal && (
                 <div className="modal-overlay" onClick={() => setShowAddSimModal(false)}>
@@ -1359,6 +1598,10 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                             <span className="nav-stat-value nav-stat-green">{totalActive}</span>
                             <span className="nav-stat-label">Actives</span>
                         </div>
+                        <div className="nav-stat">
+                            <span className="nav-stat-value nav-stat-yellow">{totalInactive}</span>
+                            <span className="nav-stat-label">Inactives</span>
+                        </div>
                     </div>
                     
                     <div className="navbar-actions">
@@ -1431,6 +1674,20 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                                     <option value="ENELP">ENELP</option>
                                     <option value="RESAUX">RESAUX</option>
                                 </select>
+                            </div>
+                            {/* Adresse IP */}
+                            <div className="dash-card">
+                                <div className="dash-card-header">
+                                    <h3>Adresse IP du réseau</h3>
+                                </div>
+                                <input
+                                    className="create-input"
+                                    type="text"
+                                    placeholder="Ex: 192.168.1.1"
+                                    value={data.adresse_ip}
+                                    onChange={(e) => setData('adresse_ip', e.target.value)}
+                                />
+                                {errors.adresse_ip && <span className="field-error">{errors.adresse_ip}</span>}
                             </div>
 
                             {/* Statut */}
@@ -1781,6 +2038,9 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                                 )}
                             </div>
 
+
+
+
                             {/* Sims */}
                             <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
                                 <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -1970,6 +2230,198 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                                     </div>
                                 )}
                             </div>
+
+
+                            {/* ── CAMÉRAS ── */}
+                        <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
+                            <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <h3>Caméras ({allCameras.filter(c => !data.cameras_to_delete.includes(c.id)).length + data.cameras_new_serials.length})</h3>
+                                <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+                                    {allCameras.filter(c => !data.cameras_to_delete.includes(c.id)).length > 0 && (
+                                        <button type="button" className="tpe-btn-delete" onClick={openDeleteCameraModal}>Supprimer</button>
+                                    )}
+                                    <button type="button" className="tpe-btn-add" onClick={openAddCameraModal}>+ Ajouter</button>
+                                </div>
+                            </div>
+                            {allCameras.length > 0 && (
+                                <div className="tpe-cards-grid">
+                                    {allCameras.map((camera) => {
+                                        const isMarked = data.cameras_to_delete.includes(camera.id);
+                                        return (
+                                            <div key={`camera-${camera.id}`} className={`tpe-card ${isMarked ? 'tpe-card-deleted' : ''}`}>
+                                                <span className="tpe-card-badge" style={{ background: '#fce7f3', color: '#9d174d', border: '1px solid #fbcfe8' }}>Caméra</span>
+                                                <span className="tpe-card-serial">{camera.camera_serie}</span>
+                                                {isMarked && <span className="tpe-card-tag-deleted">Marqué pour suppression</span>}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            )}
+                            {data.cameras_new_serials.length > 0 && (
+                                <div className="tpe-new-section">
+                                    <h4 className="tpe-new-title">Caméras en attente d'ajout</h4>
+                                    <div className="tpe-new-grid">
+                                        {data.cameras_new_serials.map((serial, index) => (
+                                            <div key={`pending-new-camera-${index}`} className="tpe-new-row" style={{ alignItems: 'center' }}>
+                                                <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                                    <span className="tpe-card-badge" style={{ background: '#d1fae5', color: '#065f46', border: '1px solid #a7f3d0', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px' }}>Nouveau</span>
+                                                    <span style={{ fontWeight: 500 }}>{serial}</span>
+                                                </div>
+                                                <button type="button" className="tpe-remove-btn" onClick={() => { const arr = [...data.cameras_new_serials]; arr.splice(index, 1); setData('cameras_new_serials', arr); }} title="Retirer">
+                                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                            {/* Add Camera Modal */}
+                            {showAddCameraModal && (
+                                <div className="modal-overlay" onClick={() => setShowAddCameraModal(false)}>
+                                    <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '480px' }}>
+                                        <div className="modal-icon-wrap">
+                                            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#4338ca" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="16" /><line x1="8" y1="12" x2="16" y2="12" /></svg>
+                                        </div>
+                                        <h3 className="modal-title">Ajouter une Caméra</h3>
+                                        <p className="modal-subtitle">Choisissez le type d'ajout</p>
+                                        {!addCameraMode && (
+                                            <div style={{ display: 'flex', gap: '0.8rem', marginTop: '1rem' }}>
+                                                <button type="button" onClick={() => setAddCameraMode('existing')}
+                                                    style={{ flex: 1, padding: '1rem', border: '2px solid #e0e7ff', borderRadius: '10px', background: '#f8f9ff', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem', transition: 'all 0.2s' }}
+                                                    onMouseOver={(e) => { e.currentTarget.style.borderColor = '#4338ca'; e.currentTarget.style.background = '#eef2ff'; }}
+                                                    onMouseOut={(e) => { e.currentTarget.style.borderColor = '#e0e7ff'; e.currentTarget.style.background = '#f8f9ff'; }}>
+                                                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#4338ca" strokeWidth="2"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                                                    <span style={{ fontWeight: 600, color: '#4338ca', fontSize: '0.9rem' }}>Caméra Existant</span>
+                                                    <span style={{ fontSize: '0.75rem', color: '#6b7280', textAlign: 'center' }}>Lier une caméra déjà dans la base</span>
+                                                </button>
+                                                <button type="button" onClick={() => setAddCameraMode('new')}
+                                                    style={{ flex: 1, padding: '1rem', border: '2px solid #d1fae5', borderRadius: '10px', background: '#f0fdf4', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem', transition: 'all 0.2s' }}
+                                                    onMouseOver={(e) => { e.currentTarget.style.borderColor = '#10b981'; e.currentTarget.style.background = '#ecfdf5'; }}
+                                                    onMouseOut={(e) => { e.currentTarget.style.borderColor = '#d1fae5'; e.currentTarget.style.background = '#f0fdf4'; }}>
+                                                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#10b981" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                                                    <span style={{ fontWeight: 600, color: '#065f46', fontSize: '0.9rem' }}>Nouvelle Caméra</span>
+                                                    <span style={{ fontSize: '0.75rem', color: '#6b7280', textAlign: 'center' }}>Créer une toute nouvelle caméra</span>
+                                                </button>
+                                            </div>
+                                        )}
+                                        {addCameraMode === 'existing' && (
+                                            <div style={{ marginTop: '1rem' }}>
+                                                <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>Sélectionner une caméra non liée</label>
+                                                <Select
+                                                    styles={customSelectStyles}
+                                                    placeholder="— Choisir une caméra —"
+                                                    value={unlinked_cameras.filter(c => !data.cameras_existing_ids.includes(c.id)).map(c => ({ value: c.id, label: c.camera_serie })).find(opt => opt.value.toString() === addCameraExistingId?.toString()) || null}
+                                                    onChange={(option) => setAddCameraExistingId(option ? option.value.toString() : '')}
+                                                    options={unlinked_cameras.filter(c => !data.cameras_existing_ids.includes(c.id)).map(c => ({ value: c.id, label: c.camera_serie }))}
+                                                    isClearable
+                                                    isSearchable
+                                                    noOptionsMessage={() => "Aucune caméra trouvée"}
+                                                />
+                                                <div className="modal-actions" style={{ marginTop: '1rem' }}>
+                                                    <button type="button" className="modal-btn-cancel" onClick={() => setAddCameraMode(null)}>← Retour</button>
+                                                    <button type="button" onClick={confirmAddExistingCamera} disabled={!addCameraExistingId}
+                                                        style={{ padding: '0.5rem 1.2rem', borderRadius: '8px', border: 'none', background: addCameraExistingId ? '#4338ca' : '#c7d2fe', color: 'white', fontWeight: 600, cursor: addCameraExistingId ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12" /></svg>
+                                                        Ajouter
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        )}
+                                        {addCameraMode === 'new' && (
+                                            <div style={{ marginTop: '1rem' }}>
+                                                <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>N° Série du nouvelle caméra</label>
+                                                <input className="create-input" style={{ width: '100%', padding: '0.6rem 1rem', borderRadius: '8px', border: '1px solid #d1d5db' }} type="text" placeholder="Ex: CAM-2024-001" value={addCameraNewSerial} onChange={(e) => setAddCameraNewSerial(e.target.value)} autoFocus />
+                                                <div className="modal-actions" style={{ marginTop: '1rem' }}>
+                                                    <button type="button" className="modal-btn-cancel" onClick={() => setAddCameraMode(null)}>← Retour</button>
+                                                    <button type="button" onClick={confirmAddNewCamera} disabled={!addCameraNewSerial.trim()}
+                                                        style={{ padding: '0.5rem 1.2rem', borderRadius: '8px', border: 'none', background: addCameraNewSerial.trim() ? '#10b981' : '#a7f3d0', color: 'white', fontWeight: 600, cursor: addCameraNewSerial.trim() ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12" /></svg>
+                                                        Créer & Ajouter
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        )}
+                                        {!addCameraMode && (
+                                            <div style={{ marginTop: '1rem', textAlign: 'center' }}>
+                                                <button type="button" className="modal-btn-cancel" onClick={() => setShowAddCameraModal(false)}>Annuler</button>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Delete Camera Modal */}
+                            {showDeleteCameraModal && (
+                                <div className="modal-overlay" onClick={() => setShowDeleteCameraModal(false)}>
+                                    <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+                                        <div className="modal-icon-wrap">
+                                            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#ef4444" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /></svg>
+                                        </div>
+                                        <h3 className="modal-title">Supprimer une Caméra</h3>
+                                        <p className="modal-subtitle">Choisissez la Caméra à retirer de cette station</p>
+                                        <Select
+                                            styles={customSelectStyles}
+                                            placeholder="— Sélectionner une Caméra —"
+                                            value={allCameras.filter(c => !data.cameras_to_delete.includes(c.id)).map(c => ({ value: c.id, label: c.camera_serie })).find(opt => opt.value === parseInt(selectedDeleteCameraId)) || null}
+                                            onChange={(option) => setSelectedDeleteCameraId(option ? option.value.toString() : '')}
+                                            options={allCameras.filter(c => !data.cameras_to_delete.includes(c.id)).map(c => ({ value: c.id, label: c.camera_serie }))}
+                                            isClearable
+                                            isSearchable
+                                            noOptionsMessage={() => "Aucune Caméra trouvée"}
+                                        />
+                                        <div className="modal-actions">
+                                            <button type="button" className="modal-btn-cancel" onClick={() => setShowDeleteCameraModal(false)}>Annuler</button>
+                                            <button type="button" className="modal-btn-danger" onClick={confirmDeleteCamera} disabled={!selectedDeleteCameraId}>
+                                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                                                Confirmer la suppression
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                            {/* SNTL */}
+                            <div className="dash-card">
+                                <div className="dash-card-header">
+                                    <h3>SNTL</h3>
+                                </div>
+                                <button
+                                    className={`toggle-btn ${data.SNTL ? 'toggle-on' : 'toggle-off'}`}
+                                    onClick={() => setData('SNTL', !data.SNTL)}
+                                    type="button"
+                                >
+                                    <div className="toggle-track">
+                                        <div className="toggle-thumb"></div>
+                                    </div>
+                                    <span className="toggle-text">
+                                        {data.SNTL ? 'Oui' : 'Non'}
+                                    </span>
+                                </button>
+
+                                {data.SNTL && (
+                                    <div style={{ marginTop: '1rem' }}>
+                                        <label style={{ display: 'block', marginBottom: '0.4rem', fontSize: '0.85rem', fontWeight: 600 }}>
+                                            Code SNTL (7 caractères)
+                                        </label>
+                                        <input
+                                            className="create-input"
+                                            type="text"
+                                            maxLength={7}
+                                            placeholder="Ex: AB12345"
+                                            value={data.sntl_code}
+                                            onChange={(e) => setData('sntl_code', e.target.value.toUpperCase())}
+                                            style={{ border: errors.sntl_code ? '1px solid #ef4444' : '1px solid var(--border)' }}
+                                        />
+                                        {errors.sntl_code && (
+                                            <span style={{ color: '#ef4444', fontSize: '0.75rem' }}>{errors.sntl_code}</span>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+
+                        
+
 
                         </div>
 

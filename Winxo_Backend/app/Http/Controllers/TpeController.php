@@ -22,6 +22,7 @@ class TpeController extends Controller
 
         $totalStations = Station::where('FLAG', true)->count();
         $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
+        $totalInactive = Station::where('FLAG', true)->where('statut_de_la_station', '!=', 'Opérationnelle')->count();
 
         $query = Tpe::with('stations');
 
@@ -61,6 +62,7 @@ class TpeController extends Controller
                 'totalVeriphone' => $totalVeriphone,
                 'totalStations' => $totalStations,
                 'totalActive' => $totalActive,
+                'totalInactive' => $totalInactive,
             ],
             'chartData' => [
                 'Android'  => $totalAndroid,
@@ -77,12 +79,13 @@ class TpeController extends Controller
             ->get();
         $totalStations = Station::where('FLAG', true)->count();
         $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
-
+        $totalInactive = Station::where('FLAG', true)->where('statut_de_la_station', '!=', 'Opérationnelle')->count();
         return Inertia::render('Tpes/Create', [
             'stations' => $stations,
             'stats' => [
                 'totalStations' => $totalStations,
                 'totalActive' => $totalActive,
+                'totalInactive' => $totalInactive,
             ],
         ]);
     }
@@ -113,13 +116,14 @@ class TpeController extends Controller
             ->get();
         $totalStations = Station::where('FLAG', true)->count();
         $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
-
+        $totalInactive = Station::where('FLAG', true)->where('statut_de_la_station', '!=', 'Opérationnelle')->count();
         return Inertia::render('Tpes/Edit', [
             'tpe' => $tpe,
             'stations' => $stations,
             'stats' => [
                 'totalStations' => $totalStations,
                 'totalActive' => $totalActive,
+                'totalInactive' => $totalInactive,
             ],
         ]);
     }

@@ -59,7 +59,7 @@ export default function Show({ station , stats }) {
         window.location.href = url;
         setShowTpeSelectionModal(false);
     };
-    const { totalStations, totalActive } = stats;
+    const { totalStations, totalActive , totalInactive } = stats;
     const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
     return (
@@ -92,6 +92,10 @@ export default function Show({ station , stats }) {
                         <div className="nav-stat">
                             <span className="nav-stat-value nav-stat-green">{totalActive}</span>
                             <span className="nav-stat-label">Actives</span>
+                        </div>
+                        <div className="nav-stat">
+                            <span className="nav-stat-value nav-stat-yellow">{totalInactive}</span>
+                            <span className="nav-stat-label">Inactives</span>
                         </div>
                     </div>
 
@@ -169,6 +173,10 @@ export default function Show({ station , stats }) {
                                 <span className="detail-card-value">{station.type_station || '—'}</span>
                             </div>
                             <div className="detail-card">
+                                <span className="detail-card-label">Adresse IP</span>
+                                <span className="detail-card-value">{station.adresse_ip || '—'}</span>
+                            </div>
+                            <div className="detail-card">
                                 <span className="detail-card-label">Statut</span>
                                 <span className={`detail-card-value ${station.statut_de_la_station === 'Opérationnelle' ? 'detail-card-value-green' : ''}`}>
                                     {station.statut_de_la_station === 'Opérationnelle' ? 'Opérationnelle' : 'Inactive'}
@@ -206,8 +214,8 @@ export default function Show({ station , stats }) {
                             </div>
                             <div className="detail-card">
                                 <span className="detail-card-label">SNTL</span>
-                                <span className={`detail-card-value ${station.SNTL ? 'detail-card-value-green' : ''}`}>
-                                    {station.SNTL ? 'Oui ✓' : 'Non ✗'}
+                                <span className={`detail-card-value ${station.sntl ? 'detail-card-value-green' : ''}`}>
+                                    {station.sntl ? 'Oui ✓' : 'Non ✗'}
                                 </span>
                             </div>
                             <div className="detail-card">
@@ -232,6 +240,12 @@ export default function Show({ station , stats }) {
                                 <span className="detail-card-label">Fibre Optique</span>
                                 <span className={`detail-card-value ${station.fibre_optiques && station.fibre_optiques.length > 0 ? 'detail-card-value-green' : ''}`}>
                                     {station.fibre_optiques && station.fibre_optiques.length > 0 ? 'Oui ✓' : 'Non ✗'}
+                                </span>
+                            </div>
+                            <div className="detail-card">
+                                <span className="detail-card-label">Caméra</span>
+                                <span className={`detail-card-value ${station.cameras && station.cameras.length > 0 ? 'detail-card-value-green' : ''}`}>
+                                    {station.cameras && station.cameras.length > 0 ? 'Oui ✓' : 'Non ✗'}
                                 </span>
                             </div>
                         </div>
@@ -388,17 +402,32 @@ export default function Show({ station , stats }) {
                             </div>
                         ) : null}
 
+                        {/* Caméras */}
+                        {station.cameras && station.cameras.length > 0 ? (
+                            <div className="collection-section">
+                                <h3 className="section-title">Caméras</h3>
+                                <div className="detail-grid">
+                                    {station.cameras.map((camera, index) => (
+                                        <div key={camera.id} className="detail-card">
+                                            <span className="detail-card-label">Caméra N° Série {station.cameras.length > 1 ? `(${index + 1})` : ''}</span>
+                                            <span className="detail-card-value detail-card-value-blue">{camera.camera_serie}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        ) : null}
+
                         {/* Action Row */}
                         <div className="save-row">
-                            {/* <button className="delete-btn" onClick={handleDelete}>
+                            <button className="delete-btn" onClick={handleDelete}>
                                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
                                     <polyline points="3 6 5 6 21 6" />
                                     <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
                                     <line x1="10" y1="11" x2="10" y2="17" />
                                     <line x1="14" y1="11" x2="14" y2="17" />
                                 </svg>
-                                Supprimer la station
-                            </button> */}
+                                Supprimer 
+                            </button> 
                             <Link href={`/stations/${station.numero}/edit`} className="modify-btn">
                                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
                                     <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />

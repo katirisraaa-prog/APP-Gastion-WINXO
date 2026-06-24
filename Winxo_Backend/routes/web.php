@@ -9,6 +9,9 @@ use App\Http\Controllers\SimController;
 use App\Http\Controllers\OnduleurController;
 use App\Http\Controllers\SocleController;
 use App\Http\Controllers\TransferController;
+use App\Http\Controllers\CameraController;
+use App\Http\Controllers\PeplinkController;
+use App\Http\Controllers\FibreOptiqueController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -49,8 +52,11 @@ Route::middleware('auth')->group(function () {
     Route::resource('sims', SimController::class)->except(['show']);
     Route::resource('onduleurs', OnduleurController::class)->except(['show']);
     Route::resource('socles', SocleController::class)->except(['show']);
-    // Route::resource('cameras', CameraController::class)->except(['show']);
-
+    Route::resource('cameras', CameraController::class)->except(['show']);
+    Route::resource('peplinks', PeplinkController::class)->except(['show']);
+    Route::resource('fibres-optiques', FibreOptiqueController::class)
+    ->parameters(['fibres-optiques' => 'fibre_optique'])
+    ->except(['show']);
     // Formulaire routes (protected — dev team)
     Route::get('/formulaires', [TpeDeliveryController::class , 'index'])->name('formulaires.index');
     Route::get('/formulaires/create', [TpeDeliveryController::class , 'create'])->name('formulaires.create');

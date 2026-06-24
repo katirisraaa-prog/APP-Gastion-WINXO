@@ -18,6 +18,7 @@ class FusionController extends Controller
         $totalFusions = Fusion::count();
         $totalStations = Station::where('FLAG', true)->count();
         $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
+        $totalInactive = Station::where('FLAG', true)->where('statut_de_la_station', '!=', 'Opérationnelle')->count();
 
         $query = Fusion::with('stations');
 
@@ -49,6 +50,7 @@ class FusionController extends Controller
             'stats' => [
                 'totalStations' => $totalStations,
                 'totalActive' => $totalActive,
+                'totalInactive' => $totalInactive,
                 'totalFusions' => $totalFusions,
             ],
         ]);
@@ -62,12 +64,14 @@ class FusionController extends Controller
             ->get();
         $totalStations = Station::where('FLAG', true)->count();
         $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
+        $totalInactive = Station::where('FLAG', true)->where('statut_de_la_station', '!=', 'Opérationnelle')->count();
 
         return Inertia::render('Fusions/Create', [
             'stations' => $stations,
             'stats' => [
                 'totalStations' => $totalStations,
                 'totalActive' => $totalActive,
+                'totalInactive' => $totalInactive,
             ],
         ]);
     }
@@ -81,6 +85,7 @@ class FusionController extends Controller
         ]);
         $totalStations = Station::where('FLAG', true)->count();
         $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
+        $totalInactive = Station::where('FLAG', true)->where('statut_de_la_station', '!=', 'Opérationnelle')->count();
 
         $fusion = Fusion::create([
             'num_serie_fusion' => $validated['num_serie_fusion'],
@@ -100,13 +105,14 @@ class FusionController extends Controller
             ->get();
         $totalStations = Station::where('FLAG', true)->count();
         $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
-
+        $totalInactive = Station::where('FLAG', true)->where('statut_de_la_station', '!=', 'Opérationnelle')->count();
         return Inertia::render('Fusions/Edit', [
             'fusion'   => $fusion,
             'stations' => $stations,
             'stats' => [
                 'totalStations' => $totalStations,
                 'totalActive' => $totalActive,
+                'totalInactive' => $totalInactive,
             ],
         ]);
     }
@@ -120,7 +126,7 @@ class FusionController extends Controller
         ]);
         $totalStations = Station::where('FLAG', true)->count();
         $totalActive = Station::where('FLAG', true)->where('statut_de_la_station', 'Opérationnelle')->count();
-
+        $totalInactive = Station::where('FLAG', true)->where('statut_de_la_station', '!=', 'Opérationnelle')->count();
         $fusion->update([
             'num_serie_fusion' => $validated['num_serie_fusion'],
             'version'          => $validated['version'],
