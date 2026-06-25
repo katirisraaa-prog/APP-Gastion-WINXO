@@ -132,6 +132,7 @@ export default function FibresOptiquesIndex({ fibres, filters, stats }) {
                                         <th>Code SAP</th>
                                         <th className="col-nom-station">Nom de Station</th>
                                         <th className={`th-sortable ${sortBy === 'num_serie' ? 'th-sort-active' : ''}`} onClick={() => handleSort('num_serie')}>N° Série {sortArrow('num_serie')}</th>
+                                        <th className={`th-sortable ${sortBy === 'operator' ? 'th-sort-active' : ''}`} onClick={() => handleSort('operator')}>Opérateur {sortArrow('operator')}</th>
                                         <th>Actions</th>
                                     </tr>
                                 </thead>
@@ -143,6 +144,14 @@ export default function FibresOptiquesIndex({ fibres, filters, stats }) {
                                                 <td className="table-code">{station?.code_sap || '—'}</td>
                                                 <td className="table-station-name">{station?.nom_station || '—'}</td>
                                                 <td>{fibre.num_serie}</td>
+                                                <td>
+                                                    {fibre.operator ? (
+                                                        <span className="table-badge table-badge-blue">{fibre.operator}</span>
+                                                    ) : (
+                                                        <span className="table-badge table-badge-muted">—</span>
+                                                    )}
+                                                </td>
+
                                                 <td onClick={e => e.stopPropagation()} style={{ display: 'flex', gap: '0.5rem' }}>
                                                     <Link href={`/fibres-optiques/${fibre.id_fibre_optique}/edit`} className="modify-btn">Modifier</Link>
                                                     <button onClick={() => handleDelete(fibre)} className="delete-btn">Supprimer</button>

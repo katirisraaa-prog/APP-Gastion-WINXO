@@ -382,6 +382,8 @@ export default function Show({ station , stats }) {
                                         <div key={peplink.id_peplink} className="detail-card">
                                             <span className="detail-card-label">Peplink N° Série {station.peplinks.length > 1 ? `(${index + 1})` : ''}</span>
                                             <span className="detail-card-value detail-card-value-blue">{peplink.num_serie}</span>
+                                            <span className="detail-card-label" style={{ marginTop: '0.5rem' }}>Point d'Accès</span>
+                                            <span className="detail-card-value">{peplink.point_acces || '—'}</span>
                                         </div>
                                     ))}
                                 </div>
@@ -396,11 +398,17 @@ export default function Show({ station , stats }) {
                                         <div key={fibre.id_fibre_optique} className="detail-card">
                                             <span className="detail-card-label">Fibre Optique N° Série {station.fibre_optiques.length > 1 ? `(${index + 1})` : ''}</span>
                                             <span className="detail-card-value detail-card-value-blue">{fibre.num_serie}</span>
+                                            <span className="detail-card-label" style={{ marginTop: '0.5rem' }}>Opérateur</span>
+                                            <span className="detail-card-value">{fibre.operator || '—'}</span>
                                         </div>
                                     ))}
                                 </div>
                             </div>
                         ) : null}
+
+
+
+
 
                         {/* Caméras */}
                         {station.cameras && station.cameras.length > 0 ? (

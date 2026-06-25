@@ -91,6 +91,7 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
     const [addPeplinkMode, setAddPeplinkMode] = useState(null);
     const [addPeplinkExistingId, setAddPeplinkExistingId] = useState('');
     const [addPeplinkNewSerial, setAddPeplinkNewSerial] = useState('');
+    const [addPeplinkNewPointAcces, setAddPeplinkNewPointAcces] = useState('');
     const [showDeletePeplinkModal, setShowDeletePeplinkModal] = useState(false);
     const [selectedDeletePeplinkId, setSelectedDeletePeplinkId] = useState('');
 
@@ -99,6 +100,7 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
     const [addFibreMode, setAddFibreMode] = useState(null);
     const [addFibreExistingId, setAddFibreExistingId] = useState('');
     const [addFibreNewSerial, setAddFibreNewSerial] = useState('');
+    const [addFibreNewOperator, setAddFibreNewOperator] = useState('');
     const [showDeleteFibreModal, setShowDeleteFibreModal] = useState(false);
     const [selectedDeleteFibreId, setSelectedDeleteFibreId] = useState('');
 
@@ -144,9 +146,11 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
         fusions_to_delete: [],
         onduleurs_to_delete: [],
         peplinks_new_serials: [],
+        peplinks_point_acces: [],
         peplinks_existing_ids: [],
         peplinks_to_delete: [],
         fibre_optiques_new_serials: [],
+        fibre_optiques_operators: [],
         fibre_optiques_existing_ids: [],
         fibre_optiques_to_delete: [],
         cameras_to_delete: [],
@@ -394,6 +398,7 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
         setAddPeplinkMode(null);
         setAddPeplinkExistingId('');
         setAddPeplinkNewSerial('');
+        setAddPeplinkNewPointAcces('');
         setShowAddPeplinkModal(true);
     };
     const confirmAddExistingPeplink = () => {
@@ -407,15 +412,21 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
     const confirmAddNewPeplink = () => {
         if (!addPeplinkNewSerial.trim()) return;
         setData('peplinks_new_serials', [...data.peplinks_new_serials, addPeplinkNewSerial.trim()]);
+        setData('peplinks_point_acces', [...data.peplinks_point_acces, addPeplinkNewPointAcces.trim()]);
         setShowAddPeplinkModal(false);
     };
     const handleRemovePendingPeplink = (id) => {
         setData('peplinks_existing_ids', data.peplinks_existing_ids.filter(i => i !== id));
     };
+
     const handleRemovePendingNewPeplink = (index) => {
         const arr = [...data.peplinks_new_serials];
         arr.splice(index, 1);
         setData('peplinks_new_serials', arr);
+
+        const arrPA = [...data.peplinks_point_acces];
+        arrPA.splice(index, 1);
+        setData('peplinks_point_acces', arrPA);
     };
     const openDeletePeplinkModal = () => {
         setSelectedDeletePeplinkId('');
@@ -436,6 +447,7 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
         setAddFibreMode(null);
         setAddFibreExistingId('');
         setAddFibreNewSerial('');
+        setAddFibreNewOperator('');
         setShowAddFibreModal(true);
     };
     const confirmAddExistingFibre = () => {
@@ -449,6 +461,7 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
     const confirmAddNewFibre = () => {
         if (!addFibreNewSerial.trim()) return;
         setData('fibre_optiques_new_serials', [...data.fibre_optiques_new_serials, addFibreNewSerial.trim()]);
+        setData('fibre_optiques_operators', [...data.fibre_optiques_operators, addFibreNewOperator]);
         setShowAddFibreModal(false);
     };
     const handleRemovePendingFibre = (id) => {
@@ -458,6 +471,10 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
         const arr = [...data.fibre_optiques_new_serials];
         arr.splice(index, 1);
         setData('fibre_optiques_new_serials', arr);
+
+        const arrOp = [...data.fibre_optiques_operators];
+        arrOp.splice(index, 1);
+        setData('fibre_optiques_operators', arrOp);
     };
     const openDeleteFibreModal = () => {
         setSelectedDeleteFibreId('');
@@ -518,7 +535,7 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
             onSuccess: () => {
                 setSaved(true);
                 setTimeout(() => setSaved(false), 2500);
-                reset('tpe_android_serials', 'tpe_veriphone_serials', 'socles_series', 'socles_existing_ids', 'tpes_existing_ids', 'fusions_existing_ids', 'onduleurs_existing_ids', 'sims_existing_ids', 'tpes_to_delete', 'socles_to_delete', 'fusions_to_delete', 'onduleurs_to_delete', 'peplinks_new_serials', 'peplinks_existing_ids', 'peplinks_to_delete', 'fibre_optiques_new_serials', 'fibre_optiques_existing_ids', 'fibre_optiques_to_delete' , 'cameras_new_serials', 'cameras_existing_ids', 'cameras_to_delete');
+                reset('tpe_android_serials', 'tpe_veriphone_serials', 'socles_series', 'socles_existing_ids', 'tpes_existing_ids', 'fusions_existing_ids', 'onduleurs_existing_ids', 'sims_existing_ids', 'tpes_to_delete', 'socles_to_delete', 'fusions_to_delete', 'onduleurs_to_delete', 'peplinks_new_serials' , 'peplinks_point_acces','peplinks_existing_ids', 'peplinks_to_delete', 'fibre_optiques_new_serials', 'fibre_optiques_operators', 'fibre_optiques_existing_ids', 'fibre_optiques_to_delete' , 'cameras_new_serials', 'cameras_existing_ids', 'cameras_to_delete');
             },
         });
     };
@@ -1411,10 +1428,15 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                                 </div>
                             </div>
                         )}
+
                         {addPeplinkMode === 'new' && (
                             <div style={{ marginTop: '1rem' }}>
                                 <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>N° Série du nouveau peplink</label>
                                 <input className="create-input" style={{ width: '100%', padding: '0.6rem 1rem', borderRadius: '8px', border: '1px solid #d1d5db' }} type="text" placeholder="Ex: PEP-2024-001" value={addPeplinkNewSerial} onChange={(e) => setAddPeplinkNewSerial(e.target.value)} autoFocus />
+
+                                <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', marginTop: '0.8rem', display: 'block' }}>Point d'Accès</label>
+                                <input className="create-input" style={{ width: '100%', padding: '0.6rem 1rem', borderRadius: '8px', border: '1px solid #d1d5db' }} type="text" placeholder="Ex: AP-001" value={addPeplinkNewPointAcces} onChange={(e) => setAddPeplinkNewPointAcces(e.target.value)} />
+
                                 <div className="modal-actions" style={{ marginTop: '1rem' }}>
                                     <button type="button" className="modal-btn-cancel" onClick={() => setAddPeplinkMode(null)}>← Retour</button>
                                     <button type="button" onClick={confirmAddNewPeplink} disabled={!addPeplinkNewSerial.trim()}
@@ -1520,6 +1542,15 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                             <div style={{ marginTop: '1rem' }}>
                                 <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', display: 'block' }}>N° Série de la nouvelle fibre</label>
                                 <input className="create-input" style={{ width: '100%', padding: '0.6rem 1rem', borderRadius: '8px', border: '1px solid #d1d5db' }} type="text" placeholder="Ex: FIB-2024-001" value={addFibreNewSerial} onChange={(e) => setAddFibreNewSerial(e.target.value)} autoFocus />
+
+                                <label style={{ fontSize: '0.85rem', fontWeight: 500, color: '#374151', marginBottom: '0.4rem', marginTop: '0.8rem', display: 'block' }}>Opérateur</label>
+                                <select className="dash-select" style={{ width: '100%', padding: '0.6rem 1rem', borderRadius: '8px', border: '1px solid #d1d5db' }} value={addFibreNewOperator} onChange={(e) => setAddFibreNewOperator(e.target.value)}>
+                                    <option value="">-- Choisir un opérateur --</option>
+                                    <option value="IAM">IAM</option>
+                                    <option value="ORANGE">ORANGE</option>
+                                    <option value="INWI">INWI</option>
+                                </select>
+
                                 <div className="modal-actions" style={{ marginTop: '1rem' }}>
                                     <button type="button" className="modal-btn-cancel" onClick={() => setAddFibreMode(null)}>← Retour</button>
                                     <button type="button" onClick={confirmAddNewFibre} disabled={!addFibreNewSerial.trim()}
@@ -1530,6 +1561,8 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                                 </div>
                             </div>
                         )}
+                        
+
                         {!addFibreMode && (
                             <div style={{ marginTop: '1rem', textAlign: 'center' }}>
                                 <button type="button" className="modal-btn-cancel" onClick={() => setShowAddFibreModal(false)}>Annuler</button>
@@ -1821,15 +1854,6 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                                 <button className={`toggle-btn ${data.fidelite === 'OUI' ? 'toggle-on' : 'toggle-off'}`} onClick={() => handleToggle('fidelite', 'OUI', 'NON')} type="button">
                                     <div className="toggle-track"><div className="toggle-thumb"></div></div>
                                     <span className="toggle-text">{data.fidelite === 'OUI' ? 'Activé' : 'Désactivé'}</span>
-                                </button>
-                            </div>
-
-                            {/* SNTL Toggle */}
-                            <div className="dash-card">
-                                <div className="dash-card-header"><h3>SNTL</h3></div>
-                                <button className={`toggle-btn ${data.SNTL ? 'toggle-on' : 'toggle-off'}`} onClick={() => setData('SNTL', !data.SNTL)} type="button">
-                                    <div className="toggle-track"><div className="toggle-thumb"></div></div>
-                                    <span className="toggle-text">{data.SNTL ? 'Oui' : 'Non'}</span>
                                 </button>
                             </div>
 
@@ -2127,6 +2151,9 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                                                 <div key={`peplink-${peplink.id_peplink}`} className={`tpe-card ${isMarked ? 'tpe-card-deleted' : ''}`}>
                                                     <span className="tpe-card-badge" style={{ background: '#fef3c7', color: '#92400e', border: '1px solid #fcd34d' }}>Peplink</span>
                                                     <span className="tpe-card-serial">{peplink.num_serie}</span>
+                                                    <span style={{ fontSize: '0.75rem', color: '#6b7280', marginTop: '0.3rem' }}>
+                                                        Point d'accès : <strong>{peplink.point_acces || '—'}</strong>
+                                                    </span>
                                                     {isMarked && <span className="tpe-card-tag-deleted">Marqué pour suppression</span>}
                                                 </div>
                                             );
@@ -2191,6 +2218,9 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                                                 <div key={`fibre-${fibre.id_fibre_optique}`} className={`tpe-card ${isMarked ? 'tpe-card-deleted' : ''}`}>
                                                     <span className="tpe-card-badge" style={{ background: '#e0f2fe', color: '#0369a1', border: '1px solid #7dd3fc' }}>Fibre</span>
                                                     <span className="tpe-card-serial">{fibre.num_serie}</span>
+                                                    <span style={{ fontSize: '0.75rem', color: '#6b7280', marginTop: '0.3rem' }}>
+                                                        Opérateur : <strong>{fibre.operator || '—'}</strong>
+                                                    </span>
                                                     {isMarked && <span className="tpe-card-tag-deleted">Marqué pour suppression</span>}
                                                 </div>
                                             );

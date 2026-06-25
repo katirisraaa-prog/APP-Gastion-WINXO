@@ -10,6 +10,7 @@ export default function Create({ stations, stats }) {
     const { data, setData, post, processing, errors } = useForm({
         id_station: '',
         num_serie: '',
+        operator: '',
     });
 
     const handleSubmit = () => {
@@ -135,6 +136,23 @@ export default function Create({ stations, stats }) {
                                     onChange={(e) => setData('num_serie', e.target.value)}
                                 />
                                 {errors.num_serie && <span className="field-error">{errors.num_serie}</span>}
+                            </div>
+
+                            <div className="dash-card">
+                                <div className="dash-card-header">
+                                    <h3>Opérateur</h3>
+                                </div>
+                                <select
+                                    className="dash-select"
+                                    value={data.operator}
+                                    onChange={(e) => setData('operator', e.target.value)}
+                                >
+                                    <option value="">-- Choisir un opérateur --</option>
+                                    <option value="IAM">IAM</option>
+                                    <option value="ORANGE">ORANGE</option>
+                                    <option value="INWI">INWI</option>
+                                </select>
+                                {errors.operator && <span className="field-error">{errors.operator}</span>}
                             </div>
                         </div>
 

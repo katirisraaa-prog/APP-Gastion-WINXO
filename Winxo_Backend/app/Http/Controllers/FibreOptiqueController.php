@@ -32,7 +32,7 @@ class FibreOptiqueController extends Controller
             });
         }
 
-        $allowedSorts = ['num_serie'];
+        $allowedSorts = ['num_serie' , 'operator'];
         if ($sortBy && in_array($sortBy, $allowedSorts)) {
             $query->orderBy($sortBy, $sortDir === 'desc' ? 'desc' : 'asc');
         }
@@ -79,10 +79,12 @@ class FibreOptiqueController extends Controller
         $validated = $request->validate([
             'id_station' => 'nullable|exists:stations,numero',
             'num_serie'  => 'required|string|unique:fibre_optique,num_serie',
+            'operator'   => 'nullable|in:IAM,ORANGE,INWI',
         ]);
 
         $fibre = FibreOptique::create([
             'num_serie' => $validated['num_serie'],
+            'operator' => $validated['operator'] ?? null,
         ]);
         if (!empty($validated['id_station'])) {
             $fibre->stations()->attach($validated['id_station']);
@@ -115,9 +117,13 @@ class FibreOptiqueController extends Controller
         $validated = $request->validate([
             'id_station' => 'nullable|exists:stations,numero',
             'num_serie'  => 'required|string|unique:fibre_optique,num_serie,' . $fibre_optique->id_fibre_optique . ',id_fibre_optique',
+            'operator'   => 'nullable|in:IAM,ORANGE,INWI',
         ]);
 
-        $fibre_optique->update(['num_serie' => $validated['num_serie']]);
+        $fibre_optique->update([
+            'num_serie' => $validated['num_serie'],
+            'operator' => $validated['operator'] ?? null,
+        ]);
         if (!empty($validated['id_station'])) {
             $fibre_optique->stations()->sync([$validated['id_station']]);
         }

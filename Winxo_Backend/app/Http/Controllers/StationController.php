@@ -504,8 +504,10 @@ class StationController extends Controller
             'sims.*.sim_serie' => 'required_with:sims|string',
             'peplink_num_serie'   => 'nullable|string|max:100',
             'peplink_installe'    => 'nullable|string|max:10',
+            'peplink_point_acces'  => 'nullable|string|max:100',
             'fibre_num_serie'     => 'nullable|string|max:100',
             'fibre_installe'      => 'nullable|string|max:10',
+            'fibre_operator'       => 'nullable|in:IAM,ORANGE,INWI',
             'camera_serie'    => 'nullable|string|max:100',
             'camera_installe'     => 'nullable|string|max:10',
         ]);
@@ -558,15 +560,30 @@ class StationController extends Controller
             $station->onduleurs()->syncWithoutDetaching([$onduleur->id_onduleur]);
         }
 
+
         // Handle Peplink
         if ($request->peplink_installe === 'Oui' && !empty($request->peplink_num_serie)) {
-            $peplink = \App\Models\Peplink::firstOrCreate(['num_serie' => $request->peplink_num_serie]);
+            $peplink = \App\Models\Peplink::firstOrCreate(
+                ['num_serie' => $request->peplink_num_serie],
+                ['point_acces' => $request->peplink_point_acces ?? null]
+            );
+            // Met à jour le point d'accès même si le peplink existait déjà
+            if (!empty($request->peplink_point_acces)) {
+                $peplink->update(['point_acces' => $request->peplink_point_acces]);
+            }
             $station->peplinks()->syncWithoutDetaching([$peplink->id_peplink]);
         }
 
         // Handle Fibre Optique
         if ($request->fibre_installe === 'Oui' && !empty($request->fibre_num_serie)) {
-            $fibre = \App\Models\FibreOptique::firstOrCreate(['num_serie' => $request->fibre_num_serie]);
+            $fibre = \App\Models\FibreOptique::firstOrCreate(
+                ['num_serie' => $request->fibre_num_serie],
+                ['operator' => $request->fibre_operator ?? null]
+            );
+            // Met à jour l'opérateur même si la fibre existait déjà
+            if (!empty($request->fibre_operator)) {
+                $fibre->update(['operator' => $request->fibre_operator]);
+            }
             $station->fibreOptiques()->syncWithoutDetaching([$fibre->id_fibre_optique]);
         }
 
@@ -657,12 +674,16 @@ class StationController extends Controller
             'tpes_to_delete.*' => 'nullable|integer',
             'peplinks_new_serials' => 'nullable|array',
             'peplinks_new_serials.*' => 'nullable|string',
+            'peplinks_point_acces' => 'nullable|array',
+            'peplinks_point_acces.*' => 'nullable|string',
             'peplinks_existing_ids' => 'nullable|array',
             'peplinks_existing_ids.*' => 'nullable|integer',
             'peplinks_to_delete' => 'nullable|array',
             'peplinks_to_delete.*' => 'nullable|integer',
             'fibre_optiques_new_serials' => 'nullable|array',
             'fibre_optiques_new_serials.*' => 'nullable|string',
+            'fibre_optiques_operators' => 'nullable|array',
+            'fibre_optiques_operators.*' => 'nullable|in:IAM,ORANGE,INWI',
             'fibre_optiques_existing_ids' => 'nullable|array',
             'fibre_optiques_existing_ids.*' => 'nullable|integer',
             'fibre_optiques_to_delete' => 'nullable|array',
@@ -873,11 +894,19 @@ class StationController extends Controller
             }
         }
 
-        // Add new Peplinks by serial
+
+        // Add new Peplinks by serial (avec point d'accès)
         if ($request->has('peplinks_new_serials') && is_array($request->peplinks_new_serials)) {
-            foreach ($request->peplinks_new_serials as $serial) {
+            foreach ($request->peplinks_new_serials as $index => $serial) {
                 if (!empty($serial)) {
-                    $peplink = Peplink::firstOrCreate(['num_serie' => $serial]);
+                    $pointAcces = $request->peplinks_point_acces[$index] ?? null;
+                    $peplink = Peplink::firstOrCreate(
+                        ['num_serie' => $serial],
+                        ['point_acces' => $pointAcces]
+                    );
+                    if (!empty($pointAcces)) {
+                        $peplink->update(['point_acces' => $pointAcces]);
+                    }
                     $station->peplinks()->syncWithoutDetaching([$peplink->id_peplink]);
                 }
             }
@@ -900,11 +929,18 @@ class StationController extends Controller
             }
         }
 
-        // Add new Fibre Optiques by serial
+        // Add new Fibre Optiques by serial (avec opérateur)
         if ($request->has('fibre_optiques_new_serials') && is_array($request->fibre_optiques_new_serials)) {
-            foreach ($request->fibre_optiques_new_serials as $serial) {
+            foreach ($request->fibre_optiques_new_serials as $index => $serial) {
                 if (!empty($serial)) {
-                    $fibre = FibreOptique::firstOrCreate(['num_serie' => $serial]);
+                    $operator = $request->fibre_optiques_operators[$index] ?? null;
+                    $fibre = FibreOptique::firstOrCreate(
+                        ['num_serie' => $serial],
+                        ['operator' => $operator]
+                    );
+                    if (!empty($operator)) {
+                        $fibre->update(['operator' => $operator]);
+                    }
                     $station->fibreOptiques()->syncWithoutDetaching([$fibre->id_fibre_optique]);
                 }
             }

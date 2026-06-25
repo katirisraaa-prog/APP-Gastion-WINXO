@@ -35,8 +35,10 @@ export default function Create({ all_socles = [], stats }) {
         socle_serials: [],
         peplink_num_serie: '',
         peplink_installe: '',
+        peplink_point_acces: '',
         fibre_num_serie: '',
         fibre_installe: '',
+        fibre_operator: '',
         camera_serie: '',
         camera_installe: '',
     });
@@ -517,6 +519,15 @@ export default function Create({ all_socles = [], stats }) {
                                         onChange={(e) => setData('peplink_num_serie', e.target.value)}
                                     />
                                     {errors.peplink_num_serie && <span className="field-error">{errors.peplink_num_serie}</span>}
+                                    <div className="dash-card-header" style={{ marginTop: '1rem' }}><h3>Point d'Accès (Peplink)</h3></div>
+                                    <input
+                                        className="create-input"
+                                        type="text"
+                                        placeholder="Point d'Accès"
+                                        value={data.peplink_point_acces}
+                                        onChange={(e) => setData('peplink_point_acces', e.target.value)}
+                                    />
+                                    {errors.peplink_point_acces && <span className="field-error">{errors.peplink_point_acces}</span>}
                                 </div>
                             )}
 
@@ -546,7 +557,20 @@ export default function Create({ all_socles = [], stats }) {
                                         onChange={(e) => setData('fibre_num_serie', e.target.value)}
                                     />
                                     {errors.fibre_num_serie && <span className="field-error">{errors.fibre_num_serie}</span>}
+                                    <div className="dash-card-header" style={{ marginTop: '1rem' }}><h3>Opérateur (Fibre Optique)</h3></div>
+                                        <select
+                                            className="dash-select"
+                                            value={data.fibre_operator}
+                                            onChange={(e) => setData('fibre_operator', e.target.value)}
+                                        >
+                                            <option value="">-- Choisir un opérateur --</option>
+                                            <option value="IAM">IAM</option>
+                                            <option value="ORANGE">ORANGE</option>
+                                            <option value="INWI">INWI</option>
+                                        </select>
+                                        {errors.fibre_operator && <span className="field-error">{errors.fibre_operator}</span>}
                                 </div>
+                                
                             )}
 
                             {/* Caméra Toggle */}

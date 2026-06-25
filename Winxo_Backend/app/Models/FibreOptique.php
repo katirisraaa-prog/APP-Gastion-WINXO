@@ -12,6 +12,7 @@ class FibreOptique extends Model
 
     protected $fillable = [
         'num_serie',
+        'operator',
     ];
 
     protected $appends = ['station', 'id_station'];
