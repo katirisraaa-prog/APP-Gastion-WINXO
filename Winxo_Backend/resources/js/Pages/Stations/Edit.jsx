@@ -1705,7 +1705,7 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                                 <div className="dash-card-header"><h3>Type de station</h3></div>
                                 <select className="dash-select" value={data.type_station} onChange={(e) => setData('type_station', e.target.value)}>
                                     <option value="ENELP">ENELP</option>
-                                    <option value="RESAUX">RESAUX</option>
+                                    <option value="RESEAU">RESEAU</option>
                                 </select>
                             </div>
                             {/* Adresse IP */}
@@ -1728,7 +1728,7 @@ export default function Edit({ station, unlinked_socles = [], unlinked_tpes = []
                                 <div className="dash-card-header"><h3>Statut de la station</h3></div>
                                 <select className="dash-select" value={data.statut_de_la_station} onChange={(e) => setData('statut_de_la_station', e.target.value)}>
                                     <option value="Opérationnelle">Opérationnelle</option>
-                                    <option value="">Inactive</option>
+                                    <option value="Inactive">Inactive</option>
                                 </select>
                             </div>
 

@@ -372,7 +372,7 @@ export default function Create({ all_socles = [], stats }) {
                                     onChange={(e) => setData('type_station', e.target.value)}
                                 >
                                     <option value="ENELP">ENELP</option>
-                                    <option value="RESAUX">RESAUX</option>
+                                    <option value="RESEAU">RESEAU</option>
                                 </select>
                                 {errors.type_station && <span className="field-error">{errors.type_station}</span>}
                             </div>
@@ -402,7 +402,7 @@ export default function Create({ all_socles = [], stats }) {
                                     onChange={(e) => setData('statut_de_la_station', e.target.value)}
                                 >
                                     <option value="Opérationnelle">Opérationnelle</option>
-                                    <option value="">Inactive</option>
+                                    <option value="Inactive">Inactive</option>
                                 </select>
                             </div>
 
